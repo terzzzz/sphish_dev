@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sphish — 2D Fish Bowl Tester</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #e6f7fb 0%, #f3f9fc 50%, #e0f2fe 100%);
+      color: #0f172a;
+      margin: 0;
+      min-height: 100vh;
+    }
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+    .game-btn {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+    }
+    .game-btn:hover { transform: translateY(-1px); }
+    .game-btn:active { transform: translateY(1px) scale(0.98); }
+    .swatch-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+      cursor: pointer;
+    }
+    .swatch-btn:hover { transform: scale(1.12); }
+    .swatch-btn.active {
+      border-color: #0f172a;
+      box-shadow: 0 0 0 2px #fff inset;
+      transform: scale(1.12);
+    }
+    #bowlCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    /* Custom thin scrollbar for log & sidebar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
+  </style>
+</head>
+<body class="p-2 sm:p-4">
+
+  <!-- Main Responsive Container -->
+  <div class="max-w-7xl mx-auto flex flex-col lg:flex-row gap-4">
+
+    <!-- LEFT / CENTER: Fish Bowl Stage & Controls -->
+    <div class="flex-1 flex flex-col gap-3 min-w-0">
+
+      <!-- Top Control Bar -->
+      <div class="glass-panel rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-cyan-600 flex items-center justify-center text-white font-extrabold text-lg shadow-sm">
+            🫧
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-800 leading-tight">Sphish Bowl Tester</h1>
+            <p class="text-xs text-slate-500">2D Fish Bowl • Bottom Drain • Defense-First Combat</p>
+          </div>
+        </div>
+
+        <!-- Drain Duration & Speed Controls -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div class="flex items-center bg-slate-100 rounded-xl p-1 text-xs font-semibold">
+            <span class="px-2 text-slate-500 hidden sm:inline">Drain:</span>
+            <button data-drain="30" class="drain-preset px-2.5 py-1 rounded-lg text-slate-600 hover:bg-white">30s</button>
+            <button data-drain="60" class="drain-preset px-2.5 py-1 rounded-lg bg-white text-sky-700 shadow-sm">60s</button>
+            <button data-drain="120" class="drain-preset px-2.5 py-1 rounded-lg text-slate-600 hover:bg-white">120s</button>
+          </div>
+
+          <div class="flex items-center bg-slate-100 rounded-xl p-1 text-xs font-semibold">
+            <button data-speed="1" class="speed-btn px-2 py-1 rounded-lg bg-white text-sky-700 shadow-sm">1x</button>
+            <button data-speed="2" class="speed-btn px-2 py-1 rounded-lg text-slate-600 hover:bg-white">2x</button>
+            <button data-speed="4" class="speed-btn px-2 py-1 rounded-lg text-slate-600 hover:bg-white">4x</button>
+          </div>
+
+          <button id="btnTapGlass" class="game-btn px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-bold shadow-sm">
+            🫧 Tap Glass
+          </button>
+          <button id="btnPause" class="game-btn px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold shadow-sm">
+            ⏸ Pause
+          </button>
+          <button id="btnReset" class="game-btn px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold shadow-sm">
+            ↺ Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Phase & Score Banner -->
+      <div class="glass-panel rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full bg-blue-500 inline-block"></span>
+            <span class="text-xs sm:text-sm font-bold text-slate-700">Team A: <span id="scoreA" class="text-blue-600">0</span></span>
+            <span id="hpA" class="text-xs text-slate-400">(0 HP)</span>
+          </div>
+          <span class="text-slate-300 font-bold">vs</span>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span>
+            <span class="text-xs sm:text-sm font-bold text-slate-700">Team B: <span id="scoreB" class="text-rose-600">0</span></span>
+            <span id="hpB" class="text-xs text-slate-400">(0 HP)</span>
+          </div>
+        </div>
+
+        <div id="phaseBadge" class="px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-sky-100 text-sky-800">
+          💧 Draining — 100% Water (60.0s)
+        </div>
+
+        <div class="flex items-center gap-2 text-xs font-semibold text-slate-500">
+          <span>Wild Prey: <strong id="wildCount" class="text-emerald-600">0</strong></span>
+        </div>
+      </div>
+
+      <!-- Fish Bowl Canvas Container -->
+      <div class="glass-panel rounded-3xl p-2 sm:p-3 relative overflow-hidden">
+        <div id="canvasWrapper" class="relative w-full h-[420px] sm:h-[520px] lg:h-[560px] rounded-2xl overflow-hidden bg-gradient-to-b from-slate-50 to-sky-50/70">
+          <canvas id="bowlCanvas"></canvas>
+
+          <!-- Winner Overlay (Hidden until match ends) -->
+          <div id="winnerOverlay" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 z-20">
+            <div class="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl border border-slate-100">
+              <div class="text-4xl mb-2">🏆</div>
+              <h2 id="winnerTitle" class="text-2xl font-extrabold text-slate-800 mb-1">Team A Wins!</h2>
+              <p id="winnerSub" class="text-sm text-slate-500 mb-5">3 survivors (1,240 HP) vs 1 survivor (310 HP)</p>
+              <div class="flex gap-2 justify-center">
+                <button id="btnRematchQuiet" class="game-btn px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold shadow">
+                  Quiet Tank Rematch
+                </button>
+                <button id="btnRematchRandom" class="game-btn px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-bold shadow">
+                  Random 3v3
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Live Event Log -->
+      <div class="glass-panel rounded-2xl p-3">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Live Bowl Log</span>
+          <span class="text-[11px] text-slate-400">Click anywhere inside the water to Tap Glass</span>
+        </div>
+        <div id="eventLog" class="h-24 overflow-y-auto text-xs space-y-1 pr-1 font-medium text-slate-600">
+          <div class="text-sky-600">🫧 Welcome to Sphish Bowl! Pick a preset or build your own creature on the right.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT SIDEBAR: 3-Card Sphish Builder -->
+    <div class="w-full lg:w-[360px] flex-shrink-0 flex flex-col gap-3">
+
+      <!-- Quick Test Presets -->
+      <div class="glass-panel rounded-2xl p-3.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Instant Test Presets</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+          <button id="btnPresetQuiet" class="game-btn w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5">
+            🐊 Test Quiet Tank (Crocs & Mantises)
+          </button>
+          <button id="btnPresetRandom" class="game-btn w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-600 hover:to-indigo-600 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5">
+            🎲 Random 3v3 Match
+          </button>
+        </div>
+      </div>
+
+      <!-- 3-Card Builder Form -->
+      <div class="glass-panel rounded-2xl p-4 flex flex-col gap-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-slate-800">3-Card Sphish Builder</h2>
+          <button id="btnRandomize" class="game-btn text-xs font-bold text-sky-600 hover:text-sky-700 bg-sky-50 px-2.5 py-1 rounded-lg">
+            🎲 Randomize
+          </button>
+        </div>
+
+        <!-- Team Selector -->
+        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+          <button id="btnTeamA" class="py-1.5 rounded-lg text-xs font-bold bg-blue-500 text-white shadow-sm">
+            🔵 Team A (Blue)
+          </button>
+          <button id="btnTeamB" class="py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white">
+            🔴 Team B (Red)
+          </button>
+        </div>
+
+        <!-- Slot 1: Species Card -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">1. Species Card <span class="font-normal text-slate-400">(500 HP Base)</span></label>
+          <select id="selectSpecies" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"></select>
+          <div id="speciesInfo" class="mt-1.5 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[11px] leading-relaxed text-slate-600"></div>
+        </div>
+
+        <!-- Slot 2: Attack Card -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">2. Attack Card <span class="font-normal text-slate-400">(Carried Weapon)</span></label>
+          <select id="selectAttack" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"></select>
+          <div id="attackInfo" class="mt-1 text-[11px] text-slate-500 px-1"></div>
+        </div>
+
+        <!-- Slot 3: Defense Card -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">3. Defense Card <span class="font-normal text-slate-400">(Resolves First!)</span></label>
+          <select id="selectDefense" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"></select>
+          <div id="defenseInfo" class="mt-1 text-[11px] text-slate-500 px-1"></div>
+        </div>
+
+        <!-- Custom Paint Swatches -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold text-slate-600">Custom Paint</label>
+            <button id="btnDefaultColor" class="text-[11px] font-semibold text-sky-600 hover:underline">Use Species Default</button>
+          </div>
+          <div id="swatchContainer" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Spawn Button -->
+        <button id="btnSpawn" class="game-btn w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 text-white text-sm font-extrabold shadow-md">
+          🫧 Drop Into Bowl
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+/**
+ * ============================================================================
+ * SPHISH — 2D FISH BOWL OBSERVATION & CARD-PROGRAMMING TESTER
+ * ============================================================================
+ * Core Systems:
+ * 1. Exact 2D side-view spherical fish bowl geometry with bottom drain hole.
+ * 2. Smooth water draining (30s/60s/120s) + 10.0s Dry Floor Finale.
+ * 3. 18 Animal Species (6 Animals × 3 Species), 7 Weapons, 5 Defenses.
+ * 4. Strict Defense-First combat resolution pipeline.
+ * 5. No passive food — Wild CPU prey spawns for HP recovery & EXP leveling.
+ */
+
+// ============================================================================
+// 1. CARD DATABASE (18 Species, 7 Weapons, 5 Defenses)
+// ============================================================================
+const SPECIES_DB = [
+  // --- MANTIS ---
+  {
+    id: 'european_mantis', animal: 'Mantis', name: 'European Mantis', defaultColor: '#65a30d',
+    major: 'Calm until 50% drain time, then hungry front-cone biter.',
+    minor: '+45% grab reach & pulls target slightly inward; slower turn.',
+    leak: 'Strict forward tunnel vision; blind to side/rear attacks.',
+    speed: 62, turnRate: 1.6, radius: 22, biteRange: 54, biteDmg: 42, biteCd: 1.5, pullForce: 70
+  },
+  {
+    id: 'kungfu_mantis', animal: 'Mantis', name: 'Kung-Fu Mantis', defaultColor: '#84cc16',
+    major: 'Calm until 50% drain time, then hungry front-cone biter.',
+    minor: '50% shorter range, but unleashes rapid 3-hit jab combos.',
+    leak: 'Lower knockback resistance; narrow forward vision.',
+    speed: 74, turnRate: 2.5, radius: 20, biteRange: 28, biteDmg: 18, biteCd: 0.45, kbMult: 1.35
+  },
+  {
+    id: 'deadleaf_mantis', animal: 'Mantis', name: 'Dead Leaf Mantis', defaultColor: '#a16207',
+    major: 'Calm until 50% drain time, then hungry front-cone biter.',
+    minor: '70% transparent at start & after 10s idle; breaks on move/bite.',
+    leak: 'Stationary camo makes it slow to react when uncovered.',
+    speed: 55, turnRate: 1.9, radius: 22, biteRange: 38, biteDmg: 46, biteCd: 1.4, camo: true
+  },
+
+  // --- CROCODILE ---
+  {
+    id: 'saltwater_croc', animal: 'Crocodile', name: 'Saltwater Crocodile', defaultColor: '#3f6212',
+    major: 'Floats motionless; heavy front-cone lunge bite; thick scales (-20% DR).',
+    minor: 'Highest bite damage & lunge; 1.5s recovery pause on miss.',
+    leak: 'Very slow turn rate; helpless against flank/rear attackers.',
+    speed: 32, turnRate: 0.9, radius: 25, biteRange: 56, biteDmg: 68, biteCd: 2.3, dr: 0.20, lunge: 130
+  },
+  {
+    id: 'gharial', animal: 'Crocodile', name: 'Gharial', defaultColor: '#4d7c0f',
+    major: 'Floats motionless; heavy front-cone lunge bite; thick scales (-20% DR).',
+    minor: 'Wide sweeping snout arc catches fast swimmers easily; lower dmg.',
+    leak: 'Very slow turn rate; low single-hit burst.',
+    speed: 36, turnRate: 1.1, radius: 24, biteRange: 52, biteDmg: 42, biteCd: 1.7, dr: 0.18, wideArc: true
+  },
+  {
+    id: 'dwarf_caiman', animal: 'Crocodile', name: 'Dwarf Caiman', defaultColor: '#15803d',
+    major: 'Floats motionless; heavy front-cone lunge bite; thick scales (-15% DR).',
+    minor: 'Patrols slowly instead of sitting still and turns faster.',
+    leak: 'Lighter armor and shorter lunge than bigger crocs.',
+    speed: 56, turnRate: 2.0, radius: 21, biteRange: 42, biteDmg: 45, biteCd: 1.8, dr: 0.12, patrol: true
+  },
+
+  // --- DEER ---
+  {
+    id: 'springbok', animal: 'Deer', name: 'Springbok', defaultColor: '#d97706',
+    major: 'Skittish; sprints +55% speed near threats or <50% HP.',
+    minor: 'Sideways hops break enemy lock-on; brief pause after leap.',
+    leak: 'Rarely chases Wild prey to level up; survives by dodging.',
+    speed: 98, turnRate: 3.4, radius: 20, biteRange: 30, biteDmg: 22, biteCd: 1.8, hop: true
+  },
+  {
+    id: 'reindeer', animal: 'Deer', name: 'Reindeer', defaultColor: '#b45309',
+    major: 'Skittish; sprints +55% speed near threats or <50% HP.',
+    minor: 'Wide antlers push small rivals aside while swimming.',
+    leak: 'Larger hitbox; rarely hunts Wild prey.',
+    speed: 90, turnRate: 2.8, radius: 23, biteRange: 34, biteDmg: 28, biteCd: 1.8, antlerPush: true
+  },
+  {
+    id: 'mouse_deer', animal: 'Deer', name: 'Mouse-Deer', defaultColor: '#92400e',
+    major: 'Skittish; sprints +55% speed near threats or <50% HP.',
+    minor: 'Tiny fisheye radius makes it very evasive.',
+    leak: 'Easily knocked back; very low attack pressure.',
+    speed: 106, turnRate: 4.0, radius: 16, biteRange: 26, biteDmg: 18, biteCd: 1.7, kbMult: 1.5
+  },
+
+  // --- HEDGEHOG ---
+  {
+    id: 'european_hedgehog', animal: 'Hedgehog', name: 'European Hedgehog', defaultColor: '#78716c',
+    major: 'Curls into quill ball when bumped or <60% HP; contact damage.',
+    minor: 'Heavy quills deal high contact damage + melee knockback.',
+    leak: 'Immobile while curled; slow uncurled speed.',
+    speed: 52, turnRate: 2.2, radius: 21, biteRange: 30, biteDmg: 24, biteCd: 1.7, quillDmg: 32, quillKb: 110
+  },
+  {
+    id: 'african_pygmy', animal: 'Hedgehog', name: 'African Pygmy', defaultColor: '#a8a29e',
+    major: 'Curls into quill ball when bumped or <60% HP; contact damage.',
+    minor: '+25% scurry speed and uncurls twice as fast; lighter quills.',
+    leak: 'Lower quill damage than European Hedgehog.',
+    speed: 72, turnRate: 3.0, radius: 19, biteRange: 28, biteDmg: 22, biteCd: 1.5, quillDmg: 18, quillKb: 70, fastUncurl: true
+  },
+  {
+    id: 'longeared_hedgehog', animal: 'Hedgehog', name: 'Long-Eared Hedgehog', defaultColor: '#d6d3d1',
+    major: 'Curls into quill ball when bumped or <60% HP; contact damage.',
+    minor: 'Pre-curls right before the first incoming hit lands.',
+    leak: 'Takes +20% bonus damage if struck from behind while uncurled.',
+    speed: 64, turnRate: 2.6, radius: 20, biteRange: 30, biteDmg: 24, biteCd: 1.6, quillDmg: 24, quillKb: 85, preCurl: true
+  },
+
+  // --- PUFFERFISH ---
+  {
+    id: 'porcupine_puffer', animal: 'Pufferfish', name: 'Porcupine Puffer', defaultColor: '#eab308',
+    major: 'Peaceful drifter; swells to 1.5x size for 4s when hit, bouncing melee.',
+    minor: 'Sprouts sharp spines while inflated (reflects 35% melee damage).',
+    leak: 'Swims 60% slower while puffed; takes longer to deflate.',
+    speed: 60, turnRate: 2.4, radius: 21, biteRange: 32, biteDmg: 24, biteCd: 1.7, puffReflect: 0.35, puffDur: 5.0
+  },
+  {
+    id: 'dwarf_pea_puffer', animal: 'Pufferfish', name: 'Dwarf Pea Puffer', defaultColor: '#facc15',
+    major: 'Peaceful drifter; swells to 1.5x size for 4s when hit, bouncing melee.',
+    minor: 'Tiny feisty body that actively hunts Wild CPU prey for EXP.',
+    leak: 'Smaller puff knockback.',
+    speed: 82, turnRate: 3.2, radius: 16, biteRange: 28, biteDmg: 26, biteCd: 1.3, huntsWild: true, puffDur: 3.5
+  },
+  {
+    id: 'starry_puffer', animal: 'Pufferfish', name: 'Starry Puffer', defaultColor: '#ca8a04',
+    major: 'Peaceful drifter; swells to 1.5x size for 4s when hit, bouncing melee.',
+    minor: 'Inflation emits a water shockwave that pushes projectiles aside.',
+    leak: 'Longer cooldown between puffs.',
+    speed: 58, turnRate: 2.3, radius: 22, biteRange: 32, biteDmg: 24, biteCd: 1.7, puffWave: true, puffDur: 4.0
+  },
+
+  // --- BEE ---
+  {
+    id: 'honeybee', animal: 'Bee', name: 'Honeybee', defaultColor: '#f59e0b',
+    major: 'Zigzag patrol; locks into grudge chase when bumped; final sting on KO.',
+    minor: '+20% swim speed when near a friendly squadmate.',
+    leak: 'Timid when isolated; faints immediately on final sting.',
+    speed: 84, turnRate: 3.4, radius: 18, biteRange: 30, biteDmg: 26, biteCd: 1.3, swarmBond: true
+  },
+  {
+    id: 'giant_hornet', animal: 'Bee', name: 'Asian Giant Hornet', defaultColor: '#ea580c',
+    major: 'Zigzag patrol; locks into grudge chase when bumped; final sting on KO.',
+    minor: 'Actively hunts weak Wild CPU prey to heal & level up.',
+    leak: 'Larger, easier-to-hit silhouette.',
+    speed: 86, turnRate: 3.0, radius: 22, biteRange: 34, biteDmg: 34, biteCd: 1.3, huntsWild: true
+  },
+  {
+    id: 'bumblebee', animal: 'Bee', name: 'Bumblebee', defaultColor: '#fbbf24',
+    major: 'Zigzag patrol; locks into grudge chase when bumped; final sting on KO.',
+    minor: 'Plump fuzzy body absorbs the first collision knockback cleanly.',
+    leak: 'Slower dash speed than other bees.',
+    speed: 68, turnRate: 2.8, radius: 21, biteRange: 30, biteDmg: 28, biteCd: 1.4, fuzzyFirst: true
+  }
+];
+
+const ATTACK_DB = [
+  { id: 'broadsword', cat: 'Slashers', name: 'Iron Broadsword', desc: 'Wide front arc, heavy knockback push.', dmg: 38, cd: 1.7, range: 46, type: 'melee', kb: 120, color: '#94a3b8' },
+  { id: 'lightsaber', cat: 'Slashers', name: 'Light Saber', desc: 'Wide arc, ignores 30% DR + 2s plasma burn.', dmg: 34, cd: 1.5, range: 48, type: 'melee', kb: 45, pierceDr: 0.30, burn: 2.0, color: '#38bdf8' },
+  { id: 'cleavers',   cat: 'Slashers', name: 'Twin Cleavers', desc: '+35% swing speed, narrower arc, low knockback.', dmg: 24, cd: 1.0, range: 38, type: 'melee', kb: 25, color: '#cbd5e1' },
+  { id: 'spindrill',  cat: 'Piercers', name: 'Spin Drill', desc: 'Fast thrust; +40% bonus dmg vs stationary/curled targets.', dmg: 30, cd: 1.2, range: 42, type: 'melee', kb: 35, bonusStill: 1.4, color: '#f59e0b' },
+  { id: 'harpoon',    cat: 'Piercers', name: 'Harpoon Lance', desc: 'Long thrust that pulls target slightly inward.', dmg: 28, cd: 1.5, range: 64, type: 'melee', kb: -95, color: '#ec4899' },
+  { id: 'bubblerifle',cat: 'Blasters', name: 'Bubble Rifle', desc: 'Ranged fast bubbles with pushback.', dmg: 24, cd: 1.35, range: 175, type: 'ranged', projSpeed: 230, kb: 75, color: '#38bdf8' },
+  { id: 'inkcannon',  cat: 'Blasters', name: 'Ink Cannon', desc: 'Slower ink glob that scrambles target steering for 1.5s.', dmg: 22, cd: 1.7, range: 165, type: 'ranged', projSpeed: 165, kb: 20, scramble: 1.5, color: '#312e81' }
+];
+
+const DEFENSE_DB = [
+  { id: 'nil',      name: 'NIL (No Shield)', desc: 'Unburdened: +10% base swim speed. No shield proc.', color: null },
+  { id: 'ice',      name: 'Ice Shield', desc: '5% chance on hit to freeze attacker for 0.5s.', color: '#67e8f9' },
+  { id: 'fwd_warp', name: 'Forward Warp Shield', desc: '10% chance on melee hit to negate & warp attacker ahead.', color: '#22d3ee' },
+  { id: 'bwd_warp', name: 'Backward Warp Shield', desc: '10% chance on melee hit to negate & warp attacker behind.', color: '#a855f7' },
+  { id: 'rubber',   name: 'Rubber Shield', desc: '25% chance on ranged hit to reflect projectile back.', color: '#facc15' }
+];
+
+const PAINT_SWATCHES = [
+  '#65a30d', '#10b981', '#06b6d4', '#3b82f6', '#6366f1', '#a855f7',
+  '#ec4899', '#f43f5e', '#f97316', '#eab308', '#78716c', '#1e293b'
+];
+
+// ============================================================================
+// 2. GAME STATE & BOWL GEOMETRY
+// ============================================================================
+const canvas = document.getElementById('bowlCanvas');
+const ctx = canvas.getContext('2d');
+const wrapper = document.getElementById('canvasWrapper');
+
+const state = {
+  width: 600,
+  height: 520,
+  bowl: { cx: 300, cy: 265, R: 220, topY: 105, bottomY: 450, floorHalfW: 118 },
+  drainDuration: 60,
+  elapsed: 0,
+  waterLevel: 1.0, // 1.0 -> 0.0
+  phase: 'DRAINING', // 'DRAINING' | 'DRY_FINALE' | 'FINISHED'
+  finaleTimer: 10.0,
+  speedMult: 1,
+  paused: false,
+  creatures: [],
+  projectiles: [],
+  effects: [],
+  bubbles: [],
+  tapSpots: [],
+  wildSpawnTimer: 2.5,
+  nextId: 1,
+  selectedTeam: 'A',
+  selectedColor: null // null = use species default
+};
+
+function updateBowlGeometry() {
+  const rect = wrapper.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  state.width = Math.max(300, rect.width);
+  state.height = Math.max(360, rect.height);
+  canvas.width = Math.floor(state.width * dpr);
+  canvas.height = Math.floor(state.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const R = Math.min(state.width * 0.44, state.height * 0.45);
+  const cx = state.width * 0.5;
+  const cy = state.height * 0.51;
+  const topY = cy - R * 0.72;
+  const bottomY = cy + R * 0.84;
+  const floorHalfW = Math.sqrt(Math.max(0, R * R - (bottomY - cy) * (bottomY - cy)));
+  state.bowl = { cx, cy, R, topY, bottomY, floorHalfW };
+}
+
+function getBowlHalfWidthAtY(y) {
+  const { cy, R } = state.bowl;
+  const dy = y - cy;
+  if (Math.abs(dy) >= R) return 0;
+  return Math.sqrt(R * R - dy * dy);
+}
+
+function getWaterSurfaceY() {
+  const { topY, bottomY } = state.bowl;
+  const fullTop = topY + 14;
+  return fullTop + (bottomY - fullTop) * (1 - state.waterLevel);
+}
+
+// ============================================================================
+// 3. LOGGING & VISUAL EFFECTS
+// ============================================================================
+const logEl = document.getElementById('eventLog');
+function addLog(msg, colorClass = 'text-slate-600') {
+  const div = document.createElement('div');
+  div.className = colorClass;
+  div.textContent = msg;
+  logEl.prepend(div);
+  while (logEl.children.length > 40) logEl.removeChild(logEl.lastChild);
+}
+
+function spawnEffect(type, x, y, opts = {}) {
+  state.effects.push({
+    type, x, y,
+    life: opts.life || 0.45,
+    maxLife: opts.life || 0.45,
+    color: opts.color || '#38bdf8',
+    radius: opts.radius || 24,
+    text: opts.text || '',
+    angle: opts.angle || 0,
+    x2: opts.x2 || x,
+    y2: opts.y2 || y
+  });
+}
+
+function spawnTapBubbles(x, y) {
+  const surfY = getWaterSurfaceY();
+  const clampedY = Math.max(surfY + 8, Math.min(state.bowl.bottomY - 10, y));
+  state.tapSpots.push({ x, y: clampedY, timer: 4.5 });
+  for (let i = 0; i < 10; i++) {
+    state.bubbles.push({
+      x: x + (Math.random() - 0.5) * 26,
+      y: clampedY + (Math.random() - 0.5) * 18,
+      r: 2.5 + Math.random() * 4.5,
+      vy: -(32 + Math.random() * 45),
+      vx: (Math.random() - 0.5) * 18,
+      life: 2.2
+    });
+  }
+  spawnEffect('ring', x, clampedY, { color: '#38bdf8', radius: 34, life: 0.4 });
+  addLog('🫧 Glass tapped! Curious Sphish are drawn to the bubbles.', 'text-cyan-600');
+}
+
+// ============================================================================
+// 4. CREATURE CREATION & PRESETS
+// ============================================================================
+function createSphish({ team, speciesId, attackId, defenseId, color, isWild = false, x, y }) {
+  const sp = SPECIES_DB.find(s => s.id === speciesId) || SPECIES_DB[0];
+  const atk = ATTACK_DB.find(a => a.id === attackId) || ATTACK_DB[0];
+  const def = DEFENSE_DB.find(d => d.id === defenseId) || DEFENSE_DB[0];
+
+  const surfY = getWaterSurfaceY();
+  const spawnY = y !== undefined ? y : (surfY + 30 + Math.random() * Math.max(20, (state.bowl.bottomY - surfY - 60)));
+  const halfW = Math.max(20, getBowlHalfWidthAtY(spawnY) - 34);
+  const spawnX = x !== undefined ? x : (state.bowl.cx + (Math.random() - 0.5) * halfW * 1.6);
+
+  const scale = isWild ? 0.65 : 1.0;
+  const baseHp = isWild ? 130 : 500;
+
+  const c = {
+    id: state.nextId++,
+    team, // 'A' | 'B' | 'WILD'
+    isWild,
+    species: sp,
+    attack: atk,
+    defense: def,
+    color: color || (isWild ? '#a7f3d0' : sp.defaultColor),
+    x: spawnX,
+    y: spawnY,
+    vx: (Math.random() - 0.5) * 30,
+    vy: (Math.random() - 0.5) * 20,
+    angle: team === 'A' ? 0 : Math.PI,
+    radius: sp.radius * scale,
+    baseRadius: sp.radius * scale,
+    hp: baseHp,
+    maxHp: baseHp,
+    level: 1,
+    exp: 0,
+    atkCd: 0.4 + Math.random() * 0.6,
+    speciesCd: 0.5,
+    statusTag: isWild ? '🐟 Wild' : '',
+    idleTime: sp.camo ? 10 : 0, // Dead leaf starts stealthed
+    stealthed: !!sp.camo,
+    curledTimer: 0,
+    puffedTimer: 0,
+    puffCd: 0,
+    frozenTimer: 0,
+    scrambleTimer: 0,
+    burnTimer: 0,
+    recoveryTimer: 0,
+    hopCd: 2.0,
+    grudgeId: null,
+    fuzzyUsed: false,
+    preCurlUsed: false,
+    hitFlash: 0,
+    swingAnim: 0,
+    wanderAngle: Math.random() * Math.PI * 2,
+    wanderTimer: 1 + Math.random() * 2
+  };
+  state.creatures.push(c);
+  return c;
+}
+
+function spawnWildPrey() {
+  const wildCount = state.creatures.filter(c => c.isWild).length;
+  if (wildCount >= 4 || state.waterLevel < 0.12) return;
+  const pastelColors = ['#bae6fd', '#bbf7d0', '#fde68a', '#fbcfe8'];
+  createSphish({
+    team: 'WILD',
+    speciesId: 'mouse_deer',
+    attackId: 'cleavers',
+    defenseId: 'nil',
+    color: pastelColors[Math.floor(Math.random() * pastelColors.length)],
+    isWild: true
+  });
+}
+
+function resetBowl() {
+  state.elapsed = 0;
+  state.waterLevel = 1.0;
+  state.phase = 'DRAINING';
+  state.finaleTimer = 10.0;
+  state.creatures = [];
+  state.projectiles = [];
+  state.effects = [];
+  state.bubbles = [];
+  state.tapSpots = [];
+  state.wildSpawnTimer = 1.5;
+  state.paused = false;
+  document.getElementById('btnPause').textContent = '⏸ Pause';
+  document.getElementById('winnerOverlay').classList.add('hidden');
+  logEl.innerHTML = '';
+  addLog(`💧 Fresh bowl filled! Drain set to ${state.drainDuration}s + 10s Dry Finale.`, 'text-sky-600');
+}
+
+function loadQuietTankPreset() {
+  resetBowl();
+  const { cx, cy, R } = state.bowl;
+  // Team A: Saltwater Croc + Dead Leaf Mantis + European Hedgehog
+  createSphish({ team: 'A', speciesId: 'saltwater_croc', attackId: 'broadsword', defenseId: 'ice', x: cx - R * 0.48, y: cy - 10 });
+  createSphish({ team: 'A', speciesId: 'deadleaf_mantis', attackId: 'lightsaber', defenseId: 'bwd_warp', x: cx - R * 0.35, y: cy + 55 });
+  createSphish({ team: 'A', speciesId: 'european_hedgehog', attackId: 'spindrill', defenseId: 'rubber', x: cx - R * 0.52, y: cy + 85 });
+
+  // Team B: Gharial + European Mantis + Porcupine Puffer
+  createSphish({ team: 'B', speciesId: 'gharial', attackId: 'harpoon', defenseId: 'fwd_warp', x: cx + R * 0.48, y: cy - 10 });
+  createSphish({ team: 'B', speciesId: 'european_mantis', attackId: 'bubblerifle', defenseId: 'ice', x: cx + R * 0.35, y: cy + 55 });
+  createSphish({ team: 'B', speciesId: 'porcupine_puffer', attackId: 'inkcannon', defenseId: 'rubber', x: cx + R * 0.52, y: cy + 85 });
+
+  spawnWildPrey();
+  spawnWildPrey();
+  addLog('🐊 Loaded Quiet Tank! Watch the bottom drain pull stationary Crocs & Mantises together.', 'text-emerald-700');
+}
+
+function loadRandom3v3Preset() {
+  resetBowl();
+  const { cx, cy, R } = state.bowl;
+  for (let i = 0; i < 3; i++) {
+    const spA = SPECIES_DB[Math.floor(Math.random() * SPECIES_DB.length)];
+    const atkA = ATTACK_DB[Math.floor(Math.random() * ATTACK_DB.length)];
+    const defA = DEFENSE_DB[Math.floor(Math.random() * DEFENSE_DB.length)];
+    createSphish({ team: 'A', speciesId: spA.id, attackId: atkA.id, defenseId: defA.id, x: cx - R * 0.45, y: cy - 40 + i * 60 });
+
+    const spB = SPECIES_DB[Math.floor(Math.random() * SPECIES_DB.length)];
+    const atkB = ATTACK_DB[Math.floor(Math.random() * ATTACK_DB.length)];
+    const defB = DEFENSE_DB[Math.floor(Math.random() * DEFENSE_DB.length)];
+    createSphish({ team: 'B', speciesId: spB.id, attackId: atkB.id, defenseId: defB.id, x: cx + R * 0.45, y: cy - 40 + i * 60 });
+  }
+  spawnWildPrey();
+  spawnWildPrey();
+  addLog('🎲 Spawned Random 3v3 Match!', 'text-indigo-600');
+}
+
+// ============================================================================
+// 5. DEFENSE-FIRST COMBAT RESOLUTION PIPELINE
+// ============================================================================
+function resolveHit(attacker, target, hitInfo) {
+  if (!target || target.hp <= 0) return;
+
+  // --- STEP 1: RUBBER SHIELD (Projectiles) ---
+  if (hitInfo.isProjectile && target.defense.id === 'rubber' && Math.random() < 0.25) {
+    spawnEffect('ring', target.x, target.y, { color: '#facc15', radius: target.radius + 16, life: 0.4 });
+    spawnEffect('text', target.x, target.y - target.radius - 10, { text: 'REFLECT!', color: '#ca8a04', life: 0.8 });
+    addLog(`🟡 ${target.species.name}'s Rubber Shield reflected a projectile!`, 'text-amber-600');
+    if (hitInfo.projRef) {
+      hitInfo.projRef.owner = target;
+      hitInfo.projRef.team = target.team;
+      hitInfo.projRef.vx = -hitInfo.projRef.vx * 1.1;
+      hitInfo.projRef.vy = -hitInfo.projRef.vy * 1.1;
+    }
+    return; // STOP: damage & on-hit effects negated
+  }
+
+  // --- STEP 2: FORWARD / BACKWARD WARP SHIELD (Melee) ---
+  if (!hitInfo.isProjectile && (target.defense.id === 'fwd_warp' || target.defense.id === 'bwd_warp') && Math.random() < 0.10) {
+    const dir = target.defense.id === 'fwd_warp' ? 1 : -1;
+    const warpDist = target.radius + attacker.radius + 44;
+    attacker.x = target.x + Math.cos(target.angle) * warpDist * dir;
+    attacker.y = target.y + Math.sin(target.angle) * warpDist * dir;
+    constrainToBowl(attacker);
+
+    const col = dir === 1 ? '#06b6d4' : '#a855f7';
+    spawnEffect('ring', attacker.x, attacker.y, { color: col, radius: 30, life: 0.45 });
+    spawnEffect('text', target.x, target.y - target.radius - 10, { text: '🌀 WARPED!', color: col, life: 0.85 });
+    attacker.statusTag = '🌀 Warped';
+    addLog(`🌀 ${target.species.name}'s ${target.defense.name} warped ${attacker.species.name}!`, 'text-purple-600');
+    return; // STOP: melee hit negated
+  }
+
+  // --- STEP 3: ICE SHIELD (Any Hit — 5% chance 0.5s freeze) ---
+  if (target.defense.id === 'ice' && Math.random() < 0.05 && attacker) {
+    attacker.frozenTimer = Math.max(attacker.frozenTimer, 0.5);
+    attacker.statusTag = '🧊 Frozen';
+    spawnEffect('ring', attacker.x, attacker.y, { color: '#67e8f9', radius: attacker.radius + 14, life: 0.5 });
+    spawnEffect('text', attacker.x, attacker.y - attacker.radius - 10, { text: '🧊 FROZEN', color: '#0891b2', life: 0.7 });
+    addLog(`🧊 ${target.species.name}'s Ice Shield froze ${attacker.species.name} for 0.5s!`, 'text-cyan-600');
+  }
+
+  // --- STEP 4: APPLY DAMAGE & SPECIES / WEAPON EFFECTS ---
+  // Long-Eared Hedgehog pre-curl before first hit
+  if (target.species.preCurl && !target.preCurlUsed && target.curledTimer <= 0) {
+    target.preCurlUsed = true;
+    target.curledTimer = 3.0;
+    spawnEffect('text', target.x, target.y - target.radius - 8, { text: '🦔 PRE-CURL!', color: '#57534e', life: 0.7 });
+  }
+
+  let dmg = hitInfo.dmg;
+  let dr = target.species.dr || 0;
+  if (target.curledTimer > 0) dr += 0.30;
+
+  // Light Saber ignores 30% DR
+  if (hitInfo.pierceDr) dr = Math.max(0, dr * (1 - hitInfo.pierceDr));
+
+  // Spin Drill +40% vs stationary/curled
+  const targetSpeed = Math.hypot(target.vx, target.vy);
+  if (hitInfo.bonusStill && (targetSpeed < 16 || target.curledTimer > 0)) {
+    dmg *= hitInfo.bonusStill;
+  }
+
+  // Long-Eared rear weakness when uncurled
+  if (target.species.preCurl && target.curledTimer <= 0 && attacker) {
+    const toAtk = Math.atan2(attacker.y - target.y, attacker.x - target.x);
+    const diff = Math.abs(Math.atan2(Math.sin(toAtk - target.angle), Math.cos(toAtk - target.angle)));
+    if (diff > Math.PI * 0.65) dmg *= 1.20;
+  }
+
+  dmg = Math.max(4, Math.round(dmg * (1 - dr)));
+  target.hp -= dmg;
+  target.hitFlash = 0.16;
+  target.stealthed = false;
+  target.idleTime = 0;
+
+  spawnEffect('text', target.x + (Math.random() - 0.5) * 14, target.y - target.radius - 4, {
+    text: `-${dmg}`, color: '#e11d48', life: 0.65
+  });
+
+  // Burn & Scramble
+  if (hitInfo.burn) target.burnTimer = Math.max(target.burnTimer, hitInfo.burn);
+  if (hitInfo.scramble) target.scrambleTimer = Math.max(target.scrambleTimer, hitInfo.scramble);
+
+  // Knockback
+  if (attacker && hitInfo.kb) {
+    if (target.species.fuzzyFirst && !target.fuzzyUsed) {
+      target.fuzzyUsed = true;
+    } else {
+      const ang = Math.atan2(target.y - attacker.y, target.x - attacker.x);
+      const kbMult = target.species.kbMult || 1.0;
+      target.vx += Math.cos(ang) * hitInfo.kb * kbMult;
+      target.vy += Math.sin(ang) * hitInfo.kb * kbMult;
+    }
+  }
+
+  // Species reactive instincts
+  if (target.species.animal === 'Bee' && attacker && !attacker.isWild) {
+    target.grudgeId = attacker.id;
+  }
+  if (target.species.animal === 'Hedgehog') {
+    if (target.curledTimer <= 0) target.curledTimer = target.species.fastUncurl ? 1.8 : 3.2;
+    if (!hitInfo.isProjectile && attacker && target.species.quillDmg) {
+      attacker.hp -= target.species.quillDmg;
+      attacker.hitFlash = 0.14;
+      const pushAng = Math.atan2(attacker.y - target.y, attacker.x - target.x);
+      attacker.vx += Math.cos(pushAng) * (target.species.quillKb || 75);
+      attacker.vy += Math.sin(pushAng) * (target.species.quillKb || 75);
+      spawnEffect('text', attacker.x, attacker.y - attacker.radius, { text: `-${target.species.quillDmg} 🦔`, color: '#78716c', life: 0.6 });
+    }
+  }
+  if (target.species.animal === 'Pufferfish' && target.puffCd <= 0 && target.puffedTimer <= 0) {
+    target.puffedTimer = target.species.puffDur || 4.0;
+    target.puffCd = 7.5;
+    spawnEffect('ring', target.x, target.y, { color: '#eab308', radius: target.radius * 2.1, life: 0.45 });
+    // Bounce nearby melee
+    for (const other of state.creatures) {
+      if (other.id !== target.id && other.team !== target.team) {
+        const d = Math.hypot(other.x - target.x, other.y - target.y);
+        if (d < target.radius * 2.8) {
+          const a = Math.atan2(other.y - target.y, other.x - target.x);
+          other.vx += Math.cos(a) * 140;
+          other.vy += Math.sin(a) * 140;
+        }
+      }
+    }
+    if (target.species.puffReflect && !hitInfo.isProjectile && attacker) {
+      const refDmg = Math.round(dmg * target.species.puffReflect);
+      attacker.hp -= refDmg;
+      spawnEffect('text', attacker.x, attacker.y - attacker.radius, { text: `-${refDmg} 🎈`, color: '#ca8a04', life: 0.6 });
+    }
+    if (target.species.puffWave) {
+      for (const p of state.projectiles) {
+        if (p.team !== target.team && Math.hypot(p.x - target.x, p.y - target.y) < 95) {
+          p.vx = -p.vx; p.vy = -p.vy;
+        }
+      }
+    }
+  }
+
+  // Check KO
+  if (target.hp <= 0) {
+    handleKO(target, attacker);
+  }
+}
+
+function handleKO(victim, killer) {
+  spawnEffect('ring', victim.x, victim.y, { color: '#f43f5e', radius: victim.radius * 1.8, life: 0.5 });
+
+  // Bee Final Sting on KO
+  if (victim.species.animal === 'Bee' && killer && killer.hp > 0) {
+    const stingDmg = 95;
+    killer.hp -= stingDmg;
+    killer.hitFlash = 0.2;
+    spawnEffect('text', killer.x, killer.y - killer.radius - 12, { text: `🐝 FINAL STING -${stingDmg}!`, color: '#ea580c', life: 1.0 });
+    addLog(`🐝 ${victim.species.name} delivered a Final Sting (-${stingDmg}) to ${killer.species.name}!`, 'text-orange-600');
+    if (killer.hp <= 0) handleKO(killer, null);
+  }
+
+  if (killer && killer.hp > 0 && !killer.isWild) {
+    killer.hp = Math.min(killer.maxHp, killer.hp + 80);
+    killer.exp += 1;
+    spawnEffect('text', killer.x, killer.y - killer.radius - 18, { text: '+80 HP  +1 EXP', color: '#10b981', life: 0.9 });
+
+    // Level Up at 2 EXP (Lv.2) and 5 EXP (Lv.3)
+    if ((killer.level === 1 && killer.exp >= 2) || (killer.level === 2 && killer.exp >= 5)) {
+      killer.level += 1;
+      killer.maxHp += 100;
+      killer.hp = Math.min(killer.maxHp, killer.hp + 100);
+      killer.baseRadius *= 1.15;
+      spawnEffect('ring', killer.x, killer.y, { color: '#10b981', radius: killer.baseRadius * 2.0, life: 0.6 });
+      addLog(`⭐ ${killer.species.name} (Team ${killer.team}) leveled up to Lv.${killer.level}!`, 'text-emerald-600 font-bold');
+    } else if (!victim.isWild) {
+      addLog(`💥 ${killer.species.name} KO'd ${victim.species.name}!`, 'text-rose-600');
+    }
+  }
+}
+
+// ============================================================================
+// 6. PHYSICS & AI SIMULATION LOOP
+// ============================================================================
+function constrainToBowl(c) {
+  const { cx, bottomY, topY } = state.bowl;
+  const surfY = getWaterSurfaceY();
+
+  // Floor constraint
+  if (c.y > bottomY - c.radius) {
+    c.y = bottomY - c.radius;
+    if (c.vy > 0) c.vy *= -0.25;
+  }
+
+  // Water surface / top rim constraint
+  const minY = state.phase === 'DRY_FINALE' ? (bottomY - c.radius * 1.4) : Math.max(topY + c.radius, surfY + c.radius * 0.45);
+  if (c.y < minY) {
+    c.y = minY;
+    if (c.vy < 0) c.vy *= -0.3;
+  }
+
+  // Curved spherical glass wall constraint
+  const halfW = Math.max(0, getBowlHalfWidthAtY(c.y) - c.radius - 4);
+  if (c.x < cx - halfW) {
+    c.x = cx - halfW;
+    if (c.vx < 0) c.vx *= -0.45;
+  } else if (c.x > cx + halfW) {
+    c.x = cx + halfW;
+    if (c.vx > 0) c.vx *= -0.45;
+  }
+}
+
+function updateSimulation(dt) {
+  if (state.paused || state.phase === 'FINISHED') return;
+  const stepDt = dt * state.speedMult;
+
+  // --- Match Timer & Water Drain ---
+  if (state.phase === 'DRAINING') {
+    state.elapsed += stepDt;
+    state.waterLevel = Math.max(0, 1 - state.elapsed / state.drainDuration);
+
+    // Spawn downward vortex bubbles into bottom drain
+    if (Math.random() < 0.35 * state.speedMult && state.waterLevel > 0.05) {
+      const { cx, bottomY } = state.bowl;
+      state.bubbles.push({
+        x: cx + (Math.random() - 0.5) * 44,
+        y: bottomY - 26 - Math.random() * 40,
+        r: 1.8 + Math.random() * 2.2,
+        vx: 0,
+        vy: 42 + Math.random() * 25,
+        life: 0.7,
+        isDrain: true
+      });
+    }
+
+    if (state.waterLevel <= 0) {
+      state.phase = 'DRY_FINALE';
+      state.finaleTimer = 10.0;
+      addLog('🚨 WATER 0% — 10-SECOND DRY FLOOR FINALE! All Sphish stranded together!', 'text-rose-600 font-extrabold');
+    }
+  } else if (state.phase === 'DRY_FINALE') {
+    state.finaleTimer = Math.max(0, state.finaleTimer - stepDt);
+    if (state.finaleTimer <= 0) {
+      finishMatch();
+      return;
+    }
+  }
+
+  // --- Wild CPU Spawner ---
+  state.wildSpawnTimer -= stepDt;
+  if (state.wildSpawnTimer <= 0) {
+    spawnWildPrey();
+    state.wildSpawnTimer = 6.5;
+  }
+
+  // --- Tap Glass Spots ---
+  for (let i = state.tapSpots.length - 1; i >= 0; i--) {
+    state.tapSpots[i].timer -= stepDt;
+    if (state.tapSpots[i].timer <= 0) state.tapSpots.splice(i, 1);
+  }
+
+  // --- Update Creatures ---
+  const drainProgress = 1 - state.waterLevel;
+  const { cx, bottomY } = state.bowl;
+
+  for (const c of state.creatures) {
+    if (c.hp <= 0) continue;
+
+    // Timers
+    if (c.hitFlash > 0) c.hitFlash -= stepDt;
+    if (c.swingAnim > 0) c.swingAnim -= stepDt;
+    if (c.atkCd > 0) c.atkCd -= stepDt;
+    if (c.speciesCd > 0) c.speciesCd -= stepDt;
+    if (c.puffCd > 0) c.puffCd -= stepDt;
+    if (c.curledTimer > 0) c.curledTimer -= stepDt;
+    if (c.puffedTimer > 0) c.puffedTimer -= stepDt;
+    if (c.frozenTimer > 0) c.frozenTimer -= stepDt;
+    if (c.scrambleTimer > 0) c.scrambleTimer -= stepDt;
+    if (c.recoveryTimer > 0) c.recoveryTimer -= stepDt;
+    if (c.hopCd > 0) c.hopCd -= stepDt;
+
+    // Burn damage
+    if (c.burnTimer > 0) {
+      c.burnTimer -= stepDt;
+      c.hp -= 12 * stepDt;
+      if (c.hp <= 0) { handleKO(c, null); continue; }
+    }
+
+    // Dynamic radius (Pufferfish inflation)
+    c.radius = c.puffedTimer > 0 ? c.baseRadius * 1.48 : c.baseRadius;
+
+    // Gentle drain current pulling everyone toward the bottom drain hole
+    if (state.phase === 'DRAINING') {
+      const dxD = cx - c.x;
+      const dyD = (bottomY - c.radius) - c.y;
+      const distD = Math.hypot(dxD, dyD) || 1;
+      const pull = (10 + drainProgress * 36);
+      c.vx += (dxD / distD) * pull * stepDt;
+      c.vy += (dyD / distD) * pull * stepDt;
+    } else {
+      // Dry floor finale: gravity onto bottom flat floor + slight center nudge
+      c.vy += 220 * stepDt;
+      c.vx += (cx - c.x) * 0.45 * stepDt;
+    }
+
+    // Frozen or Curled or Recovery skips voluntary movement
+    if (c.frozenTimer > 0) {
+      c.statusTag = '🧊 Frozen';
+      c.vx *= 0.85; c.vy *= 0.85;
+    } else if (c.curledTimer > 0) {
+      c.statusTag = '🦔 Curled';
+      c.vx *= 0.88; c.vy *= 0.88;
+    } else if (c.recoveryTimer > 0) {
+      c.statusTag = '😮‍💨 Pause';
+      c.vx *= 0.90; c.vy *= 0.90;
+    } else {
+      runCreatureAI(c, stepDt, drainProgress);
+    }
+
+    // Apply velocity & drag
+    c.x += c.vx * stepDt;
+    c.y += c.vy * stepDt;
+    const drag = state.phase === 'DRY_FINALE' ? 0.82 : 0.93;
+    c.vx *= Math.pow(drag, stepDt * 60);
+    c.vy *= Math.pow(drag, stepDt * 60);
+
+    // Dead Leaf Mantis camo tracking
+    if (c.species.camo) {
+      if (Math.hypot(c.vx, c.vy) < 18) {
+        c.idleTime += stepDt;
+        if (c.idleTime >= 10) c.stealthed = true;
+      } else {
+        c.idleTime = 0;
+        c.stealthed = false;
+      }
+      if (c.stealthed) c.statusTag = '🌿 Camo';
+    }
+
+    constrainToBowl(c);
+  }
+
+  // --- Circle-to-Circle Soft Separation ---
+  for (let i = 0; i < state.creatures.length; i++) {
+    const a = state.creatures[i];
+    if (a.hp <= 0) continue;
+    for (let j = i + 1; j < state.creatures.length; j++) {
+      const b = state.creatures[j];
+      if (b.hp <= 0) continue;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dist = Math.hypot(dx, dy) || 0.01;
+      const minDist = a.radius + b.radius;
+      if (dist < minDist) {
+        const overlap = (minDist - dist) * 0.5;
+        const nx = dx / dist, ny = dy / dist;
+        a.x -= nx * overlap; a.y -= ny * overlap;
+        b.x += nx * overlap; b.y += ny * overlap;
+
+        // Reindeer antler push
+        if (a.species.antlerPush && b.radius < a.radius) { b.vx += nx * 45; b.vy += ny * 45; }
+        if (b.species.antlerPush && a.radius < b.radius) { a.vx -= nx * 45; a.vy -= ny * 45; }
+      }
+    }
+  }
+
+  // Remove dead creatures
+  state.creatures = state.creatures.filter(c => c.hp > 0);
+
+  // --- Update Projectiles ---
+  for (let i = state.projectiles.length - 1; i >= 0; i--) {
+    const p = state.projectiles[i];
+    p.x += p.vx * stepDt;
+    p.y += p.vy * stepDt;
+    p.life -= stepDt;
+
+    let hit = false;
+    for (const c of state.creatures) {
+      if (c.team === p.team || c.hp <= 0) continue;
+      if (Math.hypot(c.x - p.x, c.y - p.y) < c.radius + p.r) {
+        resolveHit(p.owner, c, {
+          dmg: p.dmg, isProjectile: true, kb: p.kb, scramble: p.scramble, projRef: p
+        });
+        // If reflected by Rubber Shield, p.team changed — keep projectile alive!
+        if (p.team !== c.team) hit = true;
+        break;
+      }
+    }
+
+    const halfW = getBowlHalfWidthAtY(p.y);
+    if (hit || p.life <= 0 || Math.abs(p.x - state.bowl.cx) > halfW || p.y > state.bowl.bottomY) {
+      state.projectiles.splice(i, 1);
+    }
+  }
+
+  // --- Update Bubbles & Effects ---
+  for (let i = state.bubbles.length - 1; i >= 0; i--) {
+    const b = state.bubbles[i];
+    b.x += b.vx * stepDt;
+    b.y += b.vy * stepDt;
+    b.life -= stepDt;
+    if (b.life <= 0 || (!b.isDrain && b.y < getWaterSurfaceY())) {
+      state.bubbles.splice(i, 1);
+    }
+  }
+  for (let i = state.effects.length - 1; i >= 0; i--) {
+    state.effects[i].life -= stepDt;
+    if (state.effects[i].life <= 0) state.effects.splice(i, 1);
+  }
+}
+
+function runCreatureAI(c, dt, drainProgress) {
+  // Base speed modifiers
+  let speed = c.species.speed;
+  if (c.defense.id === 'nil') speed *= 1.10;
+  if (c.puffedTimer > 0) speed *= 0.40;
+  if (state.phase === 'DRY_FINALE') speed *= 0.20; // Stranded on dry floor!
+
+  // Honeybee swarm bond
+  if (c.species.swarmBond) {
+    const hasAlly = state.creatures.some(o => o.id !== c.id && o.team === c.team && Math.hypot(o.x - c.x, o.y - c.y) < 110);
+    if (hasAlly) speed *= 1.20;
+  }
+
+  // Wild CPU behavior: gentle wander & flee
+  if (c.isWild) {
+    c.statusTag = '🐟 Wild';
+    c.wanderTimer -= dt;
+    if (c.wanderTimer <= 0) {
+      c.wanderAngle = Math.random() * Math.PI * 2;
+      c.wanderTimer = 1.2 + Math.random() * 1.5;
+    }
+    const threat = findNearestEnemy(c, 110, false);
+    if (threat) {
+      const fleeAng = Math.atan2(c.y - threat.y, c.x - threat.x);
+      steerTowardAngle(c, fleeAng, speed * 1.15, dt);
+    } else {
+      steerTowardAngle(c, c.wanderAngle, speed * 0.6, dt);
+    }
+    return;
+  }
+
+  // Find target based on species instinct
+  let target = null;
+  if (c.grudgeId) {
+    target = state.creatures.find(o => o.id === c.grudgeId && o.hp > 0) || null;
+    if (!target) c.grudgeId = null;
+  }
+  if (!target && c.species.huntsWild) {
+    target = findNearestEnemy(c, 260, true); // prefer Wild
+  }
+  if (!target) {
+    target = findNearestEnemy(c, 320, false);
+  }
+
+  // Tap Glass curiosity (for calm/wandering creatures)
+  const tap = state.tapSpots[state.tapSpots.length - 1];
+  const isMantisCalm = c.species.animal === 'Mantis' && drainProgress < 0.5 && state.phase === 'DRAINING';
+
+  // --- SPECIES-SPECIFIC BEHAVIORS ---
+  if (c.species.animal === 'Crocodile' && !c.species.patrol) {
+    c.statusTag = '💤 Ambush';
+    if (target) {
+      const dist = Math.hypot(target.x - c.x, target.y - c.y);
+      const angTo = Math.atan2(target.y - c.y, target.x - c.x);
+      rotateToward(c, angTo, c.species.turnRate * dt);
+      const cone = c.species.wideArc ? 0.85 : 0.42;
+      const diff = Math.abs(Math.atan2(Math.sin(angTo - c.angle), Math.cos(angTo - c.angle)));
+      if (dist < c.species.biteRange + target.radius + 14 && diff < cone) {
+        c.statusTag = '🐊 SNAP!';
+        if (c.species.lunge) {
+          c.vx += Math.cos(c.angle) * c.species.lunge;
+          c.vy += Math.sin(c.angle) * c.species.lunge;
+        }
+        tryAttack(c, target);
+      }
+    }
+    return;
+  }
+
+  if (isMantisCalm) {
+    c.statusTag = c.stealthed ? '🌿 Camo' : '😌 Calm';
+    if (tap && !c.species.camo) {
+      const ang = Math.atan2(tap.y - c.y, tap.x - c.x);
+      steerTowardAngle(c, ang, speed * 0.45, dt);
+    }
+    return;
+  }
+
+  if (c.species.animal === 'Deer') {
+    const danger = findNearestEnemy(c, 130, false);
+    if (danger && (c.hp < c.maxHp * 0.5 || Math.hypot(danger.x - c.x, danger.y - c.y) < 105)) {
+      c.statusTag = '💨 Flee';
+      const fleeAng = Math.atan2(c.y - danger.y, c.x - danger.x);
+      if (c.species.hop && c.hopCd <= 0) {
+        c.hopCd = 2.6;
+        const sideAng = fleeAng + (Math.random() < 0.5 ? 1.1 : -1.1);
+        c.vx += Math.cos(sideAng) * 145;
+        c.vy += Math.sin(sideAng) * 145;
+      } else {
+        steerTowardAngle(c, fleeAng, speed * 1.55, dt);
+      }
+      // Panic kick if cornered
+      if (Math.hypot(danger.x - c.x, danger.y - c.y) < c.attack.range + danger.radius) {
+        tryAttack(c, danger);
+      }
+      return;
+    }
+  }
+
+  // Default chase & attack logic
+  if (target) {
+    const dist = Math.hypot(target.x - c.x, target.y - c.y);
+    let desiredAng = Math.atan2(target.y - c.y, target.x - c.x);
+    if (c.scrambleTimer > 0) desiredAng += Math.sin(state.elapsed * 12) * 1.6;
+
+    if (c.puffedTimer > 0) c.statusTag = '🎈 Puffed';
+    else if (c.grudgeId) c.statusTag = '💢 Grudge';
+    else if (c.species.animal === 'Mantis') c.statusTag = '🍽️ Hungry';
+    else c.statusTag = '';
+
+    const idealDist = c.attack.type === 'ranged' ? c.attack.range * 0.72 : (c.radius + target.radius + 8);
+    if (dist > idealDist) {
+      steerTowardAngle(c, desiredAng, speed, dt);
+    } else {
+      rotateToward(c, desiredAng, c.species.turnRate * dt);
+    }
+
+    if (dist <= Math.max(c.attack.range, c.species.biteRange) + target.radius) {
+      tryAttack(c, target);
+    }
+  } else if (tap) {
+    c.statusTag = '🫧 Curious';
+    steerTowardAngle(c, Math.atan2(tap.y - c.y, tap.x - c.x), speed * 0.7, dt);
+  } else {
+    c.wanderTimer -= dt;
+    if (c.wanderTimer <= 0) {
+      c.wanderAngle = Math.random() * Math.PI * 2;
+      c.wanderTimer = 1.5 + Math.random() * 2;
+    }
+    steerTowardAngle(c, c.wanderAngle, speed * 0.55, dt);
+  }
+}
+
+function findNearestEnemy(c, maxRange, wildOnly) {
+  let best = null, bestDist = maxRange;
+  for (const o of state.creatures) {
+    if (o.id === c.id || o.team === c.team || o.hp <= 0) continue;
+    if (wildOnly && !o.isWild) continue;
+    if (o.stealthed && Math.hypot(o.x - c.x, o.y - c.y) > 65) continue;
+    const d = Math.hypot(o.x - c.x, o.y - c.y);
+    if (d < bestDist) { bestDist = d; best = o; }
+  }
+  return best;
+}
+
+function rotateToward(c, targetAng, maxStep) {
+  let diff = Math.atan2(Math.sin(targetAng - c.angle), Math.cos(targetAng - c.angle));
+  if (Math.abs(diff) <= maxStep) c.angle = targetAng;
+  else c.angle += Math.sign(diff) * maxStep;
+}
+
+function steerTowardAngle(c, targetAng, speed, dt) {
+  rotateToward(c, targetAng, c.species.turnRate * dt);
+  c.vx += Math.cos(c.angle) * speed * 3.2 * dt;
+  c.vy += Math.sin(c.angle) * speed * 3.2 * dt;
+}
+
+function tryAttack(c, target) {
+  if (c.atkCd > 0) return;
+  const atk = c.attack;
+  c.atkCd = atk.cd;
+  c.swingAnim = 0.25;
+  c.stealthed = false;
+
+  if (atk.type === 'ranged') {
+    const ang = Math.atan2(target.y - c.y, target.x - c.x);
+    state.projectiles.push({
+      owner: c, team: c.team,
+      x: c.x + Math.cos(ang) * (c.radius + 6),
+      y: c.y + Math.sin(ang) * (c.radius + 6),
+      vx: Math.cos(ang) * atk.projSpeed,
+      vy: Math.sin(ang) * atk.projSpeed,
+      r: atk.id === 'inkcannon' ? 7 : 5.5,
+      dmg: atk.dmg, kb: atk.kb, scramble: atk.scramble || 0,
+      color: atk.color, life: 2.2
+    });
+  } else {
+    const dist = Math.hypot(target.x - c.x, target.y - c.y);
+    const reach = Math.max(atk.range, c.species.biteRange) + target.radius;
+    spawnEffect('slash', c.x, c.y, { color: atk.color, radius: reach * 0.65, angle: c.angle, life: 0.22 });
+    if (dist <= reach) {
+      const dmg = Math.max(atk.dmg, c.species.biteDmg);
+      resolveHit(c, target, {
+        dmg, isProjectile: false, kb: atk.kb || 0,
+        pierceDr: atk.pierceDr || 0, burn: atk.burn || 0, bonusStill: atk.bonusStill || 0
+      });
+    } else if (c.species.id === 'saltwater_croc') {
+      c.recoveryTimer = 1.5; // Saltwater Croc miss penalty
+    }
+  }
+}
+
+function finishMatch() {
+  state.phase = 'FINISHED';
+  const teamA = state.creatures.filter(c => c.team === 'A');
+  const teamB = state.creatures.filter(c => c.team === 'B');
+  const hpA = Math.round(teamA.reduce((s, c) => s + c.hp, 0));
+  const hpB = Math.round(teamB.reduce((s, c) => s + c.hp, 0));
+
+  let title = "It's a Draw!";
+  if (teamA.length > teamB.length || (teamA.length === teamB.length && hpA > hpB)) {
+    title = '🔵 Team A Wins!';
+  } else if (teamB.length > teamA.length || (teamB.length === teamA.length && hpB > hpA)) {
+    title = '🔴 Team B Wins!';
+  }
+  document.getElementById('winnerTitle').textContent = title;
+  document.getElementById('winnerSub').textContent =
+    `Team A: ${teamA.length} alive (${hpA} HP)  •  Team B: ${teamB.length} alive (${hpB} HP)`;
+  document.getElementById('winnerOverlay').classList.remove('hidden');
+  addLog(`🏆 Match Finished — ${title}`, 'text-indigo-700 font-extrabold');
+}
+
+// ============================================================================
+// 7. RENDERING (2D ROUND GLASS FISH BOWL & FISHEYE SPHISH)
+// ============================================================================
+function drawBowlBack() {
+  const { cx, cy, R, topY, bottomY, floorHalfW } = state.bowl;
+  const topHalfW = getBowlHalfWidthAtY(topY);
+
+  // Soft floor shadow under bowl
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(cx, bottomY + 10, floorHalfW * 1.05, 14, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.10)';
+  ctx.fill();
+  ctx.restore();
+
+  // Clip to exact interior of the round fish bowl
+  ctx.save();
+  buildBowlPath();
+  ctx.clip();
+
+  // Subtle interior glass tint
+  const bgGrad = ctx.createRadialGradient(cx, cy - R * 0.2, R * 0.1, cx, cy, R);
+  bgGrad.addColorStop(0, 'rgba(255,255,255,0.65)');
+  bgGrad.addColorStop(1, 'rgba(224,242,254,0.45)');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(cx - R, topY, R * 2, bottomY - topY);
+
+  // Water Volume
+  if (state.waterLevel > 0.002) {
+    const surfY = getWaterSurfaceY();
+    const waterGrad = ctx.createLinearGradient(0, surfY, 0, bottomY);
+    waterGrad.addColorStop(0, 'rgba(56, 189, 248, 0.34)');
+    waterGrad.addColorStop(1, 'rgba(2, 132, 199, 0.48)');
+
+    ctx.beginPath();
+    ctx.moveTo(cx - R, bottomY + 5);
+    ctx.lineTo(cx - R, surfY);
+    const waveAmp = state.waterLevel > 0.05 ? 3.5 : 1.2;
+    for (let x = cx - R; x <= cx + R; x += 12) {
+      const wy = surfY + Math.sin(x * 0.045 + state.elapsed * 3.5) * waveAmp;
+      ctx.lineTo(x, wy);
+    }
+    ctx.lineTo(cx + R, bottomY + 5);
+    ctx.closePath();
+    ctx.fillStyle = waterGrad;
+    ctx.fill();
+
+    // Water surface highlight line
+    ctx.beginPath();
+    for (let x = cx - R; x <= cx + R; x += 12) {
+      const wy = surfY + Math.sin(x * 0.045 + state.elapsed * 3.5) * waveAmp;
+      if (x === cx - R) ctx.moveTo(x, wy);
+      else ctx.lineTo(x, wy);
+    }
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  // Flat bottom base ellipse & Drain Grate Hole
+  ctx.beginPath();
+  ctx.ellipse(cx, bottomY - 2, floorHalfW, 11, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(203, 213, 225, 0.45)';
+  ctx.fill();
+
+  // Bottom Drain Grate
+  ctx.beginPath();
+  ctx.ellipse(cx, bottomY - 2, 18, 6, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#334155';
+  ctx.fill();
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.restore();
+
+  // Back half of top rim ellipse
+  ctx.beginPath();
+  ctx.ellipse(cx, topY, topHalfW, 12, 0, Math.PI, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+}
+
+function drawBowlFrontGlass() {
+  const { cx, cy, R, topY, bottomY } = state.bowl;
+  const topHalfW = getBowlHalfWidthAtY(topY);
+
+  // Outer glass silhouette
+  ctx.save();
+  buildBowlPath();
+  ctx.strokeStyle = 'rgba(100, 116, 139, 0.55)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Front half of top rim ellipse
+  ctx.beginPath();
+  ctx.ellipse(cx, topY, topHalfW, 12, 0, 0, Math.PI);
+  ctx.strokeStyle = 'rgba(100, 116, 139, 0.72)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Left & Right specular glass reflections
+  ctx.beginPath();
+  ctx.arc(cx, cy, R - 10, Math.PI * 0.72, Math.PI * 1.15);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, R - 14, -Math.PI * 0.15, Math.PI * 0.22);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.restore();
+}
+
+function buildBowlPath() {
+  const { cx, cy, R, topY, bottomY } = state.bowl;
+  const topAng = Math.asin((topY - cy) / R);
+  const botAng = Math.asin((bottomY - cy) / R);
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, topAng, botAng, false); // Right curve
+  ctx.lineTo(cx - Math.cos(botAng) * R, bottomY); // Flat bottom
+  ctx.arc(cx, cy, R, Math.PI - botAng, Math.PI - topAng, false); // Left curve
+  ctx.closePath();
+}
+
+function drawSphish(c) {
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  if (c.stealthed) ctx.globalAlpha = 0.30;
+
+  // Defense Shield Aura
+  if (c.defense.color) {
+    ctx.beginPath();
+    ctx.arc(0, 0, c.radius + 5, 0, Math.PI * 2);
+    ctx.strokeStyle = c.defense.color;
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash(c.defense.id.includes('warp') ? [6, 4] : []);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Rotate to facing angle for body features & weapon
+  ctx.save();
+  ctx.rotate(c.angle);
+
+  // Fisheye bulbous sphere body
+  const grad = ctx.createRadialGradient(-c.radius * 0.28, -c.radius * 0.28, c.radius * 0.12, 0, 0, c.radius);
+  grad.addColorStop(0, '#ffffff');
+  grad.addColorStop(0.28, c.hitFlash > 0 ? '#ffffff' : c.color);
+  grad.addColorStop(1, c.hitFlash > 0 ? '#fecdd3' : c.color);
+
+  ctx.beginPath();
+  ctx.arc(0, 0, c.radius, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.lineWidth = c.isWild ? 1.5 : 2.5;
+  ctx.strokeStyle = c.team === 'A' ? '#2563eb' : (c.team === 'B' ? '#e11d48' : '#64748b');
+  ctx.stroke();
+
+  // Species Visual Details
+  const r = c.radius;
+  if (c.species.animal === 'Bee') {
+    ctx.fillStyle = 'rgba(15,23,42,0.75)';
+    ctx.fillRect(-r * 0.45, -r * 0.85, r * 0.24, r * 1.7);
+    ctx.fillRect(r * 0.05, -r * 0.9, r * 0.22, r * 1.8);
+  } else if (c.species.animal === 'Hedgehog' || (c.species.animal === 'Pufferfish' && c.puffedTimer > 0)) {
+    const spikes = c.curledTimer > 0 ? 12 : 8;
+    ctx.fillStyle = c.species.animal === 'Hedgehog' ? '#44403c' : '#b45309';
+    for (let i = 0; i < spikes; i++) {
+      const a = (i / spikes) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      ctx.lineTo(Math.cos(a) * (r + 7), Math.sin(a) * (r + 7));
+      ctx.lineTo(Math.cos(a + 0.22) * r, Math.sin(a + 0.22) * r);
+      ctx.fill();
+    }
+  } else if (c.species.animal === 'Deer') {
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.2, -r * 0.7); ctx.lineTo(r * 0.55, -r * 1.25);
+    ctx.moveTo(r * 0.2, r * 0.7);  ctx.lineTo(r * 0.55, r * 1.25);
+    ctx.stroke();
+  } else if (c.species.animal === 'Crocodile') {
+    ctx.fillStyle = c.color;
+    ctx.fillRect(r * 0.6, -r * 0.32, r * 0.55, r * 0.64);
+  }
+
+  // Carried Front Weapon (non-Wild)
+  if (!c.isWild) {
+    const swingOffset = c.swingAnim > 0 ? Math.sin(c.swingAnim * 25) * 0.5 : 0;
+    ctx.save();
+    ctx.rotate(swingOffset);
+    ctx.fillStyle = c.attack.color;
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.2;
+    if (c.attack.type === 'ranged') {
+      ctx.fillRect(r * 0.75, -3.5, 13, 7);
+      ctx.strokeRect(r * 0.75, -3.5, 13, 7);
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(r * 0.8, -3);
+      ctx.lineTo(r + 16, 0);
+      ctx.lineTo(r * 0.8, 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Googly Eyes (Facing Forward)
+  const eyeX = r * 0.42, eyeY = r * 0.34;
+  for (const sign of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(eyeX, sign * eyeY, r * 0.24, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(eyeX + r * 0.08, sign * eyeY, r * 0.11, 0, Math.PI * 2);
+    ctx.fillStyle = '#0f172a';
+    ctx.fill();
+  }
+
+  ctx.restore(); // end rotation
+
+  // Frozen tint
+  if (c.frozenTimer > 0) {
+    ctx.beginPath();
+    ctx.arc(0, 0, c.radius + 2, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(103, 232, 249, 0.45)';
+    ctx.fill();
+  }
+
+  // Overhead HP Bar & Status Tag
+  ctx.globalAlpha = 1;
+  const barW = c.isWild ? 28 : 38;
+  const barY = -c.radius - 13;
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+  ctx.fillRect(-barW / 2, barY, barW, 5);
+  const pct = Math.max(0, c.hp / c.maxHp);
+  ctx.fillStyle = pct > 0.5 ? '#22c55e' : (pct > 0.25 ? '#f59e0b' : '#ef4444');
+  ctx.fillRect(-barW / 2, barY, barW * pct, 5);
+
+  if (!c.isWild && c.level > 1) {
+    ctx.font = 'bold 9px Inter';
+    ctx.fillStyle = '#0f172a';
+    ctx.textAlign = 'left';
+    ctx.fillText(`Lv.${c.level}`, barW / 2 + 3, barY + 5);
+  }
+
+  if (c.statusTag) {
+    ctx.font = 'bold 10px Inter';
+    ctx.fillStyle = '#1e293b';
+    ctx.textAlign = 'center';
+    ctx.fillText(c.statusTag, 0, barY - 4);
+  }
+
+  ctx.restore();
+}
+
+function render() {
+  ctx.clearRect(0, 0, state.width, state.height);
+  drawBowlBack();
+
+  // Bubbles
+  for (const b of state.bubbles) {
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fillStyle = b.isDrain ? 'rgba(14, 165, 233, 0.45)' : 'rgba(255, 255, 255, 0.72)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // Creatures
+  for (const c of state.creatures) drawSphish(c);
+
+  // Projectiles
+  for (const p of state.projectiles) {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  // Effects
+  for (const e of state.effects) {
+    const t = e.life / e.maxLife;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, t);
+    if (e.type === 'ring') {
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.radius * (1.25 - t * 0.4), 0, Math.PI * 2);
+      ctx.strokeStyle = e.color;
+      ctx.lineWidth = 3 * t;
+      ctx.stroke();
+    } else if (e.type === 'slash') {
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.radius, e.angle - 0.65, e.angle + 0.65);
+      ctx.strokeStyle = e.color;
+      ctx.lineWidth = 4 * t;
+      ctx.stroke();
+    } else if (e.type === 'text') {
+      ctx.font = 'bold 11px Inter';
+      ctx.fillStyle = e.color;
+      ctx.textAlign = 'center';
+      ctx.fillText(e.text, e.x, e.y - (1 - t) * 18);
+    }
+    ctx.restore();
+  }
+
+  drawBowlFrontGlass();
+  updateHUD();
+}
+
+function updateHUD() {
+  const teamA = state.creatures.filter(c => c.team === 'A');
+  const teamB = state.creatures.filter(c => c.team === 'B');
+  const wilds = state.creatures.filter(c => c.isWild);
+
+  document.getElementById('scoreA').textContent = teamA.length;
+  document.getElementById('hpA').textContent = `(${Math.round(teamA.reduce((s, c) => s + c.hp, 0))} HP)`;
+  document.getElementById('scoreB').textContent = teamB.length;
+  document.getElementById('hpB').textContent = `(${Math.round(teamB.reduce((s, c) => s + c.hp, 0))} HP)`;
+  document.getElementById('wildCount').textContent = wilds.length;
+
+  const badge = document.getElementById('phaseBadge');
+  if (state.phase === 'DRAINING') {
+    const rem = Math.max(0, state.drainDuration - state.elapsed).toFixed(1);
+    const pct = Math.round(state.waterLevel * 100);
+    badge.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-sky-100 text-sky-800';
+    badge.textContent = `💧 Draining — ${pct}% Water (${rem}s)`;
+  } else if (state.phase === 'DRY_FINALE') {
+    badge.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-rose-100 text-rose-700 animate-pulse';
+    badge.textContent = `🔥 DRY FLOOR FINALE — ${state.finaleTimer.toFixed(1)}s!`;
+  } else {
+    badge.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-indigo-100 text-indigo-800';
+    badge.textContent = '🏆 Match Complete';
+  }
+}
+
+// ============================================================================
+// 8. UI WIRING & INITIALIZATION
+// ============================================================================
+function initUI() {
+  // Populate Species <select> grouped by Animal
+  const selSp = document.getElementById('selectSpecies');
+  const animals = [...new Set(SPECIES_DB.map(s => s.animal))];
+  for (const anim of animals) {
+    const grp = document.createElement('optgroup');
+    grp.label = anim;
+    SPECIES_DB.filter(s => s.animal === anim).forEach(sp => {
+      const opt = document.createElement('option');
+      opt.value = sp.id;
+      opt.textContent = sp.name;
+      grp.appendChild(opt);
+    });
+    selSp.appendChild(grp);
+  }
+
+  // Populate Attack <select> grouped by Category
+  const selAtk = document.getElementById('selectAttack');
+  const cats = [...new Set(ATTACK_DB.map(a => a.cat))];
+  for (const cat of cats) {
+    const grp = document.createElement('optgroup');
+    grp.label = cat;
+    ATTACK_DB.filter(a => a.cat === cat).forEach(a => {
+      const opt = document.createElement('option');
+      opt.value = a.id;
+      opt.textContent = a.name;
+      grp.appendChild(opt);
+    });
+    selAtk.appendChild(grp);
+  }
+
+  // Populate Defense <select>
+  const selDef = document.getElementById('selectDefense');
+  DEFENSE_DB.forEach(d => {
+    const opt = document.createElement('option');
+    opt.value = d.id;
+    opt.textContent = d.name;
+    selDef.appendChild(opt);
+  });
+
+  // Paint Swatches
+  const swContainer = document.getElementById('swatchContainer');
+  PAINT_SWATCHES.forEach(hex => {
+    const btn = document.createElement('button');
+    btn.className = 'swatch-btn';
+    btn.style.backgroundColor = hex;
+    btn.addEventListener('click', () => {
+      state.selectedColor = hex;
+      document.querySelectorAll('.swatch-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+    swContainer.appendChild(btn);
+  });
+
+  function refreshCardDescriptions() {
+    const sp = SPECIES_DB.find(s => s.id === selSp.value);
+    const atk = ATTACK_DB.find(a => a.id === selAtk.value);
+    const def = DEFENSE_DB.find(d => d.id === selDef.value);
+    document.getElementById('speciesInfo').innerHTML =
+      `<div><strong class="text-slate-700">Major:</strong> ${sp.major}</div>` +
+      `<div><strong class="text-sky-700">Minor:</strong> ${sp.minor}</div>` +
+      `<div><strong class="text-rose-600">Leak:</strong> ${sp.leak}</div>`;
+    document.getElementById('attackInfo').textContent = `${atk.cat}: ${atk.desc}`;
+    document.getElementById('defenseInfo').textContent = def.desc;
+  }
+
+  selSp.addEventListener('change', refreshCardDescriptions);
+  selAtk.addEventListener('change', refreshCardDescriptions);
+  selDef.addEventListener('change', refreshCardDescriptions);
+  refreshCardDescriptions();
+
+  // Default color button
+  document.getElementById('btnDefaultColor').addEventListener('click', () => {
+    state.selectedColor = null;
+    document.querySelectorAll('.swatch-btn').forEach(b => b.classList.remove('active'));
+  });
+
+  // Team selector
+  const btnA = document.getElementById('btnTeamA');
+  const btnB = document.getElementById('btnTeamB');
+  btnA.addEventListener('click', () => {
+    state.selectedTeam = 'A';
+    btnA.className = 'py-1.5 rounded-lg text-xs font-bold bg-blue-500 text-white shadow-sm';
+    btnB.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white';
+  });
+  btnB.addEventListener('click', () => {
+    state.selectedTeam = 'B';
+    btnB.className = 'py-1.5 rounded-lg text-xs font-bold bg-rose-500 text-white shadow-sm';
+    btnA.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white';
+  });
+
+  // Spawn & Randomize
+  document.getElementById('btnSpawn').addEventListener('click', () => {
+    const c = createSphish({
+      team: state.selectedTeam,
+      speciesId: selSp.value,
+      attackId: selAtk.value,
+      defenseId: selDef.value,
+      color: state.selectedColor
+    });
+    addLog(`🫧 Dropped ${c.species.name} (${c.attack.name}, ${c.defense.name}) for Team ${c.team}!`,
+      c.team === 'A' ? 'text-blue-600' : 'text-rose-600');
+  });
+
+  document.getElementById('btnRandomize').addEventListener('click', () => {
+    selSp.value = SPECIES_DB[Math.floor(Math.random() * SPECIES_DB.length)].id;
+    selAtk.value = ATTACK_DB[Math.floor(Math.random() * ATTACK_DB.length)].id;
+    selDef.value = DEFENSE_DB[Math.floor(Math.random() * DEFENSE_DB.length)].id;
+    state.selectedColor = null;
+    document.querySelectorAll('.swatch-btn').forEach(b => b.classList.remove('active'));
+    refreshCardDescriptions();
+  });
+
+  // Drain presets
+  document.querySelectorAll('.drain-preset').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.drainDuration = Number(btn.dataset.drain);
+      document.querySelectorAll('.drain-preset').forEach(b => b.className = 'drain-preset px-2.5 py-1 rounded-lg text-slate-600 hover:bg-white');
+      btn.className = 'drain-preset px-2.5 py-1 rounded-lg bg-white text-sky-700 shadow-sm';
+      resetBowl();
+    });
+  });
+
+  // Speed presets
+  document.querySelectorAll('.speed-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.speedMult = Number(btn.dataset.speed);
+      document.querySelectorAll('.speed-btn').forEach(b => b.className = 'speed-btn px-2 py-1 rounded-lg text-slate-600 hover:bg-white');
+      btn.className = 'speed-btn px-2 py-1 rounded-lg bg-white text-sky-700 shadow-sm';
+    });
+  });
+
+  // Top controls & Presets
+  document.getElementById('btnPause').addEventListener('click', () => {
+    state.paused = !state.paused;
+    document.getElementById('btnPause').textContent = state.paused ? '▶ Resume' : '⏸ Pause';
+  });
+  document.getElementById('btnReset').addEventListener('click', resetBowl);
+  document.getElementById('btnTapGlass').addEventListener('click', () => {
+    spawnTapBubbles(state.bowl.cx + (Math.random() - 0.5) * 120, getWaterSurfaceY() + 60);
+  });
+  document.getElementById('btnPresetQuiet').addEventListener('click', loadQuietTankPreset);
+  document.getElementById('btnPresetRandom').addEventListener('click', loadRandom3v3Preset);
+  document.getElementById('btnRematchQuiet').addEventListener('click', loadQuietTankPreset);
+  document.getElementById('btnRematchRandom').addEventListener('click', loadRandom3v3Preset);
+
+  // Click directly inside the water to Tap Glass
+  canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    if (y >= getWaterSurfaceY() && y <= state.bowl.bottomY && Math.abs(x - state.bowl.cx) <= getBowlHalfWidthAtY(y)) {
+      spawnTapBubbles(x, y);
+    }
+  });
+}
+
+// ============================================================================
+// 9. MAIN LOOP
+// ============================================================================
+let lastTime = 0;
+function loop(ts) {
+  if (!lastTime) lastTime = ts;
+  const dt = Math.min(0.05, (ts - lastTime) / 1000);
+  lastTime = ts;
+  updateSimulation(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener('resize', updateBowlGeometry);
+window.onload = function () {
+  updateBowlGeometry();
+  initUI();
+  loadQuietTankPreset();
+  requestAnimationFrame(loop);
+};
+</script>
+</body>
+</html>
