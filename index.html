@@ -103,7 +103,7 @@
       </div>
     </div>
 
-    <!-- RIGHT SIDEBAR: Sphish Builder -->
+    <!-- RIGHT SIDEBAR: 4-Card Sphish Builder -->
     <div class="w-full lg:w-[360px] flex-shrink-0 flex flex-col gap-3">
 
       <div class="glass-panel rounded-2xl p-3.5">
@@ -120,7 +120,7 @@
 
       <div class="glass-panel rounded-2xl p-4 flex flex-col gap-3.5">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-extrabold text-slate-800">3-Card Sphish Builder</h2>
+          <h2 class="text-sm font-extrabold text-slate-800">4-Card Sphish Builder</h2>
           <button id="btnRandomize" class="game-btn text-xs font-bold text-sky-600 hover:text-sky-700 bg-sky-50 px-2.5 py-1 rounded-lg">🎲 Randomize</button>
         </div>
 
@@ -129,30 +129,50 @@
           <button id="btnTeamB" class="py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white">🔴 Team B (Red)</button>
         </div>
 
+        <!-- Slot 1: Species Card -->
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">1. Species Card <span class="font-normal text-slate-400">(500 HP Base)</span></label>
           <select id="selectSpecies" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"></select>
           <div id="speciesInfo" class="mt-1.5 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[11px] leading-relaxed text-slate-600"></div>
         </div>
 
+        <!-- Slot 2: Attack Card -->
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">2. Attack Card <span class="font-normal text-slate-400">(Carried Weapon)</span></label>
           <select id="selectAttack" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"></select>
           <div id="attackInfo" class="mt-1 text-[11px] text-slate-500 px-1"></div>
         </div>
 
+        <!-- Slot 3: Defense Card -->
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">3. Defense Card <span class="font-normal text-slate-400">(Resolves First!)</span></label>
           <select id="selectDefense" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"></select>
           <div id="defenseInfo" class="mt-1 text-[11px] text-slate-500 px-1"></div>
         </div>
 
+        <!-- Custom Paint Swatches -->
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <label class="text-xs font-bold text-slate-600">Custom Paint</label>
             <button id="btnDefaultColor" class="text-[11px] font-semibold text-sky-600 hover:underline">Use Species Default</button>
           </div>
           <div id="swatchContainer" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Slot 4: Custom Shape Drawer (Dual-Circle Ring) -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-bold text-slate-600">4. Shape Card <span class="font-normal text-slate-400">(Draw inside ring)</span></label>
+            <div class="flex gap-1">
+              <button data-shape="sphere" class="shape-preset text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700">Sphere</button>
+              <button data-shape="parallelogram" class="shape-preset text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700">Para</button>
+              <button data-shape="star" class="shape-preset text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700">Star</button>
+              <button id="btnSmoothShape" class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-50 hover:bg-sky-100 text-sky-700">Smooth</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-center bg-slate-50 border border-slate-200 rounded-xl p-2">
+            <canvas id="shapeCanvas" width="168" height="168" style="touch-action:none; cursor:crosshair;"></canvas>
+          </div>
         </div>
 
         <button id="btnSpawn" class="game-btn w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 text-white text-sm font-extrabold shadow-md">
@@ -164,4 +184,4 @@
 
   <script type="module" src="./js/main.js"></script>
 </body>
-</html> 
+</html>
