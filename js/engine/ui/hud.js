@@ -30,7 +30,7 @@ export function updateHUD(state) {
     badge.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-sky-100 text-sky-800';
     badge.textContent = `🎯 Setup Mode — Blue ${teamA.length}/3 vs Red ${teamB.length}/3`;
     setupPanel.classList.remove('hidden');
-    hint.textContent = 'Drag fish inside their zone • Click any fish to edit Traits, Color, Weapon & Shield';
+    hint.textContent = 'Drag fish inside their zone • Click any fish to edit Traits, Instinct & Color';
 
     const activeCount = state.selectedTeam === 'A' ? teamA.length : teamB.length;
     const sideLabel = state.selectedTeam === 'A' ? 'Left (Blue)' : 'Right (Red)';
@@ -170,12 +170,13 @@ export function initUI(state, dbs, actions) {
     const def = defenseDB.find(d => d.id === selDef.value) || defenseDB[0];
     const drPct = Math.round((sp.dr || 0) * 100);
     document.getElementById('speciesInfo').innerHTML =
-      `<div class="flex flex-wrap gap-x-2.5 gap-y-0.5 text-[10px] font-bold text-slate-500 mb-1 pb-1 border-b border-slate-200/70">` +
+      `<div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] font-bold text-slate-500 mb-1 pb-1 border-b border-slate-200/70">` +
         `<span>⚡ Spd ${sp.speed}</span>` +
         `<span>🦷 Bite ${sp.biteDmg}</span>` +
         `<span>🛡️ DR ${drPct}%</span>` +
         `<span>📏 Size ${sp.radius}</span>` +
       `</div>` +
+      (sp.temperament ? `<div class="mb-0.5"><span class="inline-block px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-bold text-[10px]">${sp.temperament}</span></div>` : '') +
       `<div><strong class="text-slate-700">Major:</strong> ${sp.major || sp.majorDesc || ''}</div>` +
       `<div><strong class="text-sky-700">Minor:</strong> ${sp.minor || sp.minorDesc || ''}</div>` +
       (sp.leak ? `<div><strong class="text-rose-600">Leak:</strong> ${sp.leak}</div>` : '');
@@ -214,9 +215,7 @@ export function initUI(state, dbs, actions) {
       instinctId: selInst.value,
       attackId: selAtk.value,
       defenseId: selDef.value,
-      color: state.selectedColor,
-      shapeRadii: [...state.selectedShapeRadii],
-      shapeKey: state.selectedShapeKey
+      color: state.selectedColor
     });
     updateEditingBanner(fish);
   }
@@ -248,11 +247,21 @@ export function initUI(state, dbs, actions) {
     state.selectedColor = isCustomSwatch ? fish.color : null;
     syncSwatchHighlight(state.selectedColor);
 
-    state.selectedShapeRadii = [...(fish.shapeRadii || state.selectedShapeRadii)];
-    state.selectedShapeKey = fish.shapeKey || 'sphere';
-
     refreshCardDescriptions();
-    actions.syncShapeEditor(fish.species, fish.color, fish.shapeRadii, fish.shapeKey);
+  }
+
+  const btnToggleEquip = document.getElementById('btnToggleEquipCards');
+  const equipContainer = document.getElementById('equipCardsContainer');
+  const equipLabel = document.getElementById('equipModeLabel');
+  if (btnToggleEquip && equipContainer && equipLabel) {
+    btnToggleEquip.addEventListener('click', () => {
+      state.equipCardsEnabled = !state.equipCardsEnabled;
+      equipContainer.classList.toggle('hidden', !state.equipCardsEnabled);
+      equipLabel.textContent = state.equipCardsEnabled
+        ? '⚔️ Attack & Defense Cards: ON'
+        : '🧪 Attack & Defense Cards: OFF';
+      btnToggleEquip.textContent = state.equipCardsEnabled ? 'Disable' : 'Enable';
+    });
   }
 
   selSp.addEventListener('change', () => { refreshCardDescriptions(); applyBuilderToSelectedFish(); });

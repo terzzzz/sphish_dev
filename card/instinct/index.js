@@ -3,6 +3,7 @@ export const INSTINCT_DB = [
     id: 'natural',
     name: 'Natural (Species Instinct)',
     animal: null,
+    temperament: 'Species Default',
     icon: '🧬',
     desc: 'Uses the innate instinct of the chosen animal species.',
     img: null
@@ -11,80 +12,90 @@ export const INSTINCT_DB = [
     id: 'mantis',
     name: "Stalker's Patience",
     animal: 'Mantis',
+    temperament: 'Conditional Predator',
     icon: '🌿',
-    desc: 'Calm until 50% drain time, then enters Hungry frenzy with lunging front-cone strikes.',
+    desc: 'Calm for the first 50% of drain time without attacking; once hungry, stalks nearest target and lunges with front-cone snaps.',
     img: 'card/instinct/img/mantis.jpeg'
   },
   {
     id: 'crocodile',
-    name: 'Death-Roll Ambush',
+    name: 'Still Ambush',
     animal: 'Crocodile',
+    temperament: 'Patient Ambush',
     icon: '🐊',
-    desc: 'Floats motionless with +20% armored DR, then lunges with massive snap burst when prey enters front cone.',
+    desc: 'Floats calmly with armored scales (+18–20% DR). Never chases; slowly turns toward nearby fish and snaps only when prey enters front cone.',
     img: 'card/instinct/img/crocodile.jpeg'
   },
   {
     id: 'deer',
     name: 'Skittish Sprinter',
     animal: 'Deer',
+    temperament: 'Peaceful / Avoidant',
     icon: '🦌',
-    desc: 'Sprints +55% speed & side-hops away when enemies approach or HP drops below 50%.',
+    desc: 'Never initiates attacks. Grazes peacefully and sprints away (+55% speed + side-hops) when foes approach; only kicks if cornered.',
     img: 'card/instinct/img/deer.jpeg'
   },
   {
     id: 'hedgehog',
     name: 'Quill Fortress',
     animal: 'Hedgehog',
+    temperament: 'Peaceful / Defensive',
     icon: '🦔',
-    desc: 'Curls into a spiked ball on hit or <60% HP (+30% DR, quill recoil dmg + knockback to melee attackers).',
+    desc: 'Drifts peacefully and never chases. Curls into a spiked ball (+35% DR) when bumped or hit, dealing quill recoil + pushback.',
     img: 'card/instinct/img/hedgehog.jpeg'
   },
   {
     id: 'pufferfish',
-    name: 'Inflate & Repel',
+    name: 'Inflate & Bounce',
     animal: 'Pufferfish',
+    temperament: 'Peaceful / Bumper',
     icon: '🐡',
-    desc: 'Swells to 1.48x size on hit, shockwave-pushing foes and reflecting 35% melee damage (slower while puffed).',
+    desc: 'Drifts peacefully without chasing. Swells to 1.48x size when bumped or hit, bouncing nearby foes away and reflecting 35% melee dmg.',
     img: 'card/instinct/img/pufferfish.jpeg'
   },
   {
     id: 'bee',
-    name: 'Swarm Grudge & Final Sting',
+    name: 'Busy Pollinator & Grudge',
     animal: 'Bee',
+    temperament: 'Calm until Provoked',
     icon: '🐝',
-    desc: 'Faster near teammates, locks a Grudge on attackers, and deals 95 Final Sting dmg on KO.',
+    desc: 'Patrols peacefully (+20% speed near teammates). Never attacks first, but locks a permanent Grudge on attackers and deals a Final Sting on KO.',
     img: 'card/instinct/img/bee.jpeg'
   },
   {
     id: 'dog',
     name: 'Pack Instinct',
     animal: 'Dog',
+    temperament: 'Social / Role-Based',
     icon: '🐺',
-    desc: 'Coordinates with nearby allies (+18% speed, -15% attack cooldown near teammates) and focuses pack targets.',
+    desc: 'Sticks near teammates (+18% speed, -15% cooldown). Wild canines hunt nearby targets together; domestic breeds guard, evade, or herd gently.',
     img: 'card/instinct/img/dog.jpeg'
   },
   {
     id: 'snake',
-    name: 'Venomous Coil',
+    name: 'Coiled Warning',
     animal: 'Snake',
+    temperament: 'Territorial / Venomous',
     icon: '🐍',
-    desc: 'Slithers in an S-wave; hits inject Venom (10 DPS + 25% slow for 3.5s).',
+    desc: 'Slithers lazily in an S-wave without chasing across the tank. Strikes invaders inside personal space with Venom (DPS + slow) and backs off.',
     img: 'card/instinct/img/snake.jpeg'
   },
   {
     id: 'shark',
-    name: 'Blood Frenzy',
+    name: 'Cruiser & Blood Frenzy',
     animal: 'Shark',
+    temperament: 'Calm Cruiser → Wounded Hunter',
     icon: '🦈',
-    desc: 'Continuous cruise momentum; locks onto wounded enemies (<65% HP) with +35% speed and +25% bite damage.',
+    desc: 'Cruises peacefully past healthy fish. Once any fish drops below 80% HP, enters Blood Frenzy (+35% speed & bonus bite dmg) on wounded targets.',
     img: 'card/instinct/img/shark.jpeg'
   },
   {
     id: 'ox',
-    name: 'Stampede Charge',
+    name: 'Calm Grazer & Stampede',
     animal: 'Ox',
+    temperament: 'Calm until Lined Up / Provoked',
     icon: '🐂',
-    desc: 'Builds charge while swimming straight; at full charge surges +45% speed with +25% frontal DR and Gore Impact (+28 bonus dmg & heavy knockback).',
+    desc: 'Grazes calmly with sturdy knockback resistance. If a foe lingers ahead or provokes it, charges up for a +45% Stampede Gore pushback.',
     img: 'card/instinct/img/ox.jpeg'
   }
 ];

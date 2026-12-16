@@ -185,18 +185,26 @@
           <div id="instinctInfo" class="mt-1 text-[11px] text-slate-500 px-1"></div>
         </div>
 
-        <!-- Slot 3: Attack Card -->
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">3. Weapon Card <span class="font-normal text-slate-400">(Attack)</span></label>
-          <select id="selectAttack" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"></select>
-          <div id="attackInfo" class="mt-1 text-[11px] text-slate-500 px-1"></div>
+        <!-- Equip Cards Toggle (Disabled by default for pure instinct testing) -->
+        <div class="rounded-xl bg-slate-100/80 border border-slate-200 px-2.5 py-2 flex items-center justify-between gap-2">
+          <span id="equipModeLabel" class="text-[11px] font-bold text-slate-600">🧪 Attack &amp; Defense Cards: OFF</span>
+          <button id="btnToggleEquipCards" class="text-[11px] font-extrabold text-sky-700 bg-white border border-sky-200 px-2.5 py-0.5 rounded-lg hover:bg-sky-50">Enable</button>
         </div>
 
-        <!-- Slot 4: Defense Card -->
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">4. Shield Card <span class="font-normal text-slate-400">(Resolves First!)</span></label>
-          <select id="selectDefense" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"></select>
-          <div id="defenseInfo" class="mt-1 text-[11px] text-slate-500 px-1"></div>
+        <div id="equipCardsContainer" class="hidden flex flex-col gap-2.5">
+          <!-- Slot 3: Attack Card -->
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">3. Weapon Card <span class="font-normal text-slate-400">(Rayman Hand)</span></label>
+            <select id="selectAttack" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"></select>
+            <div id="attackInfo" class="mt-1 text-[11px] text-slate-500 px-1"></div>
+          </div>
+
+          <!-- Slot 4: Defense Card -->
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">4. Shield Card <span class="font-normal text-slate-400">(Resolves First!)</span></label>
+            <select id="selectDefense" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"></select>
+            <div id="defenseInfo" class="mt-1 text-[11px] text-slate-500 px-1"></div>
+          </div>
         </div>
 
         <!-- Custom Paint Swatches -->
@@ -206,22 +214,6 @@
             <button id="btnDefaultColor" class="text-[11px] font-semibold text-sky-600 hover:underline">Use Species Default</button>
           </div>
           <div id="swatchContainer" class="flex flex-wrap gap-2"></div>
-        </div>
-
-        <!-- Slot 4: Custom Shape Drawer (Dual-Circle Ring) -->
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-xs font-bold text-slate-600">5. Shape Card <span class="font-normal text-slate-400">(Draw inside ring)</span></label>
-            <div class="flex gap-1">
-              <button data-shape="sphere" class="shape-preset text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700">Sphere</button>
-              <button data-shape="parallelogram" class="shape-preset text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700">Para</button>
-              <button data-shape="star" class="shape-preset text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-700">Star</button>
-              <button id="btnSmoothShape" class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-50 hover:bg-sky-100 text-sky-700">Smooth</button>
-            </div>
-          </div>
-          <div class="flex items-center justify-center bg-slate-50 border border-slate-200 rounded-xl p-2">
-            <canvas id="shapeCanvas" width="168" height="168" style="touch-action:none; cursor:crosshair;"></canvas>
-          </div>
         </div>
 
         <button id="btnSpawn" class="game-btn w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 text-white text-sm font-extrabold shadow-md">
