@@ -1,56 +1,32 @@
-import { loadAllAnimals } from '../card/manifest.js';
+import { loadAllAnimals, ATTACK_DB, DEFENSE_DB, INSTINCT_DB } from '../card/manifest.js';
 import {
   updateBowlGeometry, getBowlHalfWidthAtY, getWaterSurfaceY,
-  drawBowlBack, drawBowlFrontGlass
+  drawBowlBack, drawBowlFrontGlass, clampToLeftHalf, clampToRightHalf, drawPlacementOverlay
 } from './engine/fish_bowl.js';
 import { updateSimulation, spawnEffect } from './engine/combat.js';
 import { SphishRenderer, DEFAULT_SPHERE_RADII } from './engine/renderer.js';
 import { ShapeEditor } from './engine/shape_editor.js';
 import { initUI, updateHUD, addLog } from './engine/ui/hud.js';
 
-const ATTACK_DB = [
-  { id: 'broadsword',  cat: 'Slashers', name: 'Iron Broadsword', desc: 'Wide front arc, heavy knockback push.', dmg: 38, cd: 1.7, range: 46, type: 'melee', kb: 120, color: '#94a3b8' },
-  { id: 'lightsaber',  cat: 'Slashers', name: 'Light Saber', desc: 'Wide arc, ignores 30% DR + 2s plasma burn.', dmg: 34, cd: 1.5, range: 48, type: 'melee', kb: 45, pierceDr: 0.30, burn: 2.0, color: '#38bdf8' },
-  { id: 'cleavers',    cat: 'Slashers', name: 'Twin Cleavers', desc: '+35% swing speed, narrower arc, low knockback.', dmg: 24, cd: 1.0, range: 38, type: 'melee', kb: 25, color: '#cbd5e1' },
-  { id: 'spindrill',   cat: 'Piercers', name: 'Spin Drill', desc: 'Fast thrust; +40% bonus dmg vs stationary/curled targets.', dmg: 30, cd: 1.2, range: 42, type: 'melee', kb: 35, bonusStill: 1.4, color: '#f59e0b' },
-  { id: 'harpoon',     cat: 'Piercers', name: 'Harpoon Lance', desc: 'Long thrust that pulls target slightly inward.', dmg: 28, cd: 1.5, range: 64, type: 'melee', kb: -95, color: '#ec4899' },
-  { id: 'bubblerifle', cat: 'Blasters', name: 'Bubble Rifle', desc: 'Ranged fast bubbles with pushback.', dmg: 24, cd: 1.35, range: 175, type: 'ranged', projSpeed: 230, kb: 75, color: '#38bdf8' },
-  { id: 'inkcannon',   cat: 'Blasters', name: 'Ink Cannon', desc: 'Slower ink glob that scrambles target steering for 1.5s.', dmg: 22, cd: 1.7, range: 165, type: 'ranged', projSpeed: 165, kb: 20, scramble: 1.5, color: '#312e81' }
-];
-
-const DEFENSE_DB = [
-  { id: 'nil',      name: 'NIL (No Shield)', desc: 'Unburdened: +10% base swim speed. No shield proc.', color: null },
-  { id: 'ice',      name: 'Ice Shield', desc: '5% chance on hit to freeze attacker for 0.5s.', color: '#67e8f9' },
-  { id: 'fwd_warp', name: 'Forward Warp Shield', desc: '10% chance on melee hit to negate & warp attacker ahead.', color: '#22d3ee' },
-  { id: 'bwd_warp', name: 'Backward Warp Shield', desc: '10% chance on melee hit to negate & warp attacker behind.', color: '#a855f7' },
-  { id: 'rubber',   name: 'Rubber Shield', desc: '25% chance on ranged hit to reflect projectile back.', color: '#facc15' }
-];
-
-// Built-in fallback species so presets work while you add more animal folders
-const FALLBACK_SPECIES = [
-  { id: 'saltwater_croc', animal: 'Crocodile', name: 'Saltwater Crocodile', defaultColor: '#3f6212', major: 'Floats motionless; heavy lunge bite (-20% DR).', minor: 'Highest bite damage & lunge; 1.5s pause on miss.', leak: 'Very slow turn rate.', speed: 32, turnRate: 0.9, radius: 25, biteRange: 56, biteDmg: 68, biteCd: 2.3, dr: 0.20, lunge: 130 },
-  { id: 'gharial', animal: 'Crocodile', name: 'Gharial', defaultColor: '#4d7c0f', major: 'Floats motionless; heavy lunge bite (-18% DR).', minor: 'Wide sweeping snout arc; lower single-hit burst.', leak: 'Very slow turn rate.', speed: 36, turnRate: 1.1, radius: 24, biteRange: 52, biteDmg: 42, biteCd: 1.7, dr: 0.18, wideArc: true },
-  { id: 'mouse_deer', animal: 'Deer', name: 'Mouse-Deer', defaultColor: '#92400e', major: 'Skittish; sprints +55% speed near threats.', minor: 'Tiny fisheye radius makes it very evasive.', leak: 'Easily knocked back.', speed: 106, turnRate: 4.0, radius: 16, biteRange: 26, biteDmg: 18, biteCd: 1.7, kbMult: 1.5 },
-  { id: 'european_hedgehog', animal: 'Hedgehog', name: 'European Hedgehog', defaultColor: '#78716c', major: 'Curls into quill ball when bumped or <60% HP.', minor: 'Heavy quills deal high contact damage + knockback.', leak: 'Immobile while curled.', speed: 52, turnRate: 2.2, radius: 21, biteRange: 30, biteDmg: 24, biteCd: 1.7, quillDmg: 32, quillKb: 110 },
-  { id: 'porcupine_puffer', animal: 'Pufferfish', name: 'Porcupine Puffer', defaultColor: '#eab308', major: 'Swells to 1.5x size for 4s when hit.', minor: 'Reflects 35% melee damage while puffed.', leak: 'Swims 60% slower while puffed.', speed: 60, turnRate: 2.4, radius: 21, biteRange: 32, biteDmg: 24, biteCd: 1.7, puffReflect: 0.35, puffDur: 5.0 },
-  { id: 'honeybee', animal: 'Bee', name: 'Honeybee', defaultColor: '#f59e0b', major: 'Zigzag patrol; grudge chase; final sting on KO.', minor: '+20% speed near friendly squadmates.', leak: 'Faints immediately on final sting.', speed: 84, turnRate: 3.4, radius: 18, biteRange: 30, biteDmg: 26, biteCd: 1.3, swarmBond: true }
-];
+const SPHISH_SCALE = 1.10;
 
 const canvas = document.getElementById('bowlCanvas');
 const ctx = canvas.getContext('2d');
 const wrapper = document.getElementById('canvasWrapper');
 const renderer = new SphishRenderer();
 
-let speciesDB = [...FALLBACK_SPECIES];
+let speciesDB = [];
+let uiApi = null;
+let shapeEditor = null;
 
 const state = {
   width: 600,
-  height: 520,
-  bowl: { cx: 300, cy: 265, R: 220, topY: 105, bottomY: 450, floorHalfW: 118 },
+  height: 620,
+  bowl: { cx: 300, cy: 316, R: 270, topY: 120, bottomY: 540, floorHalfW: 145 },
   drainDuration: 60,
   elapsed: 0,
   waterLevel: 1.0,
-  phase: 'DRAINING',
+  phase: 'SETUP',
   finaleTimer: 10.0,
   speedMult: 1,
   paused: false,
@@ -59,9 +35,9 @@ const state = {
   effects: [],
   bubbles: [],
   tapSpots: [],
-  wildSpawnTimer: 2.5,
   nextId: 1,
   selectedTeam: 'A',
+  selectedFishId: null,
   selectedColor: null,
   selectedShapeRadii: [...DEFAULT_SPHERE_RADII],
   selectedShapeKey: 'sphere'
@@ -87,42 +63,43 @@ function normalizeSpecies(raw) {
   };
 }
 
-function createSphish({ team, speciesId, attackId, defenseId, color, isWild = false, x, y, shapeRadii, shapeKey }) {
+function createSphish({ team, speciesId, instinctId = 'natural', attackId, defenseId, color, x, y, shapeRadii, shapeKey }) {
   const sp = speciesDB.find(s => s.id === speciesId) || speciesDB[0];
+  const inst = INSTINCT_DB.find(i => i.id === instinctId) || INSTINCT_DB[0];
   const atk = ATTACK_DB.find(a => a.id === attackId) || ATTACK_DB[0];
   const def = DEFENSE_DB.find(d => d.id === defenseId) || DEFENSE_DB[0];
 
   const surfY = getWaterSurfaceY(state);
-  const spawnY = y !== undefined ? y : (surfY + 30 + Math.random() * Math.max(20, state.bowl.bottomY - surfY - 60));
-  const halfW = Math.max(20, getBowlHalfWidthAtY(state.bowl, spawnY) - 34);
+  const spawnY = y !== undefined ? y : (surfY + 34 + Math.random() * Math.max(20, state.bowl.bottomY - surfY - 68));
+  const halfW = Math.max(20, getBowlHalfWidthAtY(state.bowl, spawnY) - 38);
   const spawnX = x !== undefined ? x : (state.bowl.cx + (Math.random() - 0.5) * halfW * 1.6);
 
-  const scale = isWild ? 0.65 : 1.0;
-  const baseHp = isWild ? 130 : (sp.baseHp || 500);
+  const baseRadius = sp.radius * SPHISH_SCALE;
+  const baseHp = sp.baseHp || 500;
 
   const c = {
     id: state.nextId++,
     team,
-    isWild,
     species: sp,
+    instinct: inst,
     attack: atk,
     defense: def,
-    color: color || (isWild ? '#a7f3d0' : sp.defaultColor),
+    color: color || sp.defaultColor,
     x: spawnX,
     y: spawnY,
-    vx: (Math.random() - 0.5) * 30,
-    vy: (Math.random() - 0.5) * 20,
+    vx: 0,
+    vy: 0,
     angle: team === 'A' ? 0 : Math.PI,
-    radius: sp.radius * scale,
-    baseRadius: sp.radius * scale,
-    shapeRadii: isWild ? DEFAULT_SPHERE_RADII : (shapeRadii || [...state.selectedShapeRadii]),
-    shapeKey: isWild ? 'sphere' : (shapeKey || state.selectedShapeKey),
+    radius: baseRadius,
+    baseRadius,
+    shapeRadii: shapeRadii ? [...shapeRadii] : [...state.selectedShapeRadii],
+    shapeKey: shapeKey || state.selectedShapeKey,
     hp: baseHp,
     maxHp: baseHp,
     level: 1,
     exp: 0,
     atkCd: 0.4 + Math.random() * 0.6,
-    statusTag: isWild ? '🐟 Wild' : '',
+    statusTag: '',
     idleTime: sp.camo ? 10 : 0,
     stealthed: !!sp.camo,
     curledTimer: 0,
@@ -131,11 +108,20 @@ function createSphish({ team, speciesId, attackId, defenseId, color, isWild = fa
     frozenTimer: 0,
     scrambleTimer: 0,
     burnTimer: 0,
+    venomTimer: 0,
+    venomDps: 10,
+    slowTimer: 0,
+    chargeMeter: 0,
+    frenzyActive: false,
+    packBoost: false,
+    evadeCd: 0,
+    slitherPhase: Math.random() * Math.PI * 2,
     recoveryTimer: 0,
     hopCd: 2.0,
     grudgeId: null,
     fuzzyUsed: false,
     preCurlUsed: false,
+    lowHpCurlUsed: false,
     hitFlash: 0,
     swingAnim: 0,
     wanderAngle: Math.random() * Math.PI * 2,
@@ -145,17 +131,29 @@ function createSphish({ team, speciesId, attackId, defenseId, color, isWild = fa
   return c;
 }
 
-function spawnWildPrey() {
-  if (state.creatures.filter(c => c.isWild).length >= 4 || state.waterLevel < 0.12) return;
-  const pastels = ['#bae6fd', '#bbf7d0', '#fde68a', '#fbcfe8'];
-  createSphish({
-    team: 'WILD',
-    speciesId: 'mouse_deer',
-    attackId: 'cleavers',
-    defenseId: 'nil',
-    color: pastels[Math.floor(Math.random() * pastels.length)],
-    isWild: true
-  });
+function updateSphishConfig(fish, cfg) {
+  if (!fish) return;
+  const sp = speciesDB.find(s => s.id === cfg.speciesId) || fish.species;
+  const inst = INSTINCT_DB.find(i => i.id === cfg.instinctId) || fish.instinct;
+  const atk = ATTACK_DB.find(a => a.id === cfg.attackId) || fish.attack;
+  const def = DEFENSE_DB.find(d => d.id === cfg.defenseId) || fish.defense;
+
+  fish.species = sp;
+  fish.instinct = inst;
+  fish.attack = atk;
+  fish.defense = def;
+  fish.color = cfg.color || sp.defaultColor;
+  fish.baseRadius = sp.radius * SPHISH_SCALE;
+  fish.radius = fish.baseRadius;
+  fish.maxHp = sp.baseHp || 500;
+  fish.hp = fish.maxHp;
+  if (Array.isArray(cfg.shapeRadii)) fish.shapeRadii = [...cfg.shapeRadii];
+  if (cfg.shapeKey) fish.shapeKey = cfg.shapeKey;
+
+  const clampFn = fish.team === 'B' ? clampToRightHalf : clampToLeftHalf;
+  const clamped = clampFn(state, fish.x, fish.y, fish.radius);
+  fish.x = clamped.x;
+  fish.y = clamped.y;
 }
 
 function spawnTapBubbles(x, y) {
@@ -176,57 +174,178 @@ function spawnTapBubbles(x, y) {
   addLog('🫧 Glass tapped! Curious Sphish are drawn to the bubbles.', 'text-cyan-600');
 }
 
-function resetBowl() {
+function resetBowl(phase = 'DRAINING') {
   state.elapsed = 0;
   state.waterLevel = 1.0;
-  state.phase = 'DRAINING';
+  state.phase = phase;
   state.finaleTimer = 10.0;
   state.creatures = [];
   state.projectiles = [];
   state.effects = [];
   state.bubbles = [];
   state.tapSpots = [];
-  state.wildSpawnTimer = 1.5;
+  state.selectedFishId = null;
   state.paused = false;
   document.getElementById('btnPause').textContent = '⏸ Pause';
   document.getElementById('winnerOverlay').classList.add('hidden');
   document.getElementById('eventLog').innerHTML = '';
-  addLog(`💧 Fresh bowl filled! Drain set to ${state.drainDuration}s + 10s Dry Finale.`, 'text-sky-600');
+}
+
+function enterSetupMode() {
+  resetBowl('SETUP');
+  addLog('🎯 Setup Mode: Build up to 3 Blue (Left) & 3 Red (Right) fish. Drag to position; click any fish to edit!', 'text-sky-700 font-semibold');
+}
+
+function createSetupFish(team, { speciesId, instinctId, attackId, defenseId, color }) {
+  const list = state.creatures.filter(c => c.team === team);
+  if (list.length >= 3) return null;
+
+  const slotIndex = list.length;
+  const { cx, cy, R } = state.bowl;
+  const sign = team === 'B' ? 1 : -1;
+  const defaultOffsets = [
+    { x: cx + sign * R * 0.46, y: cy - R * 0.24 },
+    { x: cx + sign * R * 0.32, y: cy + R * 0.04 },
+    { x: cx + sign * R * 0.46, y: cy + R * 0.30 }
+  ];
+  const rawPos = defaultOffsets[slotIndex] || { x: cx + sign * R * 0.4, y: cy };
+
+  const sp = speciesDB.find(s => s.id === speciesId) || speciesDB[0];
+  const clampFn = team === 'B' ? clampToRightHalf : clampToLeftHalf;
+  const pos = clampFn(state, rawPos.x, rawPos.y, sp.radius * SPHISH_SCALE);
+
+  const c = createSphish({
+    team,
+    speciesId,
+    instinctId,
+    attackId,
+    defenseId,
+    color,
+    x: pos.x,
+    y: pos.y
+  });
+  state.selectedFishId = c.id;
+  addLog(`🎯 Added Team ${team} #${slotIndex + 1}: ${c.species.name} (${c.instinct.name}).`, team === 'B' ? 'text-rose-600' : 'text-blue-600');
+  return c;
+}
+
+function removeSelectedSetupFish() {
+  if (state.phase !== 'SETUP' || !state.selectedFishId) return;
+  const idx = state.creatures.findIndex(c => c.id === state.selectedFishId);
+  if (idx !== -1) {
+    const [removed] = state.creatures.splice(idx, 1);
+    addLog(`🗑️ Removed ${removed.species.name} from Team ${removed.team}.`, 'text-slate-500');
+  }
+  state.selectedFishId = null;
+}
+
+function quickFillSetup(team = 'A') {
+  let lastCreated = null;
+  while (state.creatures.filter(c => c.team === team).length < 3) {
+    const sp = speciesDB[Math.floor(Math.random() * speciesDB.length)];
+    const atk = ATTACK_DB[Math.floor(Math.random() * ATTACK_DB.length)];
+    const def = DEFENSE_DB[Math.floor(Math.random() * DEFENSE_DB.length)];
+    const inst = INSTINCT_DB[Math.floor(Math.random() * INSTINCT_DB.length)];
+    lastCreated = createSetupFish(team, {
+      speciesId: sp.id,
+      instinctId: inst.id,
+      attackId: atk.id,
+      defenseId: def.id,
+      color: null
+    });
+  }
+  const list = state.creatures.filter(c => c.team === team);
+  return lastCreated || list[list.length - 1] || null;
+}
+
+function startBattleFromSetup() {
+  const teamA = state.creatures.filter(c => c.team === 'A');
+  if (teamA.length < 3) {
+    addLog('⚠️ Please create 3 Team A (Blue) fish on the left half before starting!', 'text-amber-600');
+    return;
+  }
+
+  for (const c of teamA) {
+    const pos = clampToLeftHalf(state, c.x, c.y, c.radius);
+    c.x = pos.x;
+    c.y = pos.y;
+    c.vx = 0;
+    c.vy = 0;
+    c.angle = 0;
+  }
+
+  const teamB = state.creatures.filter(c => c.team === 'B');
+  for (const c of teamB) {
+    const pos = clampToRightHalf(state, c.x, c.y, c.radius);
+    c.x = pos.x;
+    c.y = pos.y;
+    c.vx = 0;
+    c.vy = 0;
+    c.angle = Math.PI;
+  }
+
+  // Auto-fill any empty Team B slots on the right half
+  const { cx, cy, R } = state.bowl;
+  const rightOffsets = [
+    { x: cx + R * 0.46, y: cy - R * 0.24 },
+    { x: cx + R * 0.34, y: cy + R * 0.04 },
+    { x: cx + R * 0.46, y: cy + R * 0.30 }
+  ];
+  for (let i = teamB.length; i < 3; i++) {
+    const spB = speciesDB[Math.floor(Math.random() * speciesDB.length)];
+    const atkB = ATTACK_DB[Math.floor(Math.random() * ATTACK_DB.length)];
+    const defB = DEFENSE_DB[Math.floor(Math.random() * DEFENSE_DB.length)];
+    const pos = clampToRightHalf(state, rightOffsets[i].x, rightOffsets[i].y, spB.radius * SPHISH_SCALE);
+    createSphish({
+      team: 'B',
+      speciesId: spB.id,
+      instinctId: 'natural',
+      attackId: atkB.id,
+      defenseId: defB.id,
+      x: pos.x,
+      y: pos.y,
+      shapeRadii: DEFAULT_SPHERE_RADII,
+      shapeKey: 'sphere'
+    });
+  }
+
+  state.selectedFishId = null;
+  state.phase = 'DRAINING';
+  state.elapsed = 0;
+  state.waterLevel = 1.0;
+  state.paused = false;
+  addLog(`⚔️ Battle Started! Drain set to ${state.drainDuration}s + 10s Dry Finale.`, 'text-emerald-700 font-bold');
 }
 
 function loadQuietTankPreset() {
-  resetBowl();
+  resetBowl('DRAINING');
   const { cx, cy, R } = state.bowl;
   const imgSpecies = speciesDB.filter(s => s.img);
-  const mA = imgSpecies[0]?.id || 'saltwater_croc';
-  const mB = imgSpecies[1]?.id || imgSpecies[0]?.id || 'gharial';
+  const mA = imgSpecies.find(s => s.id === 'mantis_giant_asian')?.id || speciesDB[0].id;
+  const mB = imgSpecies.find(s => s.id === 'mantis_eastern_treerunner')?.id || speciesDB[1]?.id || speciesDB[0].id;
 
-  createSphish({ team: 'A', speciesId: mA, attackId: 'lightsaber', defenseId: 'bwd_warp', x: cx - R * 0.35, y: cy + 35, shapeRadii: DEFAULT_SPHERE_RADII, shapeKey: 'sphere' });
-  createSphish({ team: 'A', speciesId: 'saltwater_croc', attackId: 'broadsword', defenseId: 'ice', x: cx - R * 0.48, y: cy - 20, shapeRadii: DEFAULT_SPHERE_RADII, shapeKey: 'sphere' });
-  createSphish({ team: 'B', speciesId: mB, attackId: 'bubblerifle', defenseId: 'ice', x: cx + R * 0.35, y: cy + 35, shapeRadii: DEFAULT_SPHERE_RADII, shapeKey: 'sphere' });
-  createSphish({ team: 'B', speciesId: 'gharial', attackId: 'harpoon', defenseId: 'fwd_warp', x: cx + R * 0.48, y: cy - 20, shapeRadii: DEFAULT_SPHERE_RADII, shapeKey: 'sphere' });
+  createSphish({ team: 'A', speciesId: mA, instinctId: 'natural', attackId: 'lightsaber', defenseId: 'bwd_warp', x: cx - R * 0.38, y: cy + 40, shapeRadii: DEFAULT_SPHERE_RADII, shapeKey: 'sphere' });
+  createSphish({ team: 'A', speciesId: 'saltwater_croc', instinctId: 'natural', attackId: 'broadsword', defenseId: 'ice', x: cx - R * 0.50, y: cy - 30, shapeRadii: DEFAULT_SPHERE_RADII, shapeKey: 'sphere' });
+  createSphish({ team: 'B', speciesId: mB, instinctId: 'natural', attackId: 'bubblerifle', defenseId: 'ice', x: cx + R * 0.38, y: cy + 40, shapeRadii: DEFAULT_SPHERE_RADII, shapeKey: 'sphere' });
+  createSphish({ team: 'B', speciesId: 'gharial', instinctId: 'natural', attackId: 'harpoon', defenseId: 'fwd_warp', x: cx + R * 0.50, y: cy - 30, shapeRadii: DEFAULT_SPHERE_RADII, shapeKey: 'sphere' });
 
-  spawnWildPrey();
-  spawnWildPrey();
-  addLog('🐊 Loaded Quiet Tank with your Mantis sprites & Crocs!', 'text-emerald-700');
+  addLog('🐊 Loaded Quiet Tank with Mantises & Crocs!', 'text-emerald-700');
 }
 
 function loadRandom3v3Preset() {
-  resetBowl();
+  resetBowl('DRAINING');
   const { cx, cy, R } = state.bowl;
   for (let i = 0; i < 3; i++) {
     const spA = speciesDB[Math.floor(Math.random() * speciesDB.length)];
     const atkA = ATTACK_DB[Math.floor(Math.random() * ATTACK_DB.length)];
     const defA = DEFENSE_DB[Math.floor(Math.random() * DEFENSE_DB.length)];
-    createSphish({ team: 'A', speciesId: spA.id, attackId: atkA.id, defenseId: defA.id, x: cx - R * 0.45, y: cy - 40 + i * 60, shapeRadii: DEFAULT_SPHERE_RADII, shapeKey: 'sphere' });
+    createSphish({ team: 'A', speciesId: spA.id, instinctId: 'natural', attackId: atkA.id, defenseId: defA.id, x: cx - R * 0.44, y: cy - 55 + i * 60, shapeRadii: DEFAULT_SPHERE_RADII, shapeKey: 'sphere' });
 
     const spB = speciesDB[Math.floor(Math.random() * speciesDB.length)];
     const atkB = ATTACK_DB[Math.floor(Math.random() * ATTACK_DB.length)];
     const defB = DEFENSE_DB[Math.floor(Math.random() * DEFENSE_DB.length)];
-    createSphish({ team: 'B', speciesId: spB.id, attackId: atkB.id, defenseId: defB.id, x: cx + R * 0.45, y: cy - 40 + i * 60, shapeRadii: DEFAULT_SPHERE_RADII, shapeKey: 'sphere' });
+    createSphish({ team: 'B', speciesId: spB.id, instinctId: 'natural', attackId: atkB.id, defenseId: defB.id, x: cx + R * 0.44, y: cy - 55 + i * 60, shapeRadii: DEFAULT_SPHERE_RADII, shapeKey: 'sphere' });
   }
-  spawnWildPrey();
-  spawnWildPrey();
   addLog('🎲 Spawned Random 3v3 Match!', 'text-indigo-600');
 }
 
@@ -250,6 +369,7 @@ function finishMatch() {
 function render() {
   ctx.clearRect(0, 0, state.width, state.height);
   drawBowlBack(ctx, state);
+  drawPlacementOverlay(ctx, state);
 
   for (const b of state.bubbles) {
     ctx.beginPath();
@@ -261,7 +381,15 @@ function render() {
     ctx.stroke();
   }
 
-  for (const c of state.creatures) renderer.drawSphish(ctx, c);
+  const teamA = state.creatures.filter(c => c.team === 'A');
+  const teamB = state.creatures.filter(c => c.team === 'B');
+  for (const c of state.creatures) {
+    const setupSlot = state.phase === 'SETUP'
+      ? ((c.team === 'B' ? teamB : teamA).indexOf(c) + 1)
+      : null;
+    const isSelected = state.phase === 'SETUP' && c.id === state.selectedFishId;
+    renderer.drawSphish(ctx, c, { isSelected, setupSlot });
+  }
 
   for (const p of state.projectiles) {
     ctx.beginPath();
@@ -307,52 +435,143 @@ function loop(ts) {
   if (!lastTime) lastTime = ts;
   const dt = Math.min(0.05, (ts - lastTime) / 1000);
   lastTime = ts;
-  updateSimulation(state, dt, { addLog, spawnWildPrey, finishMatch });
+  updateSimulation(state, dt, { addLog, finishMatch });
   render();
   requestAnimationFrame(loop);
 }
 
-canvas.addEventListener('click', (e) => {
+// Pointer Dragging & Click-to-Edit in SETUP mode, Tap Glass in active modes
+const drag = { fish: null, startX: 0, startY: 0, offsetX: 0, offsetY: 0, moved: false };
+
+function getCanvasCoords(e) {
   const rect = canvas.getBoundingClientRect();
-  const x = e.clientX - rect.left;
-  const y = e.clientY - rect.top;
+  return {
+    x: e.clientX - rect.left,
+    y: e.clientY - rect.top
+  };
+}
+
+function findFishAt(x, y) {
+  for (let i = state.creatures.length - 1; i >= 0; i--) {
+    const c = state.creatures[i];
+    if (Math.hypot(x - c.x, y - c.y) <= c.radius + 10) return c;
+  }
+  return null;
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  const { x, y } = getCanvasCoords(e);
+  if (state.phase === 'SETUP') {
+    const hit = findFishAt(x, y);
+    if (hit) {
+      canvas.setPointerCapture(e.pointerId);
+      drag.fish = hit;
+      drag.startX = x;
+      drag.startY = y;
+      drag.offsetX = hit.x - x;
+      drag.offsetY = hit.y - y;
+      drag.moved = false;
+
+      state.selectedFishId = hit.id;
+      uiApi?.syncBuilderFromFish(hit);
+      canvas.style.cursor = 'grabbing';
+    } else {
+      state.selectedFishId = null;
+      uiApi?.syncBuilderFromFish(null);
+    }
+    return;
+  }
+
   if (y >= getWaterSurfaceY(state) && y <= state.bowl.bottomY && Math.abs(x - state.bowl.cx) <= getBowlHalfWidthAtY(state.bowl, y)) {
     spawnTapBubbles(x, y);
   }
 });
 
-window.addEventListener('resize', () => updateBowlGeometry(state, canvas, ctx, wrapper));
+canvas.addEventListener('pointermove', (e) => {
+  const { x, y } = getCanvasCoords(e);
+  if (state.phase === 'SETUP') {
+    if (drag.fish) {
+      if (Math.hypot(x - drag.startX, y - drag.startY) > 4) drag.moved = true;
+      const clampFn = drag.fish.team === 'B' ? clampToRightHalf : clampToLeftHalf;
+      const clamped = clampFn(state, x + drag.offsetX, y + drag.offsetY, drag.fish.radius);
+      drag.fish.x = clamped.x;
+      drag.fish.y = clamped.y;
+    } else {
+      canvas.style.cursor = findFishAt(x, y) ? 'grab' : 'default';
+    }
+  } else {
+    canvas.style.cursor = 'pointer';
+  }
+});
+
+function finishDrag() {
+  if (!drag.fish) return;
+  const fish = drag.fish;
+  if (drag.moved) {
+    const teamList = state.creatures.filter(c => c.team === fish.team);
+    const slotNum = teamList.indexOf(fish) + 1;
+    addLog(`📍 Moved Team ${fish.team} #${slotNum} (${fish.species.name}).`, fish.team === 'B' ? 'text-rose-600' : 'text-sky-600');
+  }
+  drag.fish = null;
+  drag.moved = false;
+  canvas.style.cursor = state.phase === 'SETUP' ? 'grab' : 'pointer';
+}
+
+canvas.addEventListener('pointerup', finishDrag);
+canvas.addEventListener('pointercancel', finishDrag);
+
+window.addEventListener('resize', () => {
+  updateBowlGeometry(state, canvas, ctx, wrapper);
+  if (state.phase === 'SETUP') {
+    for (const c of state.creatures) {
+      const clampFn = c.team === 'B' ? clampToRightHalf : clampToLeftHalf;
+      const clamped = clampFn(state, c.x, c.y, c.radius);
+      c.x = clamped.x;
+      c.y = clamped.y;
+    }
+  }
+});
 
 async function boot() {
   updateBowlGeometry(state, canvas, ctx, wrapper);
   try {
     const loaded = await loadAllAnimals();
-    const normalized = loaded.map(normalizeSpecies);
-    speciesDB = [...normalized, ...FALLBACK_SPECIES];
+    speciesDB = loaded.map(normalizeSpecies);
   } catch (err) {
-    console.warn('Could not load card/manifest.js, using fallback species:', err);
+    console.warn('Could not load card/manifest.js:', err);
   }
 
-  initUI(state, { speciesDB, attackDB: ATTACK_DB, defenseDB: DEFENSE_DB }, {
+  uiApi = initUI(state, { speciesDB, instinctDB: INSTINCT_DB, attackDB: ATTACK_DB, defenseDB: DEFENSE_DB }, {
     createSphish,
-    resetBowl,
+    createSetupFish,
+    updateSphishConfig,
+    removeSelectedSetupFish,
+    quickFillSetup,
+    startBattleFromSetup,
+    enterSetupMode,
     loadQuietTankPreset,
     loadRandom3v3Preset,
-    tapRandom: () => spawnTapBubbles(state.bowl.cx + (Math.random() - 0.5) * 120, getWaterSurfaceY(state) + 60)
+    syncShapeEditor: (species, color, radii, shapeKey) => {
+      if (!shapeEditor) return;
+      shapeEditor.setShape(radii, shapeKey);
+      shapeEditor.setPreview(species, color);
+    },
+    tapRandom: () => spawnTapBubbles(state.bowl.cx + (Math.random() - 0.5) * 140, getWaterSurfaceY(state) + 70)
   });
 
   // Wire up Dual-Circle Shape Editor
   const shapeCanvas = document.getElementById('shapeCanvas');
   if (shapeCanvas) {
-    const editor = new ShapeEditor(shapeCanvas, renderer, (radii, key) => {
+    shapeEditor = new ShapeEditor(shapeCanvas, renderer, (radii, key) => {
       state.selectedShapeRadii = radii;
       state.selectedShapeKey = key;
+      uiApi?.applyBuilderToSelectedFish();
     });
 
     const selSp = document.getElementById('selectSpecies');
     const syncPreview = () => {
       const sp = speciesDB.find(s => s.id === selSp.value) || speciesDB[0];
-      editor.setPreview(sp, state.selectedColor);
+      shapeEditor.setPreview(sp, state.selectedColor);
     };
 
     selSp.addEventListener('change', syncPreview);
@@ -360,14 +579,14 @@ async function boot() {
     document.getElementById('btnDefaultColor')?.addEventListener('click', syncPreview);
     document.getElementById('btnRandomize')?.addEventListener('click', syncPreview);
     document.querySelectorAll('.shape-preset').forEach(btn => {
-      btn.addEventListener('click', () => editor.setPreset(btn.dataset.shape));
+      btn.addEventListener('click', () => shapeEditor.setPreset(btn.dataset.shape));
     });
-    document.getElementById('btnSmoothShape')?.addEventListener('click', () => editor.smooth());
+    document.getElementById('btnSmoothShape')?.addEventListener('click', () => shapeEditor.smooth());
 
     syncPreview();
   }
 
-  loadQuietTankPreset();
+  enterSetupMode();
   requestAnimationFrame(loop);
 }
 

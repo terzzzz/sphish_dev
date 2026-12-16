@@ -1,0 +1,20 @@
+export default {
+  id: 'dog_gray_wolf',
+  animal: 'Dog',
+  subType: 'Wild',
+  name: 'Gray Wolf (Wild)',
+  img: 'card/animal/base/dog/img/Gray_Wolf.jpeg',
+  defaultColor: '#64748b',
+  baseHp: 500,
+  major: 'Pack Instinct: +18% speed & -15% attack cooldown near allies.',
+  minor: 'Alpha Bite: heavy jaw damage and +8% natural DR.',
+  leak: 'Slower turn speed than smaller canines.',
+  speed: 74,
+  turnRate: 2.5,
+  radius: 26,
+  biteRange: 44,
+  biteDmg: 44,
+  biteCd: 1.45,
+  dr: 0.08,
+  packRole: 'alpha'
+};

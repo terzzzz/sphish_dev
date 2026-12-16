@@ -1,0 +1,21 @@
+export default {
+  id: 'ox_highland_ox',
+  animal: 'Ox',
+  name: 'Highland Ox',
+  img: 'card/animal/base/ox/img/Highland_Ox.jpeg',
+  defaultColor: '#9a3412',
+  baseHp: 500,
+  major: 'Stampede Charge: Builds straight-line charge for +45% surge, +25% frontal DR & Gore Impact.',
+  minor: 'Thick Coat (+20% DR, 40% knockback resistance) & heavy horn Gore (+34 dmg).',
+  leak: 'Slowest turning and base acceleration.',
+  speed: 52,
+  turnRate: 1.4,
+  radius: 29,
+  biteRange: 46,
+  biteDmg: 48,
+  biteCd: 1.7,
+  dr: 0.20,
+  kbMult: 0.60,
+  chargeDmg: 34,
+  chargeKb: 185
+};

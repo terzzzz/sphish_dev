@@ -7,7 +7,7 @@ export function updateBowlGeometry(state, canvas, ctx, wrapper) {
   canvas.height = Math.floor(state.height * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const R = Math.min(state.width * 0.44, state.height * 0.45);
+  const R = Math.min(state.width * 0.45, state.height * 0.45);
   const cx = state.width * 0.5;
   const cy = state.height * 0.51;
   const topY = cy - R * 0.72;
@@ -53,6 +53,66 @@ export function constrainToBowl(state, c) {
     c.x = cx + halfW;
     if (c.vx > 0) c.vx *= -0.45;
   }
+}
+
+export function clampToLeftHalf(state, x, y, radius) {
+  const { cx, bottomY } = state.bowl;
+  const surfY = getWaterSurfaceY(state);
+  const clampedY = Math.max(surfY + radius + 6, Math.min(bottomY - radius - 4, y));
+  const halfW = Math.max(0, getBowlHalfWidthAtY(state.bowl, clampedY) - radius - 6);
+  const minX = cx - halfW;
+  const maxX = Math.max(minX, cx - radius - 6);
+  const clampedX = Math.max(minX, Math.min(maxX, x));
+  return { x: clampedX, y: clampedY };
+}
+
+export function clampToRightHalf(state, x, y, radius) {
+  const { cx, bottomY } = state.bowl;
+  const surfY = getWaterSurfaceY(state);
+  const clampedY = Math.max(surfY + radius + 6, Math.min(bottomY - radius - 4, y));
+  const halfW = Math.max(0, getBowlHalfWidthAtY(state.bowl, clampedY) - radius - 6);
+  const maxX = cx + halfW;
+  const minX = Math.min(maxX, cx + radius + 6);
+  const clampedX = Math.max(minX, Math.min(maxX, x));
+  return { x: clampedX, y: clampedY };
+}
+
+export function drawPlacementOverlay(ctx, state) {
+  if (state.phase !== 'SETUP') return;
+  const { cx, R, bottomY } = state.bowl;
+  const surfY = getWaterSurfaceY(state);
+
+  ctx.save();
+  buildBowlPath(ctx, state.bowl);
+  ctx.clip();
+
+  // Team A left half highlight
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.13)';
+  ctx.fillRect(cx - R, surfY, R, bottomY - surfY);
+
+  // Team B right half highlight
+  ctx.fillStyle = 'rgba(244, 63, 94, 0.10)';
+  ctx.fillRect(cx, surfY, R, bottomY - surfY);
+
+  // Vertical dashed divider line at center
+  ctx.beginPath();
+  ctx.setLineDash([7, 6]);
+  ctx.moveTo(cx, surfY);
+  ctx.lineTo(cx, bottomY);
+  ctx.strokeStyle = 'rgba(100, 116, 139, 0.75)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Zone Labels
+  ctx.font = 'bold 12px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(3, 105, 161, 0.92)';
+  ctx.fillText('TEAM A (LEFT) — Drag & Click to Edit', cx - R * 0.45, surfY + 22);
+
+  ctx.fillStyle = 'rgba(190, 18, 60, 0.88)';
+  ctx.fillText('TEAM B (RIGHT) — Drag & Click to Edit', cx + R * 0.45, surfY + 22);
+  ctx.restore();
 }
 
 function buildBowlPath(ctx, bowl) {

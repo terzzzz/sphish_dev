@@ -1,0 +1,21 @@
+export default {
+  id: 'ox_water_buffalo',
+  animal: 'Ox',
+  name: 'Water Buffalo',
+  img: 'card/animal/base/ox/img/Water_Buffalo.jpeg',
+  defaultColor: '#374151',
+  baseHp: 500,
+  major: 'Stampede Charge: Builds straight-line charge for +45% surge, +25% frontal DR & Gore Impact.',
+  minor: 'Sturdy Aquatic Bulk (+16% DR, 35% knockback resistance, +30 Gore dmg).',
+  leak: 'Slow turn rate; charging commits forward.',
+  speed: 56,
+  turnRate: 1.5,
+  radius: 28,
+  biteRange: 44,
+  biteDmg: 44,
+  biteCd: 1.6,
+  dr: 0.16,
+  kbMult: 0.65,
+  chargeDmg: 30,
+  chargeKb: 170
+};

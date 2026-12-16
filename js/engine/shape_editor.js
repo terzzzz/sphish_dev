@@ -60,8 +60,18 @@ export class ShapeEditor {
     this.previewColor = customColor || species?.defaultColor || '#63b84b';
     if (species?.img) {
       const img = this.renderer.loadImage(species.img);
-      if (!img.complete) img.addEventListener('load', () => this.draw(), { once: true });
+      if (img && !img.complete) img.addEventListener('load', () => this.draw(), { once: true });
     }
+    this.draw();
+  }
+
+  setShape(radii, shapeKey = 'sphere') {
+    if (Array.isArray(radii) && radii.length === SPOKES) {
+      this.radii = [...radii];
+    } else {
+      this.radii = [...SHAPE_PRESETS.sphere];
+    }
+    this.shapeKey = shapeKey || 'sphere';
     this.draw();
   }
 

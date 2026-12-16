@@ -1,0 +1,21 @@
+export default {
+  id: 'snake_green_anaconda',
+  animal: 'Snake',
+  name: 'Green Anaconda',
+  img: 'card/animal/base/snake/img/Green_Anaconda.jpeg',
+  defaultColor: '#3f6212',
+  baseHp: 500,
+  major: 'Venomous Coil: S-wave slither; hits inject Venom + heavy slow.',
+  minor: 'Thick scales (+12% DR) and Constrictor grip (longer slow).',
+  leak: 'Slower swim speed and wider turning arc.',
+  speed: 52,
+  turnRate: 2.1,
+  radius: 28,
+  biteRange: 42,
+  biteDmg: 38,
+  biteCd: 1.55,
+  dr: 0.12,
+  constrict: true,
+  venomDps: 8,
+  venomDur: 3.5
+};

@@ -1,0 +1,20 @@
+export default {
+  id: 'dog_german_shepherd',
+  animal: 'Dog',
+  subType: 'Domestic',
+  name: 'German Shepherd (Domestic)',
+  img: 'card/animal/base/dog/img/German_Shepherd.jpeg',
+  defaultColor: '#92400e',
+  baseHp: 500,
+  major: 'Pack Instinct: +18% speed & -15% attack cooldown near allies.',
+  minor: 'Guard Loyalty: +12% DR and prioritizes threats attacking wounded allies.',
+  leak: 'Moderate top speed in open water.',
+  speed: 70,
+  turnRate: 2.6,
+  radius: 25,
+  biteRange: 40,
+  biteDmg: 36,
+  biteCd: 1.35,
+  dr: 0.12,
+  packRole: 'guard'
+};

@@ -1,5 +1,12 @@
 import { constrainToBowl, getBowlHalfWidthAtY, getWaterSurfaceY } from './fish_bowl.js';
 
+export function getActiveInstinctId(c) {
+  if (c.instinct && c.instinct.id && c.instinct.id !== 'natural') {
+    return c.instinct.id;
+  }
+  return (c.species.animal || '').toLowerCase();
+}
+
 export function spawnEffect(state, type, x, y, opts = {}) {
   state.effects.push({
     type, x, y,
@@ -14,6 +21,9 @@ export function spawnEffect(state, type, x, y, opts = {}) {
 
 export function resolveHit(state, addLog, attacker, target, hitInfo) {
   if (!target || target.hp <= 0) return;
+
+  const targetInstinct = getActiveInstinctId(target);
+  const attackerInstinct = attacker ? getActiveInstinctId(attacker) : null;
 
   // Step 1: Rubber Shield
   if (hitInfo.isProjectile && target.defense.id === 'rubber' && Math.random() < 0.25) {
@@ -30,7 +40,7 @@ export function resolveHit(state, addLog, attacker, target, hitInfo) {
   }
 
   // Step 2: Forward / Backward Warp Shield
-  if (!hitInfo.isProjectile && (target.defense.id === 'fwd_warp' || target.defense.id === 'bwd_warp') && Math.random() < 0.10) {
+  if (!hitInfo.isProjectile && attacker && (target.defense.id === 'fwd_warp' || target.defense.id === 'bwd_warp') && Math.random() < 0.10) {
     const dir = target.defense.id === 'fwd_warp' ? 1 : -1;
     const warpDist = target.radius + attacker.radius + 44;
     attacker.x = target.x + Math.cos(target.angle) * warpDist * dir;
@@ -61,8 +71,36 @@ export function resolveHit(state, addLog, attacker, target, hitInfo) {
   }
 
   let dmg = hitInfo.dmg;
+  let kbVal = hitInfo.kb || 0;
+
+  // Shark Blood Frenzy bonus damage
+  if (attacker && attackerInstinct === 'shark' && attacker.frenzyActive) {
+    dmg *= 1 + (attacker.species.frenzyBonus || 0.25);
+  }
+
+  // Ox Stampede Gore Impact
+  if (attacker && attackerInstinct === 'ox' && !hitInfo.isProjectile && attacker.chargeMeter >= 0.85) {
+    const goreDmg = attacker.species.chargeDmg || 28;
+    const goreKb = attacker.species.chargeKb || 165;
+    dmg += goreDmg;
+    kbVal += goreKb;
+    attacker.chargeMeter = 0;
+    spawnEffect(state, 'ring', target.x, target.y, { color: '#f59e0b', radius: target.radius + 20, life: 0.45 });
+    spawnEffect(state, 'text', target.x, target.y - target.radius - 18, { text: '💥 GORE!', color: '#d97706', life: 0.8 });
+    addLog(`🐂 ${attacker.species.name} landed a Stampede Gore on ${target.species.name}!`, 'text-amber-700');
+  }
+
   let dr = target.species.dr || 0;
+  if (targetInstinct === 'crocodile' && !target.species.dr) dr += 0.18;
   if (target.curledTimer > 0) dr += 0.30;
+
+  // Ox frontal DR while charging
+  if (targetInstinct === 'ox' && target.chargeMeter >= 0.85 && attacker) {
+    const toAtk = Math.atan2(attacker.y - target.y, attacker.x - target.x);
+    const diff = Math.abs(Math.atan2(Math.sin(toAtk - target.angle), Math.cos(toAtk - target.angle)));
+    if (diff < Math.PI * 0.5) dr += 0.25;
+  }
+
   if (hitInfo.pierceDr) dr = Math.max(0, dr * (1 - hitInfo.pierceDr));
 
   const targetSpeed = Math.hypot(target.vx, target.vy);
@@ -74,7 +112,7 @@ export function resolveHit(state, addLog, attacker, target, hitInfo) {
     if (diff > Math.PI * 0.65) dmg *= 1.20;
   }
 
-  dmg = Math.max(4, Math.round(dmg * (1 - dr)));
+  dmg = Math.max(4, Math.round(dmg * (1 - Math.min(0.75, dr))));
   target.hp -= dmg;
   target.hitFlash = 0.16;
   target.stealthed = false;
@@ -87,53 +125,88 @@ export function resolveHit(state, addLog, attacker, target, hitInfo) {
   if (hitInfo.burn) target.burnTimer = Math.max(target.burnTimer, hitInfo.burn);
   if (hitInfo.scramble) target.scrambleTimer = Math.max(target.scrambleTimer, hitInfo.scramble);
 
-  if (attacker && hitInfo.kb) {
+  // Snake Venomous Coil
+  if (attacker && attackerInstinct === 'snake') {
+    const vDur = attacker.species.venomDur || 3.5;
+    const vDps = attacker.species.venomDps || 10;
+    const sDur = attacker.species.constrict ? 2.5 : 1.5;
+    target.venomTimer = Math.max(target.venomTimer, vDur);
+    target.venomDps = Math.max(target.venomDps || 0, vDps);
+    target.slowTimer = Math.max(target.slowTimer, sDur);
+    spawnEffect(state, 'text', target.x, target.y - target.radius - 16, { text: '☠️ VENOM', color: '#16a34a', life: 0.7 });
+  }
+
+  if (attacker && kbVal) {
     if (target.species.fuzzyFirst && !target.fuzzyUsed) {
       target.fuzzyUsed = true;
     } else {
       const ang = Math.atan2(target.y - attacker.y, target.x - attacker.x);
       const kbMult = target.species.kbMult || 1.0;
-      target.vx += Math.cos(ang) * hitInfo.kb * kbMult;
-      target.vy += Math.sin(ang) * hitInfo.kb * kbMult;
+      target.vx += Math.cos(ang) * kbVal * kbMult;
+      target.vy += Math.sin(ang) * kbVal * kbMult;
     }
   }
 
-  if (target.species.animal === 'Bee' && attacker && !attacker.isWild) target.grudgeId = attacker.id;
+  // Dog pack sub-roles
+  if (attacker && attackerInstinct === 'dog' && attacker.species.packRole === 'herd') {
+    const herdAng = Math.atan2(state.bowl.cy - target.y, state.bowl.cx - target.x);
+    target.vx += Math.cos(herdAng) * 55;
+    target.vy += Math.sin(herdAng) * 55;
+  }
+  if (targetInstinct === 'dog' && target.species.packRole === 'agile' && target.evadeCd <= 0 && target.hp > 0) {
+    target.evadeCd = 4.0;
+    const sideAng = target.angle + (Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2);
+    target.vx += Math.cos(sideAng) * 140;
+    target.vy += Math.sin(sideAng) * 140;
+    spawnEffect(state, 'text', target.x, target.y - target.radius - 14, { text: '💨 EVADE', color: '#ea580c', life: 0.65 });
+  }
 
-  if (target.species.animal === 'Hedgehog') {
+  // Bee Grudge
+  if (targetInstinct === 'bee' && attacker) target.grudgeId = attacker.id;
+
+  // Hedgehog Quill Fortress
+  if (targetInstinct === 'hedgehog') {
     if (target.curledTimer <= 0) target.curledTimer = target.species.fastUncurl ? 1.8 : 3.2;
-    if (!hitInfo.isProjectile && attacker && target.species.quillDmg) {
-      attacker.hp -= target.species.quillDmg;
+    const qDmg = target.species.quillDmg || 28;
+    const qKb = target.species.quillKb || 95;
+    if (!hitInfo.isProjectile && attacker && attacker.hp > 0) {
+      attacker.hp -= qDmg;
       attacker.hitFlash = 0.14;
       const pushAng = Math.atan2(attacker.y - target.y, attacker.x - target.x);
-      attacker.vx += Math.cos(pushAng) * (target.species.quillKb || 75);
-      attacker.vy += Math.sin(pushAng) * (target.species.quillKb || 75);
-      spawnEffect(state, 'text', attacker.x, attacker.y - attacker.radius, { text: `-${target.species.quillDmg} 🦔`, color: '#78716c', life: 0.6 });
+      attacker.vx += Math.cos(pushAng) * qKb;
+      attacker.vy += Math.sin(pushAng) * qKb;
+      spawnEffect(state, 'text', attacker.x, attacker.y - attacker.radius, { text: `-${qDmg} 🦔`, color: '#78716c', life: 0.6 });
+      if (attacker.hp <= 0) handleKO(state, addLog, attacker, target);
     }
   }
 
-  if (target.species.animal === 'Pufferfish' && target.puffCd <= 0 && target.puffedTimer <= 0) {
-    target.puffedTimer = target.species.puffDur || 4.0;
+  // Pufferfish Inflate & Repel
+  if (targetInstinct === 'pufferfish' && target.puffCd <= 0 && target.puffedTimer <= 0) {
+    target.puffedTimer = target.species.puffDur || 4.5;
     target.puffCd = 7.5;
     spawnEffect(state, 'ring', target.x, target.y, { color: '#eab308', radius: target.radius * 2.1, life: 0.45 });
     for (const other of state.creatures) {
-      if (other.id !== target.id && other.team !== target.team) {
+      if (other.id !== target.id && other.team !== target.team && other.hp > 0) {
         const d = Math.hypot(other.x - target.x, other.y - target.y);
         if (d < target.radius * 2.8) {
           const a = Math.atan2(other.y - target.y, other.x - target.x);
-          other.vx += Math.cos(a) * 140; other.vy += Math.sin(a) * 140;
+          other.vx += Math.cos(a) * 140;
+          other.vy += Math.sin(a) * 140;
         }
       }
     }
-    if (target.species.puffReflect && !hitInfo.isProjectile && attacker) {
-      const refDmg = Math.round(dmg * target.species.puffReflect);
+    const reflectRate = target.species.puffReflect || 0.35;
+    if (!hitInfo.isProjectile && attacker && attacker.hp > 0) {
+      const refDmg = Math.round(dmg * reflectRate);
       attacker.hp -= refDmg;
       spawnEffect(state, 'text', attacker.x, attacker.y - attacker.radius, { text: `-${refDmg} 🎈`, color: '#ca8a04', life: 0.6 });
+      if (attacker.hp <= 0) handleKO(state, addLog, attacker, target);
     }
     if (target.species.puffWave) {
       for (const p of state.projectiles) {
         if (p.team !== target.team && Math.hypot(p.x - target.x, p.y - target.y) < 95) {
-          p.vx = -p.vx; p.vy = -p.vy;
+          p.vx = -p.vx;
+          p.vy = -p.vy;
         }
       }
     }
@@ -145,7 +218,7 @@ export function resolveHit(state, addLog, attacker, target, hitInfo) {
 export function handleKO(state, addLog, victim, killer) {
   spawnEffect(state, 'ring', victim.x, victim.y, { color: '#f43f5e', radius: victim.radius * 1.8, life: 0.5 });
 
-  if (victim.species.animal === 'Bee' && killer && killer.hp > 0) {
+  if (getActiveInstinctId(victim) === 'bee' && killer && killer.hp > 0) {
     const stingDmg = 95;
     killer.hp -= stingDmg;
     killer.hitFlash = 0.2;
@@ -154,7 +227,7 @@ export function handleKO(state, addLog, victim, killer) {
     if (killer.hp <= 0) handleKO(state, addLog, killer, null);
   }
 
-  if (killer && killer.hp > 0 && !killer.isWild) {
+  if (killer && killer.hp > 0) {
     killer.hp = Math.min(killer.maxHp, killer.hp + 80);
     killer.exp += 1;
     spawnEffect(state, 'text', killer.x, killer.y - killer.radius - 18, { text: '+80 HP  +1 EXP', color: '#10b981', life: 0.9 });
@@ -166,14 +239,21 @@ export function handleKO(state, addLog, victim, killer) {
       killer.baseRadius *= 1.15;
       spawnEffect(state, 'ring', killer.x, killer.y, { color: '#10b981', radius: killer.baseRadius * 2.0, life: 0.6 });
       addLog(`⭐ ${killer.species.name} (Team ${killer.team}) leveled up to Lv.${killer.level}!`, 'text-emerald-600 font-bold');
-    } else if (!victim.isWild) {
+    } else {
       addLog(`💥 ${killer.species.name} KO'd ${victim.species.name}!`, 'text-rose-600');
     }
   }
 }
 
 export function updateSimulation(state, dt, callbacks) {
-  const { addLog, spawnWildPrey, finishMatch } = callbacks;
+  const { addLog, finishMatch } = callbacks;
+  if (state.phase === 'SETUP') {
+    for (let i = state.effects.length - 1; i >= 0; i--) {
+      state.effects[i].life -= dt;
+      if (state.effects[i].life <= 0) state.effects.splice(i, 1);
+    }
+    return;
+  }
   if (state.paused || state.phase === 'FINISHED') return;
   const stepDt = dt * state.speedMult;
 
@@ -201,9 +281,6 @@ export function updateSimulation(state, dt, callbacks) {
     if (state.finaleTimer <= 0) { finishMatch(); return; }
   }
 
-  state.wildSpawnTimer -= stepDt;
-  if (state.wildSpawnTimer <= 0) { spawnWildPrey(); state.wildSpawnTimer = 6.5; }
-
   for (let i = state.tapSpots.length - 1; i >= 0; i--) {
     state.tapSpots[i].timer -= stepDt;
     if (state.tapSpots[i].timer <= 0) state.tapSpots.splice(i, 1);
@@ -224,10 +301,18 @@ export function updateSimulation(state, dt, callbacks) {
     if (c.scrambleTimer > 0) c.scrambleTimer -= stepDt;
     if (c.recoveryTimer > 0) c.recoveryTimer -= stepDt;
     if (c.hopCd > 0) c.hopCd -= stepDt;
+    if (c.slowTimer > 0) c.slowTimer -= stepDt;
+    if (c.evadeCd > 0) c.evadeCd -= stepDt;
 
     if (c.burnTimer > 0) {
       c.burnTimer -= stepDt;
       c.hp -= 12 * stepDt;
+      if (c.hp <= 0) { handleKO(state, addLog, c, null); continue; }
+    }
+
+    if (c.venomTimer > 0) {
+      c.venomTimer -= stepDt;
+      c.hp -= (c.venomDps || 10) * stepDt;
       if (c.hp <= 0) { handleKO(state, addLog, c, null); continue; }
     }
 
@@ -265,7 +350,7 @@ export function updateSimulation(state, dt, callbacks) {
     constrainToBowl(state, c);
   }
 
-  // Soft circle separation
+  // Soft circle separation & Ox Stampede collision Gore
   for (let i = 0; i < state.creatures.length; i++) {
     const a = state.creatures[i];
     if (a.hp <= 0) continue;
@@ -282,6 +367,15 @@ export function updateSimulation(state, dt, callbacks) {
         b.x += nx * overlap; b.y += ny * overlap;
         if (a.species.antlerPush && b.radius < a.radius) { b.vx += nx * 45; b.vy += ny * 45; }
         if (b.species.antlerPush && a.radius < b.radius) { a.vx -= nx * 45; a.vy -= ny * 45; }
+
+        if (a.team !== b.team) {
+          if (getActiveInstinctId(a) === 'ox' && a.chargeMeter >= 0.85) {
+            resolveHit(state, addLog, a, b, { dmg: a.species.biteDmg || 38, isProjectile: false, kb: 40 });
+          }
+          if (b.hp > 0 && getActiveInstinctId(b) === 'ox' && b.chargeMeter >= 0.85) {
+            resolveHit(state, addLog, b, a, { dmg: b.species.biteDmg || 38, isProjectile: false, kb: 40 });
+          }
+        }
       }
     }
   }
@@ -318,35 +412,71 @@ export function updateSimulation(state, dt, callbacks) {
 }
 
 function runCreatureAI(state, addLog, c, dt, drainProgress) {
+  const instinct = getActiveInstinctId(c);
   let speed = c.species.speed;
+  let turnMult = 1.0;
+
   if (c.defense.id === 'nil') speed *= 1.10;
   if (c.puffedTimer > 0) speed *= 0.40;
+  if (c.slowTimer > 0) speed *= 0.60;
+  else if (c.venomTimer > 0) speed *= 0.75;
   if (state.phase === 'DRY_FINALE') speed *= 0.20;
 
-  if (c.species.swarmBond) {
-    const hasAlly = state.creatures.some(o => o.id !== c.id && o.team === c.team && Math.hypot(o.x - c.x, o.y - c.y) < 110);
+  // Bee Swarm Bond
+  if (instinct === 'bee' || c.species.swarmBond) {
+    const hasAlly = state.creatures.some(o => o.id !== c.id && o.team === c.team && Math.hypot(o.x - c.x, o.y - c.y) < 120);
     if (hasAlly) speed *= 1.20;
   }
 
-  if (c.isWild) {
-    c.statusTag = '🐟 Wild';
-    c.wanderTimer -= dt;
-    if (c.wanderTimer <= 0) { c.wanderAngle = Math.random() * Math.PI * 2; c.wanderTimer = 1.2 + Math.random() * 1.5; }
-    const threat = findNearestEnemy(state, c, 110, false);
-    if (threat) steerTowardAngle(c, Math.atan2(c.y - threat.y, c.x - threat.x), speed * 1.15, dt);
-    else steerTowardAngle(c, c.wanderAngle, speed * 0.6, dt);
+  // Dog Pack Instinct
+  c.packBoost = false;
+  if (instinct === 'dog') {
+    const nearbyAllies = state.creatures.filter(o => o.id !== c.id && o.team === c.team && o.hp > 0 && Math.hypot(o.x - c.x, o.y - c.y) < 170);
+    if (nearbyAllies.length >= 1) {
+      speed *= 1.18;
+      c.packBoost = true;
+    }
+  }
+
+  // Hedgehog automatic curl below 60% HP if not curled recently
+  if (instinct === 'hedgehog' && c.hp < c.maxHp * 0.6 && !c.lowHpCurlUsed && c.curledTimer <= 0) {
+    c.lowHpCurlUsed = true;
+    c.curledTimer = 2.4;
     return;
   }
 
   let target = c.grudgeId ? (state.creatures.find(o => o.id === c.grudgeId && o.hp > 0) || null) : null;
   if (!target) c.grudgeId = null;
-  if (!target && c.species.huntsWild) target = findNearestEnemy(state, c, 260, true);
-  if (!target) target = findNearestEnemy(state, c, 320, false);
+
+  // Dog Guard targeting: protect wounded ally
+  if (!target && instinct === 'dog' && c.species.packRole === 'guard') {
+    const woundedAlly = state.creatures.find(o => o.id !== c.id && o.team === c.team && o.hp > 0 && o.hp < o.maxHp * 0.65);
+    if (woundedAlly) {
+      target = findNearestEnemy(state, woundedAlly, 240, !!c.species.electroSense);
+    }
+  }
+
+  // Shark Blood Frenzy: lock onto wounded enemies (<65% HP)
+  c.frenzyActive = false;
+  if (instinct === 'shark') {
+    speed *= 1.10; // Continuous cruise momentum
+    const woundedEnemies = state.creatures
+      .filter(o => o.team !== c.team && o.hp > 0 && o.hp < o.maxHp * 0.65 && (!o.stealthed || c.species.electroSense || Math.hypot(o.x - c.x, o.y - c.y) < 75))
+      .sort((a, b) => a.hp - b.hp);
+    if (woundedEnemies.length > 0) {
+      target = woundedEnemies[0];
+      c.frenzyActive = true;
+      speed *= 1.35;
+    }
+  }
+
+  if (!target) target = findNearestEnemy(state, c, 480, !!c.species.electroSense);
 
   const tap = state.tapSpots[state.tapSpots.length - 1];
-  const isMantisCalm = c.species.animal === 'Mantis' && drainProgress < 0.5 && state.phase === 'DRAINING';
+  const isMantisCalm = instinct === 'mantis' && drainProgress < 0.5 && state.phase === 'DRAINING';
 
-  if (c.species.animal === 'Crocodile' && !c.species.patrol) {
+  // Crocodile Death-Roll Ambush
+  if (instinct === 'crocodile' && !c.species.patrol) {
     c.statusTag = '💤 Ambush';
     if (target) {
       const dist = Math.hypot(target.x - c.x, target.y - c.y);
@@ -354,32 +484,41 @@ function runCreatureAI(state, addLog, c, dt, drainProgress) {
       rotateToward(c, angTo, c.species.turnRate * dt);
       const cone = c.species.wideArc ? 0.85 : 0.42;
       const diff = Math.abs(Math.atan2(Math.sin(angTo - c.angle), Math.cos(angTo - c.angle)));
-      if (dist < c.species.biteRange + target.radius + 14 && diff < cone) {
+      if (dist < Math.max(c.species.biteRange, c.attack.range) + target.radius + 14 && diff < cone) {
         c.statusTag = '🐊 SNAP!';
-        if (c.species.lunge) { c.vx += Math.cos(c.angle) * c.species.lunge; c.vy += Math.sin(c.angle) * c.species.lunge; }
+        const lungeForce = c.species.lunge || 115;
+        c.vx += Math.cos(c.angle) * lungeForce;
+        c.vy += Math.sin(c.angle) * lungeForce;
         tryAttack(state, addLog, c, target);
       }
     }
     return;
   }
 
+  // Mantis Calm Phase
   if (isMantisCalm) {
     c.statusTag = c.stealthed ? '🌿 Camo' : '😌 Calm';
-    if (tap && !c.species.camo) steerTowardAngle(c, Math.atan2(tap.y - c.y, tap.x - c.x), speed * 0.45, dt);
+    if (tap && !c.species.camo) steerTowardAngle(c, Math.atan2(tap.y - c.y, tap.x - c.x), speed * 0.45, dt, turnMult);
     return;
   }
 
-  if (c.species.animal === 'Deer') {
-    const danger = findNearestEnemy(state, c, 130, false);
-    if (danger && (c.hp < c.maxHp * 0.5 || Math.hypot(danger.x - c.x, danger.y - c.y) < 105)) {
+  // Deer Skittish Sprinter
+  if (instinct === 'deer') {
+    const danger = findNearestEnemy(state, c, 145, false);
+    if (danger && (c.hp < c.maxHp * 0.5 || Math.hypot(danger.x - c.x, danger.y - c.y) < 115)) {
       c.statusTag = '💨 Flee';
       const fleeAng = Math.atan2(c.y - danger.y, c.x - danger.x);
       if (c.species.hop && c.hopCd <= 0) {
         c.hopCd = 2.6;
         const sideAng = fleeAng + (Math.random() < 0.5 ? 1.1 : -1.1);
-        c.vx += Math.cos(sideAng) * 145; c.vy += Math.sin(sideAng) * 145;
-      } else { steerTowardAngle(c, fleeAng, speed * 1.55, dt); }
-      if (Math.hypot(danger.x - c.x, danger.y - c.y) < c.attack.range + danger.radius) tryAttack(state, addLog, c, danger);
+        c.vx += Math.cos(sideAng) * 145;
+        c.vy += Math.sin(sideAng) * 145;
+      } else {
+        steerTowardAngle(c, fleeAng, speed * 1.55, dt, turnMult);
+      }
+      if (Math.hypot(danger.x - c.x, danger.y - c.y) < Math.max(c.attack.range, c.species.biteRange) + danger.radius) {
+        tryAttack(state, addLog, c, danger);
+      }
       return;
     }
   }
@@ -387,28 +526,66 @@ function runCreatureAI(state, addLog, c, dt, drainProgress) {
   if (target) {
     const dist = Math.hypot(target.x - c.x, target.y - c.y);
     let desiredAng = Math.atan2(target.y - c.y, target.x - c.x);
+
+    // Ox Stampede Charge buildup
+    if (instinct === 'ox') {
+      const diff = Math.abs(Math.atan2(Math.sin(desiredAng - c.angle), Math.cos(desiredAng - c.angle)));
+      if (diff < 0.55 && state.phase !== 'DRY_FINALE') {
+        c.chargeMeter = Math.min(1, c.chargeMeter + dt / 2.2);
+      } else {
+        c.chargeMeter = Math.max(0, c.chargeMeter - dt * 0.8);
+      }
+      if (c.chargeMeter >= 0.85) {
+        speed *= 1.45;
+        turnMult = 0.55;
+      }
+    } else {
+      c.chargeMeter = 0;
+    }
+
+    // Snake S-wave slither
+    if (instinct === 'snake') {
+      desiredAng += Math.sin(state.elapsed * 7 + c.slitherPhase) * 0.45;
+    }
+
     if (c.scrambleTimer > 0) desiredAng += Math.sin(state.elapsed * 12) * 1.6;
-    c.statusTag = c.puffedTimer > 0 ? '🎈 Puffed' : (c.grudgeId ? '💢 Grudge' : (c.species.animal === 'Mantis' ? '🍽️ Hungry' : ''));
+
+    // Status Tag priority
+    if (c.puffedTimer > 0) c.statusTag = '🎈 Puffed';
+    else if (c.venomTimer > 0) c.statusTag = '☠️ Venom';
+    else if (c.grudgeId) c.statusTag = '💢 Grudge';
+    else if (instinct === 'shark' && c.frenzyActive) c.statusTag = '🦈 Frenzy';
+    else if (instinct === 'ox' && c.chargeMeter >= 0.85) c.statusTag = '🐂 Charge!';
+    else if (instinct === 'dog' && c.packBoost) c.statusTag = '🐾 Pack';
+    else if (instinct === 'snake') c.statusTag = '🐍 Slither';
+    else if (instinct === 'mantis') c.statusTag = '🍽️ Hungry';
+    else c.statusTag = '';
+
     const idealDist = c.attack.type === 'ranged' ? c.attack.range * 0.72 : (c.radius + target.radius + 8);
-    if (dist > idealDist) steerTowardAngle(c, desiredAng, speed, dt);
-    else rotateToward(c, desiredAng, c.species.turnRate * dt);
-    if (dist <= Math.max(c.attack.range, c.species.biteRange) + target.radius) tryAttack(state, addLog, c, target);
+    if (dist > idealDist) steerTowardAngle(c, desiredAng, speed, dt, turnMult);
+    else rotateToward(c, desiredAng, c.species.turnRate * turnMult * dt);
+
+    if (dist <= Math.max(c.attack.range, c.species.biteRange) + target.radius) {
+      tryAttack(state, addLog, c, target);
+    }
   } else if (tap) {
     c.statusTag = '🫧 Curious';
-    steerTowardAngle(c, Math.atan2(tap.y - c.y, tap.x - c.x), speed * 0.7, dt);
+    steerTowardAngle(c, Math.atan2(tap.y - c.y, tap.x - c.x), speed * 0.7, dt, turnMult);
   } else {
     c.wanderTimer -= dt;
-    if (c.wanderTimer <= 0) { c.wanderAngle = Math.random() * Math.PI * 2; c.wanderTimer = 1.5 + Math.random() * 2; }
-    steerTowardAngle(c, c.wanderAngle, speed * 0.55, dt);
+    if (c.wanderTimer <= 0) {
+      c.wanderAngle = Math.random() * Math.PI * 2;
+      c.wanderTimer = 1.5 + Math.random() * 2;
+    }
+    steerTowardAngle(c, c.wanderAngle, speed * 0.55, dt, turnMult);
   }
 }
 
-function findNearestEnemy(state, c, maxRange, wildOnly) {
+function findNearestEnemy(state, c, maxRange, ignoreStealth = false) {
   let best = null, bestDist = maxRange;
   for (const o of state.creatures) {
     if (o.id === c.id || o.team === c.team || o.hp <= 0) continue;
-    if (wildOnly && !o.isWild) continue;
-    if (o.stealthed && Math.hypot(o.x - c.x, o.y - c.y) > 65) continue;
+    if (o.stealthed && !ignoreStealth && Math.hypot(o.x - c.x, o.y - c.y) > 65) continue;
     const d = Math.hypot(o.x - c.x, o.y - c.y);
     if (d < bestDist) { bestDist = d; best = o; }
   }
@@ -420,8 +597,8 @@ function rotateToward(c, targetAng, maxStep) {
   c.angle = Math.abs(diff) <= maxStep ? targetAng : c.angle + Math.sign(diff) * maxStep;
 }
 
-function steerTowardAngle(c, targetAng, speed, dt) {
-  rotateToward(c, targetAng, c.species.turnRate * dt);
+function steerTowardAngle(c, targetAng, speed, dt, turnMult = 1.0) {
+  rotateToward(c, targetAng, c.species.turnRate * turnMult * dt);
   c.vx += Math.cos(c.angle) * speed * 3.2 * dt;
   c.vy += Math.sin(c.angle) * speed * 3.2 * dt;
 }
@@ -429,7 +606,8 @@ function steerTowardAngle(c, targetAng, speed, dt) {
 function tryAttack(state, addLog, c, target) {
   if (c.atkCd > 0) return;
   const atk = c.attack;
-  c.atkCd = atk.cd;
+  const instinct = getActiveInstinctId(c);
+  c.atkCd = (instinct === 'dog' && c.packBoost) ? atk.cd * 0.85 : atk.cd;
   c.swingAnim = 0.25;
   c.stealthed = false;
 
