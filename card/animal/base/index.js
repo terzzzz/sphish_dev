@@ -1,7 +1,7 @@
-
-import { MANTIS_SPECIES } from "./mantis/index.js";
-// Add future base folders here (e.g., deer, croc, hedgehog...)
+import GiantAsian from './mantis/Giant_Asian_Mantis.js';
+import EasternTreerunner from './mantis/Eastern_Treerunner_Mantis.js';
 
 export const BASE_ANIMALS = [
-  ...MANTIS_SPECIES
+  GiantAsian,
+  EasternTreerunner
 ];
