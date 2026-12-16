@@ -1,86 +1,169 @@
+export function updateBowlGeometry(state, canvas, ctx, wrapper) {
+  const rect = wrapper.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  state.width = Math.max(300, rect.width);
+  state.height = Math.max(360, rect.height);
+  canvas.width = Math.floor(state.width * dpr);
+  canvas.height = Math.floor(state.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-export class FishBowl {
-  constructor(cx, cy, radius) {
-    this.cx = cx;
-    this.cy = cy;
-    this.R = radius;
-    this.drainDuration = 60; // seconds until 0% water
-    this.finaleDuration = 10; // extra seconds on dry floor
-    this.elapsed = 0;
+  const R = Math.min(state.width * 0.44, state.height * 0.45);
+  const cx = state.width * 0.5;
+  const cy = state.height * 0.51;
+  const topY = cy - R * 0.72;
+  const bottomY = cy + R * 0.84;
+  const floorHalfW = Math.sqrt(Math.max(0, R * R - (bottomY - cy) * (bottomY - cy)));
+  state.bowl = { cx, cy, R, topY, bottomY, floorHalfW };
+}
+
+export function getBowlHalfWidthAtY(bowl, y) {
+  const dy = y - bowl.cy;
+  if (Math.abs(dy) >= bowl.R) return 0;
+  return Math.sqrt(bowl.R * bowl.R - dy * dy);
+}
+
+export function getWaterSurfaceY(state) {
+  const { topY, bottomY } = state.bowl;
+  const fullTop = topY + 14;
+  return fullTop + (bottomY - fullTop) * (1 - state.waterLevel);
+}
+
+export function constrainToBowl(state, c) {
+  const { cx, bottomY, topY } = state.bowl;
+  const surfY = getWaterSurfaceY(state);
+
+  if (c.y > bottomY - c.radius) {
+    c.y = bottomY - c.radius;
+    if (c.vy > 0) c.vy *= -0.25;
   }
 
-  get progress() {
-    return Math.min(1, this.elapsed / this.drainDuration);
+  const minY = state.phase === 'DRY_FINALE'
+    ? (bottomY - c.radius * 1.4)
+    : Math.max(topY + c.radius, surfY + c.radius * 0.45);
+  if (c.y < minY) {
+    c.y = minY;
+    if (c.vy < 0) c.vy *= -0.3;
   }
 
-  get waterLevelY() {
-    const topY = this.cy - this.R * 0.65;
-    const bottomY = this.cy + this.R * 0.88;
-    return topY + (bottomY - topY) * this.progress;
+  const halfW = Math.max(0, getBowlHalfWidthAtY(state.bowl, c.y) - c.radius - 4);
+  if (c.x < cx - halfW) {
+    c.x = cx - halfW;
+    if (c.vx < 0) c.vx *= -0.45;
+  } else if (c.x > cx + halfW) {
+    c.x = cx + halfW;
+    if (c.vx > 0) c.vx *= -0.45;
   }
+}
 
-  get isDry() {
-    return this.elapsed >= this.drainDuration;
-  }
+function buildBowlPath(ctx, bowl) {
+  const { cx, cy, R, topY, bottomY } = bowl;
+  const topAng = Math.asin((topY - cy) / R);
+  const botAng = Math.asin((bottomY - cy) / R);
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, topAng, botAng, false);
+  ctx.lineTo(cx - Math.cos(botAng) * R, bottomY);
+  ctx.arc(cx, cy, R, Math.PI - botAng, Math.PI - topAng, false);
+  ctx.closePath();
+}
 
-  update(dt) {
-    const maxTime = this.drainDuration + this.finaleDuration;
-    this.elapsed = Math.min(maxTime, this.elapsed + dt);
-  }
+export function drawBowlBack(ctx, state) {
+  const { cx, cy, R, topY, bottomY, floorHalfW } = state.bowl;
+  const topHalfW = getBowlHalfWidthAtY(state.bowl, topY);
 
-  constrain(s) {
-    // Keep inside bowl circle
-    const dx = s.x - this.cx;
-    const dy = s.y - this.cy;
-    const dist = Math.hypot(dx, dy);
-    const maxDist = this.R - s.radius - 6;
-    if (dist > maxDist && dist > 0) {
-      const nx = dx / dist, ny = dy / dist;
-      s.x = this.cx + nx * maxDist;
-      s.y = this.cy + ny * maxDist;
-      s.vx *= -0.7;
-      s.vy *= -0.7;
-    }
-    // Keep below current water surface
-    const minY = this.waterLevelY + s.radius * 0.6;
-    if (s.y < minY) {
-      s.y = minY;
-      if (s.vy < 0) s.vy *= -0.4;
-    }
-  }
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(cx, bottomY + 10, floorHalfW * 1.05, 14, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.10)';
+  ctx.fill();
+  ctx.restore();
 
-  draw(ctx) {
-    ctx.save();
-    // Clip to bowl interior for water
+  ctx.save();
+  buildBowlPath(ctx, state.bowl);
+  ctx.clip();
+
+  const bgGrad = ctx.createRadialGradient(cx, cy - R * 0.2, R * 0.1, cx, cy, R);
+  bgGrad.addColorStop(0, 'rgba(255,255,255,0.65)');
+  bgGrad.addColorStop(1, 'rgba(224,242,254,0.45)');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(cx - R, topY, R * 2, bottomY - topY);
+
+  if (state.waterLevel > 0.002) {
+    const surfY = getWaterSurfaceY(state);
+    const waterGrad = ctx.createLinearGradient(0, surfY, 0, bottomY);
+    waterGrad.addColorStop(0, 'rgba(56, 189, 248, 0.34)');
+    waterGrad.addColorStop(1, 'rgba(2, 132, 199, 0.48)');
+
     ctx.beginPath();
-    ctx.arc(this.cx, this.cy, this.R, 0, Math.PI * 2);
-    ctx.clip();
+    ctx.moveTo(cx - R, bottomY + 5);
+    ctx.lineTo(cx - R, surfY);
+    const waveAmp = state.waterLevel > 0.05 ? 3.5 : 1.2;
+    for (let x = cx - R; x <= cx + R; x += 12) {
+      ctx.lineTo(x, surfY + Math.sin(x * 0.045 + state.elapsed * 3.5) * waveAmp);
+    }
+    ctx.lineTo(cx + R, bottomY + 5);
+    ctx.closePath();
+    ctx.fillStyle = waterGrad;
+    ctx.fill();
 
-    // Water fill
-    const wy = this.waterLevelY;
-    ctx.fillStyle = "rgba(56, 178, 240, 0.28)";
-    ctx.fillRect(this.cx - this.R, wy, this.R * 2, this.R * 2);
-
-    // Water surface line
     ctx.beginPath();
-    ctx.moveTo(this.cx - this.R, wy);
-    ctx.lineTo(this.cx + this.R, wy);
-    ctx.strokeStyle = "rgba(180, 235, 255, 0.8)";
+    for (let x = cx - R; x <= cx + R; x += 12) {
+      const wy = surfY + Math.sin(x * 0.045 + state.elapsed * 3.5) * waveAmp;
+      x === cx - R ? ctx.moveTo(x, wy) : ctx.lineTo(x, wy);
+    }
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
     ctx.lineWidth = 2;
     ctx.stroke();
-
-    // Bottom drain hole
-    ctx.beginPath();
-    ctx.ellipse(this.cx, this.cy + this.R * 0.92, 16, 5, 0, 0, Math.PI * 2);
-    ctx.fillStyle = "#1b2838";
-    ctx.fill();
-    ctx.restore();
-
-    // Outer glass rim
-    ctx.beginPath();
-    ctx.arc(this.cx, this.cy, this.R, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(210, 240, 255, 0.85)";
-    ctx.lineWidth = 5;
-    ctx.stroke();
   }
+
+  ctx.beginPath();
+  ctx.ellipse(cx, bottomY - 2, floorHalfW, 11, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(203, 213, 225, 0.45)';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.ellipse(cx, bottomY - 2, 18, 6, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#334155';
+  ctx.fill();
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.ellipse(cx, topY, topHalfW, 12, 0, Math.PI, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+}
+
+export function drawBowlFrontGlass(ctx, state) {
+  const { cx, cy, R, topY } = state.bowl;
+  const topHalfW = getBowlHalfWidthAtY(state.bowl, topY);
+
+  ctx.save();
+  buildBowlPath(ctx, state.bowl);
+  ctx.strokeStyle = 'rgba(100, 116, 139, 0.55)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.ellipse(cx, topY, topHalfW, 12, 0, 0, Math.PI);
+  ctx.strokeStyle = 'rgba(100, 116, 139, 0.72)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, R - 10, Math.PI * 0.72, Math.PI * 1.15);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, R - 14, -Math.PI * 0.15, Math.PI * 0.22);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.restore();
 }
