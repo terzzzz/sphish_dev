@@ -1,12 +1,18 @@
+import { MANTIS_MAJOR } from './_base.js';
+
 export default {
+  ...MANTIS_MAJOR,
   id: 'mantis_eastern_treerunner',
-  animal: 'Mantis',
   name: 'Eastern Treerunner Mantis',
   img: 'card/animal/base/mantis/img/Eastern_Treerunner_Mantis.jpeg',
   defaultColor: '#8c6239',
-  baseHp: 500,
-  temperament: 'Conditional Predator',
-  major: 'Calm until 50% drain time, then hungry front-cone biter.',
-  minor: '+30% agile dash speed; lighter body mass.',
-  speed: 74, turnRate: 2.5, radius: 25, biteRange: 34, biteDmg: 28, biteCd: 1.1, kbMult: 1.15
+  minor: '+20% longer forward strike range (54px vision & grab reach).',
+  minorDesc: '+20% longer forward strike range (54px vision & grab reach).',
+  speed: 74,
+  turnRate: 2.5,
+  radius: 25,
+  strikeRange: 54, // 45px * 1.20
+  biteRange: 54,
+  visionRange: 54, // Vision matches forward strike distance
+  kbMult: 1.15
 };
