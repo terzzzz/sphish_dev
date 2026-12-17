@@ -1,6 +1,6 @@
 // File: js/main.js
-// Summary: App entry point, 3v3 setup/drag controller, preset loaders, HP-first match finish,
-//          and main animation loop wired to the updated combat and renderer engines.
+// Summary: App entry point, 3v3 setup/drag controller, systematic default species image paths,
+//          empty-speciesDB safety guard, HP-first match finish, and main animation loop.
 
 import { loadAllAnimals, ATTACK_DB, DEFENSE_DB, INSTINCT_DB } from '../card/manifest.js';
 import {
@@ -47,12 +47,21 @@ const state = {
   selectedColor: null
 };
 
+function defaultSpeciesImgPath(raw) {
+  const folder = (raw.animal || raw.category || 'unknown').toLowerCase();
+  const safeName = (raw.name || raw.id || 'unknown')
+    .replace(/\s*\([^)]*\)/g, '') // remove "(Wild)" / "(Domestic)"
+    .replace(/['’]/g, '')          // remove apostrophes (Brandt's -> Brandts)
+    .replace(/[-\s]+/g, '_')       // spaces & hyphens -> underscores
+    .trim();
+  return `card/animal/base/${folder}/img/${safeName}.jpeg`;
+}
+
 function normalizeSpecies(raw) {
   return {
     id: raw.id,
     animal: raw.animal || raw.category || 'Unknown',
     name: raw.name,
-    img: raw.img || null,
     defaultColor: raw.defaultColor || '#65a30d',
     major: raw.major || raw.majorDesc || '',
     minor: raw.minor || raw.minorDesc || '',
@@ -63,11 +72,13 @@ function normalizeSpecies(raw) {
     biteRange: raw.biteRange ?? Math.round(38 * (raw.stats?.rangeMult || 1)),
     biteDmg: raw.biteDmg ?? 38,
     biteCd: raw.biteCd ?? 1.5,
-    ...raw
+    ...raw,
+    img: raw.img || defaultSpeciesImgPath(raw)
   };
 }
 
 function createSphish({ team, speciesId, instinctId = 'natural', attackId, defenseId, color, x, y }) {
+  if (!speciesDB.length) return null;
   if (!canSpawnOnTeam(state, team)) {
     addLog(`⚠️ Team ${team} is already at the ${MAX_SPHISH_PER_TEAM}-Sphish cap.`, 'text-amber-600');
     return null;
@@ -200,6 +211,10 @@ function enterSetupMode() {
 }
 
 function createSetupFish(team, { speciesId, instinctId, attackId, defenseId, color }) {
+  if (!speciesDB.length) {
+    addLog('⚠️ Species data failed to load — check Console for missing .js files.', 'text-rose-600');
+    return null;
+  }
   const list = state.creatures.filter(c => c.team === team);
   if (list.length >= MAX_SPHISH_PER_TEAM) return null;
 
@@ -245,6 +260,7 @@ function removeSelectedSetupFish() {
 }
 
 function quickFillSetup(team = 'A') {
+  if (!speciesDB.length) return null;
   let lastCreated = null;
   while (state.creatures.filter(c => c.team === team).length < MAX_SPHISH_PER_TEAM) {
     const sp = speciesDB[Math.floor(Math.random() * speciesDB.length)];
@@ -264,6 +280,7 @@ function quickFillSetup(team = 'A') {
 }
 
 function startBattleFromSetup() {
+  if (!speciesDB.length) return;
   const teamA = state.creatures.filter(c => c.team === 'A');
   if (teamA.length < MAX_SPHISH_PER_TEAM) {
     addLog(`⚠️ Please place ${MAX_SPHISH_PER_TEAM} Team A (Blue) fish on the left half before starting!`, 'text-amber-600');
@@ -323,6 +340,7 @@ function startBattleFromSetup() {
 }
 
 function loadQuietTankPreset() {
+  if (!speciesDB.length) return;
   resetBowl('DRAINING');
   const { cx, cy, R } = state.bowl;
   const mA = speciesDB.find(s => s.id === 'mantis_giant_asian')?.id || speciesDB[0].id;
@@ -337,6 +355,7 @@ function loadQuietTankPreset() {
 }
 
 function loadRandom3v3Preset() {
+  if (!speciesDB.length) return;
   resetBowl('DRAINING');
   const { cx, cy, R } = state.bowl;
   for (let i = 0; i < MAX_SPHISH_PER_TEAM; i++) {
