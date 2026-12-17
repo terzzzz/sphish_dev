@@ -174,18 +174,18 @@
           <button id="btnTeamB" class="py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white">🔴 Team B (Red)</button>
         </div>
 
-        <!-- Slot 1: Species Card -->
+        <!-- Slot 1: Animal Card -->
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">1. Species Card <span class="font-normal text-slate-400">(10 Animals • 500 HP)</span></label>
-          <select id="selectSpecies" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"></select>
-          <div id="speciesInfo" class="mt-1.5 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[11px] leading-relaxed text-slate-600"></div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">1. Animal <span class="font-normal text-slate-400">(10 Animals • 500 HP)</span></label>
+          <select id="selectAnimal" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"></select>
+          <div id="animalInfo" class="mt-1 text-[11px] text-slate-500 px-1"></div>
         </div>
 
-        <!-- Slot 2: Instinct Skill Card -->
+        <!-- Slot 2: Species / Instinct Menu (filtered by chosen Animal) -->
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">2. Instinct Skill <span class="font-normal text-slate-400">(10 Animal Instincts)</span></label>
-          <select id="selectInstinct" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"></select>
-          <div id="instinctInfo" class="mt-1 text-[11px] text-slate-500 px-1"></div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">2. Instinct Menu <span class="font-normal text-slate-400">(Species under Animal)</span></label>
+          <select id="selectSpecies" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"></select>
+          <div id="speciesInfo" class="mt-1.5 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[11px] leading-relaxed text-slate-600"></div>
         </div>
 
         <!-- Equip Cards Locked During Animal/Instinct Balance Phase -->

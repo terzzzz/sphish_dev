@@ -85,7 +85,9 @@ function createSphish({ team, speciesId, instinctId = 'natural', attackId, defen
   }
 
   const sp = speciesDB.find(s => s.id === speciesId) || speciesDB[0];
-  const inst = INSTINCT_DB.find(i => i.id === instinctId) || INSTINCT_DB[0];
+  const inst = INSTINCT_DB.find(i => i.id === instinctId && instinctId !== 'natural')
+    || INSTINCT_DB.find(i => i.id === (sp.animal || '').toLowerCase())
+    || INSTINCT_DB[0];
   const atk = ATTACK_DB.find(a => a.id === attackId) || ATTACK_DB[0];
   const def = DEFENSE_DB.find(d => d.id === defenseId) || DEFENSE_DB[0];
 
@@ -149,7 +151,9 @@ function createSphish({ team, speciesId, instinctId = 'natural', attackId, defen
 function updateSphishConfig(fish, cfg) {
   if (!fish) return;
   const sp = speciesDB.find(s => s.id === cfg.speciesId) || fish.species;
-  const inst = INSTINCT_DB.find(i => i.id === cfg.instinctId) || fish.instinct;
+  const inst = INSTINCT_DB.find(i => i.id === cfg.instinctId && cfg.instinctId !== 'natural')
+    || INSTINCT_DB.find(i => i.id === (sp.animal || '').toLowerCase())
+    || fish.instinct;
   const atk = ATTACK_DB.find(a => a.id === cfg.attackId) || fish.attack;
   const def = DEFENSE_DB.find(d => d.id === cfg.defenseId) || fish.defense;
 
@@ -266,10 +270,9 @@ function quickFillSetup(team = 'A') {
     const sp = speciesDB[Math.floor(Math.random() * speciesDB.length)];
     const atk = ATTACK_DB[Math.floor(Math.random() * ATTACK_DB.length)];
     const def = DEFENSE_DB[Math.floor(Math.random() * DEFENSE_DB.length)];
-    const inst = INSTINCT_DB[Math.floor(Math.random() * INSTINCT_DB.length)];
     lastCreated = createSetupFish(team, {
       speciesId: sp.id,
-      instinctId: inst.id,
+      instinctId: (sp.animal || '').toLowerCase() || 'natural',
       attackId: atk.id,
       defenseId: def.id,
       color: null

@@ -106,30 +106,41 @@ export function updateHUD(state) {
 
 export function initUI(state, dbs, actions) {
   const { speciesDB, instinctDB, attackDB, defenseDB } = dbs;
+  const selAnim = document.getElementById('selectAnimal');
   const selSp = document.getElementById('selectSpecies');
-  const selInst = document.getElementById('selectInstinct');
   const selAtk = document.getElementById('selectAttack');
   const selDef = document.getElementById('selectDefense');
 
   const animals = [...new Set(speciesDB.map(s => s.animal))];
   for (const anim of animals) {
-    const grp = document.createElement('optgroup');
-    grp.label = anim;
-    speciesDB.filter(s => s.animal === anim).forEach(sp => {
+    const inst = instinctDB.find(i => i.id === anim.toLowerCase());
+    const opt = document.createElement('option');
+    opt.value = anim;
+    opt.textContent = inst ? `${inst.icon} ${anim}` : anim;
+    selAnim.appendChild(opt);
+  }
+
+  function populateSpeciesForAnimal(animal) {
+    selSp.innerHTML = '';
+    const list = speciesDB.filter(s => s.animal === animal);
+    list.forEach(sp => {
       const opt = document.createElement('option');
       opt.value = sp.id;
       opt.textContent = sp.img ? `🖼️ ${sp.name}` : sp.name;
-      grp.appendChild(opt);
+      selSp.appendChild(opt);
     });
-    selSp.appendChild(grp);
   }
 
-  instinctDB.forEach(inst => {
-    const opt = document.createElement('option');
-    opt.value = inst.id;
-    opt.textContent = `${inst.icon} ${inst.name}`;
-    selInst.appendChild(opt);
-  });
+  if (animals.length > 0) {
+    populateSpeciesForAnimal(animals[0]);
+  }
+
+  function getCurrentInstinctId() {
+    const sp = speciesDB.find(s => s.id === selSp.value) || speciesDB[0];
+    const anim = sp?.animal || selAnim.value || '';
+    const match = instinctDB.find(i => i.id === anim.toLowerCase());
+    return match ? match.id : 'natural';
+  }
 
   const cats = [...new Set(attackDB.map(a => a.cat))];
   for (const cat of cats) {
@@ -173,13 +184,19 @@ export function initUI(state, dbs, actions) {
 
   function refreshCardDescriptions() {
     const sp = speciesDB.find(s => s.id === selSp.value) || speciesDB[0];
-    const inst = instinctDB.find(i => i.id === selInst.value) || instinctDB[0];
+    const anim = sp?.animal || selAnim.value || '';
+    const inst = instinctDB.find(i => i.id === anim.toLowerCase()) || instinctDB[0];
     const atk = attackDB.find(a => a.id === selAtk.value) || attackDB[0];
     const def = defenseDB.find(d => d.id === selDef.value) || defenseDB[0];
 
+    const animInfoEl = document.getElementById('animalInfo');
     if (!sp) {
+      if (animInfoEl) animInfoEl.textContent = '';
       document.getElementById('speciesInfo').textContent = 'No species loaded — check Console for missing module files.';
     } else {
+      if (animInfoEl && inst) {
+        animInfoEl.textContent = `${inst.icon} ${inst.name} — ${inst.desc}`;
+      }
       const drPct = Math.round((sp.dr || 0) * 100);
       document.getElementById('speciesInfo').innerHTML =
         `<div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] font-bold text-slate-500 mb-1 pb-1 border-b border-slate-200/70">` +
@@ -194,7 +211,6 @@ export function initUI(state, dbs, actions) {
         (sp.leak ? `<div><strong class="text-rose-600">Leak:</strong> ${sp.leak}</div>` : '');
     }
 
-    if (inst) document.getElementById('instinctInfo').textContent = inst.desc;
     if (atk) document.getElementById('attackInfo').textContent = `${atk.cat}: ${atk.desc}`;
     if (def) document.getElementById('defenseInfo').textContent = def.desc;
   }
@@ -226,7 +242,7 @@ export function initUI(state, dbs, actions) {
     if (!fish) return;
     actions.updateSphishConfig(fish, {
       speciesId: selSp.value,
-      instinctId: selInst.value,
+      instinctId: getCurrentInstinctId(),
       attackId: selAtk.value,
       defenseId: selDef.value,
       color: state.selectedColor
@@ -252,8 +268,9 @@ export function initUI(state, dbs, actions) {
     if (!fish || state.phase !== 'SETUP') return;
 
     setBuilderTeam(fish.team);
+    selAnim.value = fish.species.animal;
+    populateSpeciesForAnimal(fish.species.animal);
     selSp.value = fish.species.id;
-    selInst.value = fish.instinct?.id || 'natural';
     selAtk.value = fish.attack.id;
     selDef.value = fish.defense.id;
 
@@ -264,8 +281,12 @@ export function initUI(state, dbs, actions) {
     refreshCardDescriptions();
   }
 
+  selAnim.addEventListener('change', () => {
+    populateSpeciesForAnimal(selAnim.value);
+    refreshCardDescriptions();
+    applyBuilderToSelectedFish();
+  });
   selSp.addEventListener('change', () => { refreshCardDescriptions(); applyBuilderToSelectedFish(); });
-  selInst.addEventListener('change', () => { refreshCardDescriptions(); applyBuilderToSelectedFish(); });
   selAtk.addEventListener('change', () => { refreshCardDescriptions(); applyBuilderToSelectedFish(); });
   selDef.addEventListener('change', () => { refreshCardDescriptions(); applyBuilderToSelectedFish(); });
   refreshCardDescriptions();
@@ -296,7 +317,7 @@ export function initUI(state, dbs, actions) {
       if (list.length >= 3) return;
       const c = actions.createSetupFish(team, {
         speciesId: selSp.value,
-        instinctId: selInst.value,
+        instinctId: getCurrentInstinctId(),
         attackId: selAtk.value,
         defenseId: selDef.value,
         color: state.selectedColor
@@ -308,7 +329,7 @@ export function initUI(state, dbs, actions) {
     const c = actions.createSphish({
       team,
       speciesId: selSp.value,
-      instinctId: selInst.value,
+      instinctId: getCurrentInstinctId(),
       attackId: selAtk.value,
       defenseId: selDef.value,
       color: state.selectedColor
@@ -352,8 +373,10 @@ export function initUI(state, dbs, actions) {
 
   document.getElementById('btnRandomize').addEventListener('click', () => {
     if (!speciesDB.length) return;
-    selSp.value = speciesDB[Math.floor(Math.random() * speciesDB.length)].id;
-    selInst.value = instinctDB[Math.floor(Math.random() * instinctDB.length)].id;
+    const randSp = speciesDB[Math.floor(Math.random() * speciesDB.length)];
+    selAnim.value = randSp.animal;
+    populateSpeciesForAnimal(randSp.animal);
+    selSp.value = randSp.id;
     selAtk.value = attackDB[Math.floor(Math.random() * attackDB.length)].id;
     selDef.value = defenseDB[Math.floor(Math.random() * defenseDB.length)].id;
     state.selectedColor = null;
