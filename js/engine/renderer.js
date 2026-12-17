@@ -1,3 +1,7 @@
+// File: js/engine/renderer.js
+// Summary: Renders Sphish sprites with 256x256 offscreen caching, color/contrast boost,
+//          auto-cropped bounds, crisp rim outlines, and instinct status/aura visuals.
+
 export class SphishRenderer {
   constructor() {
     this.rawImages = new Map();
@@ -26,11 +30,13 @@ export class SphishRenderer {
     const img = this.loadImage(src);
     if (!img || !img.complete || img.naturalWidth === 0) return null;
 
-    const size = 64;
+    const size = 96;
     const c = document.createElement('canvas');
     c.width = size;
     c.height = size;
     const sCtx = c.getContext('2d', { willReadFrequently: true });
+    sCtx.imageSmoothingEnabled = true;
+    sCtx.imageSmoothingQuality = 'high';
     sCtx.drawImage(img, 0, 0, size, size);
     const imgData = sCtx.getImageData(0, 0, size, size);
     const d = imgData.data;
@@ -44,7 +50,8 @@ export class SphishRenderer {
     return c;
   }
 
-  // Removes white background, crops tight bounding box, and scales subject up to full size
+  // Removes white background with soft edge cleanup, auto-crops tight bounding box,
+  // and applies a one-time saturation/contrast boost at 256x256 for crisp downscaling.
   getCleanSprite(src) {
     if (!src || this.failedImages.has(src)) return null;
     if (this.cleanCache.has(src)) return this.cleanCache.get(src);
@@ -52,12 +59,15 @@ export class SphishRenderer {
     const img = this.loadImage(src);
     if (!img || !img.complete || img.naturalWidth === 0) return null;
 
-    const size = 160;
+    const size = 256;
     const tmp = document.createElement('canvas');
     tmp.width = size;
     tmp.height = size;
     const tCtx = tmp.getContext('2d', { willReadFrequently: true });
+    tCtx.imageSmoothingEnabled = true;
+    tCtx.imageSmoothingQuality = 'high';
     tCtx.drawImage(img, 0, 0, size, size);
+
     const imgData = tCtx.getImageData(0, 0, size, size);
     const d = imgData.data;
 
@@ -65,9 +75,20 @@ export class SphishRenderer {
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         const i = (y * size + x) * 4;
-        if (d[i] > 238 && d[i + 1] > 238 && d[i + 2] > 238) {
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        const minCh = Math.min(r, g, b);
+        const maxCh = Math.max(r, g, b);
+        const isNeutralWhite = (maxCh - minCh) < 16;
+
+        if (minCh > 240) {
           d[i + 3] = 0;
-        } else if (d[i + 3] > 20) {
+        } else if (isNeutralWhite && minCh > 226) {
+          // Softly feather near-white JPEG fringe pixels to reduce chalky halos
+          const fade = (240 - minCh) / 14;
+          d[i + 3] = Math.round(d[i + 3] * fade);
+        }
+
+        if (d[i + 3] > 28) {
           if (x < minX) minX = x;
           if (x > maxX) maxX = x;
           if (y < minY) minY = y;
@@ -83,6 +104,7 @@ export class SphishRenderer {
     const oCtx = out.getContext('2d');
     oCtx.imageSmoothingEnabled = true;
     oCtx.imageSmoothingQuality = 'high';
+    oCtx.filter = 'saturate(1.24) contrast(1.10) brightness(1.03)';
 
     if (maxX >= minX && maxY >= minY) {
       const bw = Math.max(1, maxX - minX + 1);
@@ -97,6 +119,7 @@ export class SphishRenderer {
     } else {
       oCtx.drawImage(tmp, 0, 0, size, size);
     }
+    oCtx.filter = 'none';
 
     this.cleanCache.set(src, out);
     return out;
@@ -117,7 +140,6 @@ export class SphishRenderer {
     ctx.translate(handX, handY);
     ctx.rotate(handRot);
 
-    // Weapon held by the detached Rayman glove
     ctx.save();
     ctx.translate(face * 3, -1);
     if (weaponSprite) {
@@ -142,7 +164,6 @@ export class SphishRenderer {
     }
     ctx.restore();
 
-    // Floating Rayman glove/mitt + team wrist cuff
     ctx.beginPath();
     ctx.arc(0, 0, 6.2, 0, Math.PI * 2);
     ctx.fillStyle = '#ffffff';
@@ -151,7 +172,6 @@ export class SphishRenderer {
     ctx.strokeStyle = '#1e293b';
     ctx.stroke();
 
-    // Team-colored glove cuff
     ctx.beginPath();
     ctx.arc(-face * 3.2, 0, 3.2, 0, Math.PI * 2);
     ctx.fillStyle = c.team === 'B' ? '#e11d48' : '#2563eb';
@@ -163,9 +183,27 @@ export class SphishRenderer {
     const { isSelected = false, setupSlot = null, equipCardsEnabled = false, timeSec = 0 } = opts;
     ctx.save();
     ctx.translate(c.x, c.y);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     if (c.stealthed) ctx.globalAlpha = 0.30;
 
     const r = c.radius;
+
+    // Japanese Honeybee teammate cooldown aura ring
+    if (c.species.teammateCdRate > 1.0 && setupSlot === null) {
+      const auraR = c.species.auraRange ?? 135;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.06)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(234, 179, 8, 0.38)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 6]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
 
     // Setup selection ring
     if (isSelected) {
@@ -178,7 +216,7 @@ export class SphishRenderer {
       ctx.setLineDash([]);
     }
 
-    // Status Auras (Frenzy, Venom, Ox Charge)
+    // Status Auras (Frenzy, Venom, Pufferfish % Poison, Deer/Ox Charge)
     if (c.frenzyActive) {
       ctx.beginPath();
       ctx.arc(0, 0, r + 8, 0, Math.PI * 2);
@@ -195,10 +233,19 @@ export class SphishRenderer {
       ctx.stroke();
       ctx.setLineDash([]);
     }
-    if (c.chargeMeter >= 0.85) {
+    if (c.pctPoisonTimer > 0) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 9, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(147, 51, 234, 0.80)';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([4, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (c.chargeMeter >= 0.85 || c.deerChargeTimer > 0) {
       ctx.beginPath();
       ctx.arc(0, 0, r + 8, c.angle - 0.85, c.angle + 0.85);
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.9)';
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.92)';
       ctx.lineWidth = 3.5;
       ctx.stroke();
     }
@@ -218,25 +265,35 @@ export class SphishRenderer {
     const facingLeft = Math.cos(c.angle) < 0;
 
     if (cleanSprite) {
-      // --- FULL-SIZE IMAGE-BASED SPHISH (Horizontal flip, never upside-down) ---
+      // --- FULL-SIZE IMAGE-BASED SPHISH (Horizontal flip, crisp dark inner rim) ---
       ctx.beginPath();
       ctx.arc(0, 0, r, 0, Math.PI * 2);
-      ctx.fillStyle = c.hitFlash > 0 ? 'rgba(255,255,255,0.85)' : (c.color + '2e');
+      ctx.fillStyle = c.hitFlash > 0 ? 'rgba(255,255,255,0.88)' : (c.color + '26');
       ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = c.team === 'A' ? '#2563eb' : '#e11d48';
-      ctx.stroke();
 
       ctx.save();
       if (facingLeft) ctx.scale(-1, 1);
       ctx.drawImage(cleanSprite, -r * 1.04, -r * 1.04, r * 2.08, r * 2.08);
       ctx.restore();
 
-      // Unified glass bubble highlight
+      // Subtle glass bubble highlight
       ctx.beginPath();
-      ctx.ellipse(-r * 0.28, -r * 0.34, r * 0.26, r * 0.13, -0.6, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.44)';
+      ctx.ellipse(-r * 0.28, -r * 0.34, r * 0.24, r * 0.11, -0.6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.34)';
       ctx.fill();
+
+      // Crisp charcoal inner rim + team outer ring for high contrast against water
+      ctx.beginPath();
+      ctx.arc(0, 0, r - 1.2, 0, Math.PI * 2);
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.55)';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 0.8, 0, Math.PI * 2);
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = c.team === 'A' ? '#2563eb' : '#e11d48';
+      ctx.stroke();
     } else {
       // --- PROCEDURAL FALLBACK ---
       ctx.save();
@@ -260,8 +317,8 @@ export class SphishRenderer {
         ctx.fillStyle = 'rgba(15,23,42,0.75)';
         ctx.fillRect(-r * 0.45, -r * 0.78, r * 0.22, r * 1.56);
         ctx.fillRect(r * 0.05, -r * 0.82, r * 0.20, r * 1.64);
-      } else if (animal === 'Hedgehog' || (animal === 'Pufferfish' && c.puffedTimer > 0)) {
-        const spikes = c.curledTimer > 0 ? 12 : 8;
+      } else if (animal === 'Hedgehog' || (animal === 'Pufferfish' && (c.puffedTimer > 0 || c.pufferBouncing))) {
+        const spikes = 10;
         ctx.fillStyle = animal === 'Hedgehog' ? '#44403c' : '#b45309';
         for (let i = 0; i < spikes; i++) {
           const a = (i / spikes) * Math.PI * 2;
@@ -347,12 +404,12 @@ export class SphishRenderer {
       ctx.restore();
     }
 
-    // Rayman-style floating weapon hand (drawn outside body rotation, only when enabled)
+    // Rayman-style floating weapon hand (only when equip cards enabled)
     if (equipCardsEnabled) {
       this.drawRaymanWeaponHand(ctx, c, r, facingLeft, timeSec);
     }
 
-    // Shield JPEG badge if enabled & uploaded
+    // Shield JPEG badge (only when equip cards enabled)
     if (equipCardsEnabled && c.defense.img) {
       const shieldSprite = this.getFlatSprite(c.defense.img);
       if (shieldSprite) {
@@ -360,15 +417,28 @@ export class SphishRenderer {
       }
     }
 
-    // Frozen tint
+    // Frozen / Stunned / Held overlays
     if (c.frozenTimer > 0) {
       ctx.beginPath();
       ctx.arc(0, 0, r + 2, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(103, 232, 249, 0.45)';
       ctx.fill();
+    } else if (c.stunTimer > 0) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.35)';
+      ctx.fill();
+    } else if (c.grabbedById) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 3, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.85)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([4, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
     }
 
-    // Overhead HP Bar & Status Tag
+    // Overhead HP Bar & Status Tag (no leveling badge)
     ctx.globalAlpha = 1;
     const barW = 40;
     const barY = -r - 13;
@@ -383,19 +453,11 @@ export class SphishRenderer {
       ctx.fillStyle = isSelected ? (c.team === 'B' ? '#e11d48' : '#0284c7') : '#1e293b';
       ctx.textAlign = 'center';
       ctx.fillText(`#${setupSlot} • ${c.species.animal}`, 0, barY - 5);
-    } else {
-      if (c.level > 1) {
-        ctx.font = 'bold 9px Inter';
-        ctx.fillStyle = '#0f172a';
-        ctx.textAlign = 'left';
-        ctx.fillText(`Lv.${c.level}`, barW / 2 + 3, barY + 5);
-      }
-      if (c.statusTag) {
-        ctx.font = 'bold 10px Inter';
-        ctx.fillStyle = '#1e293b';
-        ctx.textAlign = 'center';
-        ctx.fillText(c.statusTag, 0, barY - 4);
-      }
+    } else if (c.statusTag) {
+      ctx.font = 'bold 10px Inter';
+      ctx.fillStyle = '#1e293b';
+      ctx.textAlign = 'center';
+      ctx.fillText(c.statusTag, 0, barY - 4);
     }
 
     ctx.restore();
