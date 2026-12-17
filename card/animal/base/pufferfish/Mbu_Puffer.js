@@ -1,5 +1,5 @@
 // card/animal/base/pufferfish/Mbu_Puffer.js
-import { PUFFERFISH_MAJOR } from './_base.js';
+import { PUFFERFISH_MAJOR } from './base.js';
 
 export default {
   ...PUFFERFISH_MAJOR,

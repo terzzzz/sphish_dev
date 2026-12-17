@@ -1,4 +1,4 @@
-// card/animal/base/hedgehog/_base.js
+// card/animal/base/hedgehog/base.js
 export const HEDGEHOG_MAJOR = {
   category: 'Hedgehog',
   animal: 'Hedgehog',

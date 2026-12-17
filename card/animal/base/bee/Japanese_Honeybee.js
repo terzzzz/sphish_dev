@@ -1,5 +1,5 @@
 // card/animal/base/bee/Japanese_Honeybee.js
-import { BEE_MAJOR } from './_base.js';
+import { BEE_MAJOR } from './base.js';
 
 export default {
   ...BEE_MAJOR,

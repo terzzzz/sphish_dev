@@ -1,4 +1,4 @@
-import { CROCODILE_MAJOR } from './_base.js';
+import { CROCODILE_MAJOR } from './base.js';
 
 export default {
   ...CROCODILE_MAJOR,

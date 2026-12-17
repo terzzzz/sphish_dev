@@ -1,4 +1,4 @@
-import { DEER_MAJOR } from './_base.js';
+import { DEER_MAJOR } from './base.js';
 
 export default {
   ...DEER_MAJOR,

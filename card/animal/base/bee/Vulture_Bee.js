@@ -1,5 +1,5 @@
 // card/animal/base/bee/Vulture_Bee.js
-import { BEE_MAJOR } from './_base.js';
+import { BEE_MAJOR } from './base.js';
 
 export default {
   ...BEE_MAJOR,

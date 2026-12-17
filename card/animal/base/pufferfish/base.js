@@ -1,4 +1,4 @@
-// card/animal/base/pufferfish/_base.js
+// card/animal/base/pufferfish/base.js
 export const PUFFERFISH_MAJOR = {
   category: 'Pufferfish',
   animal: 'Pufferfish',

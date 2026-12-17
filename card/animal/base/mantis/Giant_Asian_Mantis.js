@@ -1,4 +1,4 @@
-import { MANTIS_MAJOR } from './_base.js';
+import { MANTIS_MAJOR } from './base.js';
 
 export default {
   ...MANTIS_MAJOR,

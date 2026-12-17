@@ -1,4 +1,4 @@
-// card/animal/base/bee/_base.js
+// card/animal/base/bee/base.js
 export const BEE_MAJOR = {
   category: 'Bee',
   animal: 'Bee',

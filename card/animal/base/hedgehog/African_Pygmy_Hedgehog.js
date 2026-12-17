@@ -1,5 +1,5 @@
 // card/animal/base/hedgehog/African_Pygmy_Hedgehog.js
-import { HEDGEHOG_MAJOR } from './_base.js';
+import { HEDGEHOG_MAJOR } from './base.js';
 
 export default {
   ...HEDGEHOG_MAJOR,
