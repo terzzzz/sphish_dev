@@ -5,7 +5,8 @@
 import { loadAllAnimals, ATTACK_DB, DEFENSE_DB, INSTINCT_DB } from '../card/manifest.js';
 import {
   updateBowlGeometry, getBowlHalfWidthAtY, getWaterSurfaceY,
-  drawBowlBack, drawBowlFrontGlass, clampToLeftHalf, clampToRightHalf, drawPlacementOverlay
+  drawBowlBack, drawBowlFrontGlass, clampToLeftHalf, clampToRightHalf,
+  drawPlacementOverlay, drawVisionArea
 } from './engine/fish_bowl.js';
 import {
   updateSimulation, spawnEffect, canSpawnOnTeam, getTeamTotalHp,
@@ -401,6 +402,11 @@ function render() {
   ctx.clearRect(0, 0, state.width, state.height);
   drawBowlBack(ctx, state);
   drawPlacementOverlay(ctx, state);
+
+  if (state.phase === 'SETUP') {
+    const activeFish = drag.fish || state.creatures.find(c => c.id === state.selectedFishId);
+    if (activeFish) drawVisionArea(ctx, state, activeFish);
+  }
 
   for (const b of state.bubbles) {
     ctx.beginPath();

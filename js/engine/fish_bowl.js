@@ -123,6 +123,88 @@ export function drawPlacementOverlay(ctx, state) {
   ctx.restore();
 }
 
+export function drawVisionArea(ctx, state, c) {
+  if (!c || state.phase !== 'SETUP') return;
+  const sp = c.species || {};
+  const isB = c.team === 'B';
+  const fillCol = isB ? 'rgba(244, 63, 94, 0.22)' : 'rgba(14, 165, 233, 0.22)';
+  const strokeCol = isB ? 'rgba(225, 29, 72, 0.85)' : 'rgba(2, 132, 199, 0.85)';
+  const textCol = isB ? '#9f1239' : '#0369a1';
+
+  const { cx, R } = state.bowl;
+  const vType = sp.visionType || 'circle';
+
+  let label = '';
+  ctx.save();
+  buildBowlPath(ctx, state.bowl);
+  ctx.clip();
+
+  ctx.fillStyle = fillCol;
+  ctx.strokeStyle = strokeCol;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 4]);
+
+  if (vType === 'forward_strike_cone') {
+    const range = sp.visionRange ?? sp.strikeRange ?? 45;
+    const half = sp.visionHalfAngle ?? 0.62;
+    ctx.beginPath();
+    ctx.moveTo(c.x, c.y);
+    ctx.arc(c.x, c.y, range, c.angle - half, c.angle + half);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    label = `👁️ Strike Cone (${range}px)`;
+  } else if (vType === 'short_forward_up') {
+    const range = sp.visionRange ?? 115;
+    const fwdHalf = sp.visionForwardHalfAngle ?? 0.55;
+    const upHalf = sp.visionUpwardHalfAngle ?? 0.65;
+
+    // Forward cone
+    ctx.beginPath();
+    ctx.moveTo(c.x, c.y);
+    ctx.arc(c.x, c.y, range, c.angle - fwdHalf, c.angle + fwdHalf);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Upward cone
+    ctx.beginPath();
+    ctx.moveTo(c.x, c.y);
+    ctx.arc(c.x, c.y, range, -Math.PI / 2 - upHalf, -Math.PI / 2 + upHalf);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    label = `👁️ Forward + Up (${range}px)`;
+  } else if (vType === 'horizontal_infinite') {
+    const halfH = sp.visionHalfHeight ?? 28;
+    const facingRight = Math.cos(c.angle) >= 0;
+    const xStart = facingRight ? c.x : (cx - R - 10);
+    const width = facingRight ? (cx + R + 10 - c.x) : (c.x - (cx - R - 10));
+    ctx.beginPath();
+    ctx.rect(xStart, c.y - halfH, Math.max(0, width), halfH * 2);
+    ctx.fill();
+    ctx.stroke();
+    label = '👁️ Horizontal Vision (∞)';
+  } else {
+    // Default / Deer fallback: 360° circular vision (135px)
+    const range = sp.visionRange ?? 135;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, range, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    label = `👁️ 360° Vision (${range}px)`;
+  }
+
+  ctx.setLineDash([]);
+  if (label) {
+    ctx.font = 'bold 11px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = textCol;
+    ctx.fillText(label, c.x, c.y + c.radius + 16);
+  }
+  ctx.restore();
+}
+
 function buildBowlPath(ctx, bowl) {
   const { cx, cy, R, topY, bottomY } = bowl;
   const topAng = Math.asin((topY - cy) / R);
