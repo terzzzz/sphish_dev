@@ -1,3 +1,4 @@
+// card/instinct/index.js
 export const INSTINCT_DB = [
   {
     id: 'natural',
@@ -10,29 +11,29 @@ export const INSTINCT_DB = [
   },
   {
     id: 'mantis',
-    name: "Stalker's Patience",
+    name: 'Raptorial Ambush Hold',
     animal: 'Mantis',
-    temperament: 'Conditional Predator',
+    temperament: 'Forward-Cone Ambush Grapple',
     icon: '🌿',
-    desc: 'Calm for the first 50% of drain time without attacking; once hungry, stalks nearest target and lunges with front-cone snaps.',
+    desc: 'No calm phase. Vision is strictly its forward strike distance; holds any opponent in range for 8s of continuous medium bites, then lets go (12s CD).',
     img: 'card/instinct/img/mantis.jpeg'
   },
   {
     id: 'crocodile',
-    name: 'Still Ambush',
+    name: 'Short-Range Ambush',
     animal: 'Crocodile',
-    temperament: 'Patient Ambush',
+    temperament: 'Short-Range Ambush',
     icon: '🐊',
-    desc: 'Floats calmly with armored scales (+18–20% DR). Never chases; slowly turns toward nearby fish and snaps only when prey enters front cone.',
+    desc: 'Takes 10% less damage. Moves very slowly and chases briefly inside a short forward + upward vision cone; snaps heavily when very near (25s CD).',
     img: 'card/instinct/img/crocodile.jpeg'
   },
   {
     id: 'deer',
-    name: 'Skittish Sprinter',
+    name: 'Alert Sprinter & Charge',
     animal: 'Deer',
-    temperament: 'Peaceful / Avoidant',
+    temperament: 'Avoidant / Counter-Charge',
     icon: '🦌',
-    desc: 'Never initiates attacks. Grazes peacefully and sprints away (+55% speed + side-hops) when foes approach; only kicks if cornered.',
+    desc: '360° circular vision. Flees opposite a spotted opponent briefly (17s CD). Within 8s after taking damage, charges opposite the hit point for 5s (no stun/knockback; small antler dmg; fires once freed if held), then 8s CD.',
     img: 'card/instinct/img/deer.jpeg'
   },
   {
@@ -46,11 +47,11 @@ export const INSTINCT_DB = [
   },
   {
     id: 'pufferfish',
-    name: 'Inflate & Bounce',
+    name: 'Ricochet Toxin Bounce',
     animal: 'Pufferfish',
-    temperament: 'Peaceful / Bumper',
+    temperament: 'Reactive / Bumper (Poison)',
     icon: '🐡',
-    desc: 'Drifts peacefully without chasing. Swells to 1.48x size when bumped or hit, bouncing nearby foes away and reflecting 35% melee dmg.',
+    desc: '360° circular vision. When hit, bounces off bowl walls or any Sphish 3 times then slows to a stop. Bounce hits poison opponents for 15% max HP over 10s (20s CD).',
     img: 'card/instinct/img/pufferfish.jpeg'
   },
   {
