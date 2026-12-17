@@ -1,3 +1,7 @@
+// File: js/engine/ui/hud.js
+// Summary: Controls HUD scores/phase badges (SETUP, DRAINING, DRY_REGULATION, SUDDEN_DEATH),
+//          Sphish Builder inputs, and live event log.
+
 const PAINT_SWATCHES = [
   '#65a30d', '#10b981', '#06b6d4', '#3b82f6', '#6366f1', '#a855f7',
   '#ec4899', '#f43f5e', '#f97316', '#eab308', '#78716c', '#1e293b'
@@ -85,10 +89,14 @@ export function updateHUD(state) {
       const rem = Math.max(0, state.drainDuration - state.elapsed).toFixed(1);
       const pct = Math.round(state.waterLevel * 100);
       badge.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-sky-100 text-sky-800';
-      badge.textContent = `💧 Draining — ${pct}% Water (${rem}s)`;
-    } else if (state.phase === 'DRY_FINALE') {
+      badge.textContent = `💧 Draining — ${pct}% Water (${rem}s left)`;
+    } else if (state.phase === 'DRY_REGULATION') {
+      const rem = Math.max(0, state.drainDuration - state.elapsed).toFixed(1);
+      badge.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-amber-100 text-amber-800';
+      badge.textContent = `🏜️ Dry Floor — ${rem}s left`;
+    } else if (state.phase === 'SUDDEN_DEATH' || state.phase === 'DRY_FINALE') {
       badge.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-rose-100 text-rose-700 animate-pulse';
-      badge.textContent = `🔥 DRY FLOOR FINALE — ${state.finaleTimer.toFixed(1)}s!`;
+      badge.textContent = `⚡ SUDDEN DEATH — First HP Drop Loses (${state.finaleTimer.toFixed(1)}s)`;
     } else {
       badge.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-indigo-100 text-indigo-800';
       badge.textContent = '🏆 Match Complete';
@@ -168,21 +176,27 @@ export function initUI(state, dbs, actions) {
     const inst = instinctDB.find(i => i.id === selInst.value) || instinctDB[0];
     const atk = attackDB.find(a => a.id === selAtk.value) || attackDB[0];
     const def = defenseDB.find(d => d.id === selDef.value) || defenseDB[0];
-    const drPct = Math.round((sp.dr || 0) * 100);
-    document.getElementById('speciesInfo').innerHTML =
-      `<div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] font-bold text-slate-500 mb-1 pb-1 border-b border-slate-200/70">` +
-        `<span>⚡ Spd ${sp.speed}</span>` +
-        `<span>🦷 Bite ${sp.biteDmg}</span>` +
-        `<span>🛡️ DR ${drPct}%</span>` +
-        `<span>📏 Size ${sp.radius}</span>` +
-      `</div>` +
-      (sp.temperament ? `<div class="mb-0.5"><span class="inline-block px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-bold text-[10px]">${sp.temperament}</span></div>` : '') +
-      `<div><strong class="text-slate-700">Major:</strong> ${sp.major || sp.majorDesc || ''}</div>` +
-      `<div><strong class="text-sky-700">Minor:</strong> ${sp.minor || sp.minorDesc || ''}</div>` +
-      (sp.leak ? `<div><strong class="text-rose-600">Leak:</strong> ${sp.leak}</div>` : '');
-    document.getElementById('instinctInfo').textContent = inst.desc;
-    document.getElementById('attackInfo').textContent = `${atk.cat}: ${atk.desc}`;
-    document.getElementById('defenseInfo').textContent = def.desc;
+
+    if (!sp) {
+      document.getElementById('speciesInfo').textContent = 'No species loaded — check Console for missing module files.';
+    } else {
+      const drPct = Math.round((sp.dr || 0) * 100);
+      document.getElementById('speciesInfo').innerHTML =
+        `<div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] font-bold text-slate-500 mb-1 pb-1 border-b border-slate-200/70">` +
+          `<span>⚡ Spd ${sp.speed}</span>` +
+          `<span>🦷 Bite ${sp.biteDmg}</span>` +
+          `<span>🛡️ DR ${drPct}%</span>` +
+          `<span>📏 Size ${sp.radius}</span>` +
+        `</div>` +
+        (sp.temperament ? `<div class="mb-0.5"><span class="inline-block px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-bold text-[10px]">${sp.temperament}</span></div>` : '') +
+        `<div><strong class="text-slate-700">Major:</strong> ${sp.major || sp.majorDesc || ''}</div>` +
+        `<div><strong class="text-sky-700">Minor:</strong> ${sp.minor || sp.minorDesc || ''}</div>` +
+        (sp.leak ? `<div><strong class="text-rose-600">Leak:</strong> ${sp.leak}</div>` : '');
+    }
+
+    if (inst) document.getElementById('instinctInfo').textContent = inst.desc;
+    if (atk) document.getElementById('attackInfo').textContent = `${atk.cat}: ${atk.desc}`;
+    if (def) document.getElementById('defenseInfo').textContent = def.desc;
   }
 
   function getSelectedSetupFish() {
@@ -250,20 +264,6 @@ export function initUI(state, dbs, actions) {
     refreshCardDescriptions();
   }
 
-  const btnToggleEquip = document.getElementById('btnToggleEquipCards');
-  const equipContainer = document.getElementById('equipCardsContainer');
-  const equipLabel = document.getElementById('equipModeLabel');
-  if (btnToggleEquip && equipContainer && equipLabel) {
-    btnToggleEquip.addEventListener('click', () => {
-      state.equipCardsEnabled = !state.equipCardsEnabled;
-      equipContainer.classList.toggle('hidden', !state.equipCardsEnabled);
-      equipLabel.textContent = state.equipCardsEnabled
-        ? '⚔️ Attack & Defense Cards: ON'
-        : '🧪 Attack & Defense Cards: OFF';
-      btnToggleEquip.textContent = state.equipCardsEnabled ? 'Disable' : 'Enable';
-    });
-  }
-
   selSp.addEventListener('change', () => { refreshCardDescriptions(); applyBuilderToSelectedFish(); });
   selInst.addEventListener('change', () => { refreshCardDescriptions(); applyBuilderToSelectedFish(); });
   selAtk.addEventListener('change', () => { refreshCardDescriptions(); applyBuilderToSelectedFish(); });
@@ -313,7 +313,8 @@ export function initUI(state, dbs, actions) {
       defenseId: selDef.value,
       color: state.selectedColor
     });
-    addLog(`🫧 Dropped ${c.species.name} (${c.instinct.name}, ${c.attack.name}, ${c.defense.name}) for Team ${c.team}!`,
+    if (!c) return;
+    addLog(`🫧 Dropped ${c.species.name} (${c.instinct.name}) for Team ${c.team}!`,
       c.team === 'A' ? 'text-blue-600' : 'text-rose-600');
   }
 
@@ -350,6 +351,7 @@ export function initUI(state, dbs, actions) {
   });
 
   document.getElementById('btnRandomize').addEventListener('click', () => {
+    if (!speciesDB.length) return;
     selSp.value = speciesDB[Math.floor(Math.random() * speciesDB.length)].id;
     selInst.value = instinctDB[Math.floor(Math.random() * instinctDB.length)].id;
     selAtk.value = attackDB[Math.floor(Math.random() * attackDB.length)].id;
@@ -412,4 +414,4 @@ export function initUI(state, dbs, actions) {
   });
 
   return { syncBuilderFromFish, applyBuilderToSelectedFish };
-}
+} 
