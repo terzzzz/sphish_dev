@@ -1,3 +1,7 @@
+// File: js/engine/fish_bowl.js
+// Summary: Manages bowl geometry, water level, dry-floor clamping (DRY_REGULATION & SUDDEN_DEATH),
+//          SETUP left/right placement bounds, and glass/water rendering.
+
 export function updateBowlGeometry(state, canvas, ctx, wrapper) {
   const rect = wrapper.getBoundingClientRect();
   const dpr = window.devicePixelRatio || 1;
@@ -31,13 +35,17 @@ export function getWaterSurfaceY(state) {
 export function constrainToBowl(state, c) {
   const { cx, bottomY, topY } = state.bowl;
   const surfY = getWaterSurfaceY(state);
+  const isDry = state.waterLevel <= 0
+    || state.phase === 'DRY_REGULATION'
+    || state.phase === 'SUDDEN_DEATH'
+    || state.phase === 'DRY_FINALE';
 
   if (c.y > bottomY - c.radius) {
     c.y = bottomY - c.radius;
     if (c.vy > 0) c.vy *= -0.25;
   }
 
-  const minY = state.phase === 'DRY_FINALE'
+  const minY = isDry
     ? (bottomY - c.radius * 1.4)
     : Math.max(topY + c.radius, surfY + c.radius * 0.45);
   if (c.y < minY) {
