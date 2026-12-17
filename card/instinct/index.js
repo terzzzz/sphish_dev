@@ -33,16 +33,16 @@ export const INSTINCT_DB = [
     animal: 'Deer',
     temperament: 'Avoidant / Counter-Charge',
     icon: '🦌',
-    desc: '360° circular vision. Flees opposite a spotted opponent briefly (17s CD). Within 8s after taking damage, charges opposite the hit point for 5s (no stun/knockback; small antler dmg; fires once freed if held), then 8s CD.',
+    desc: '360° circular vision. Flees opposite a spotted opponent briefly (17s CD). After taking damage, charges opposite the hit point for 5s (no stun/knockback; small antler dmg), then 8s CD.',
     img: 'card/instinct/img/deer.jpeg'
   },
   {
     id: 'hedgehog',
-    name: 'Quill Fortress',
+    name: 'Omnivore Patrol & Quills',
     animal: 'Hedgehog',
-    temperament: 'Peaceful / Defensive',
+    temperament: 'Omnivore / Patrol-Poke & Directional Quills',
     icon: '🦔',
-    desc: 'Drifts peacefully and never chases. Curls into a spiked ball (+35% DR) when bumped or hit, dealing quill recoil + pushback.',
+    desc: 'Every 22s, patrols forward 3s then backward; pokes any opponent spotted along the way and retreats. Melee attacks to its up/down/back side deal 47 LP + pushback (10s CD).',
     img: 'card/instinct/img/hedgehog.jpeg'
   },
   {
@@ -51,16 +51,16 @@ export const INSTINCT_DB = [
     animal: 'Pufferfish',
     temperament: 'Reactive / Bumper (Poison)',
     icon: '🐡',
-    desc: '360° circular vision. When hit, bounces off bowl walls or any Sphish 3 times then slows to a stop. Bounce hits poison opponents for 15% max HP over 10s (20s CD).',
+    desc: '360° circular vision. After being hit, bounces off bowl walls or any Sphish 3 times then slows to a stop. Bounce hits poison opponents for 15% max HP over 10s (20s CD).',
     img: 'card/instinct/img/pufferfish.jpeg'
   },
   {
     id: 'bee',
-    name: 'Busy Pollinator & Grudge',
+    name: 'Loop Patrol & Last-Stand Sting',
     animal: 'Bee',
-    temperament: 'Calm until Provoked',
+    temperament: 'Orbiting Retaliator / Last-Stand Sting',
     icon: '🐝',
-    desc: 'Patrols peacefully (+20% speed near teammates). Never attacks first, but locks a permanent Grudge on attackers and deals a Final Sting on KO.',
+    desc: 'Loops in a tight circle with infinite horizontal forward vision. Retaliates with a small sting if attacked by a foe in sight (7s CD). At ≤15% HP while idle, stings the first foe in sight for its exact remaining HP and dies.',
     img: 'card/instinct/img/bee.jpeg'
   },
   {
