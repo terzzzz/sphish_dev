@@ -1,9 +1,16 @@
+// File: js/main.js
+// Summary: App entry point, 3v3 setup/drag controller, preset loaders, HP-first match finish,
+//          and main animation loop wired to the updated combat and renderer engines.
+
 import { loadAllAnimals, ATTACK_DB, DEFENSE_DB, INSTINCT_DB } from '../card/manifest.js';
 import {
   updateBowlGeometry, getBowlHalfWidthAtY, getWaterSurfaceY,
   drawBowlBack, drawBowlFrontGlass, clampToLeftHalf, clampToRightHalf, drawPlacementOverlay
 } from './engine/fish_bowl.js';
-import { updateSimulation, spawnEffect } from './engine/combat.js';
+import {
+  updateSimulation, spawnEffect, canSpawnOnTeam, getTeamTotalHp,
+  MAX_SPHISH_PER_TEAM, DRY_REGULATION_SEC, SUDDEN_DEATH_SEC
+} from './engine/combat.js';
 import { SphishRenderer } from './engine/renderer.js';
 import { initUI, updateHUD, addLog } from './engine/ui/hud.js';
 
@@ -25,10 +32,10 @@ const state = {
   elapsed: 0,
   waterLevel: 1.0,
   phase: 'SETUP',
-  finaleTimer: 10.0,
+  finaleTimer: SUDDEN_DEATH_SEC,
   speedMult: 1,
   paused: false,
-  equipCardsEnabled: false,
+  equipCardsEnabled: false, // Locked OFF during animal/instinct balance phase
   creatures: [],
   projectiles: [],
   effects: [],
@@ -61,6 +68,11 @@ function normalizeSpecies(raw) {
 }
 
 function createSphish({ team, speciesId, instinctId = 'natural', attackId, defenseId, color, x, y }) {
+  if (!canSpawnOnTeam(state, team)) {
+    addLog(`⚠️ Team ${team} is already at the ${MAX_SPHISH_PER_TEAM}-Sphish cap.`, 'text-amber-600');
+    return null;
+  }
+
   const sp = speciesDB.find(s => s.id === speciesId) || speciesDB[0];
   const inst = INSTINCT_DB.find(i => i.id === instinctId) || INSTINCT_DB[0];
   const atk = ATTACK_DB.find(a => a.id === attackId) || ATTACK_DB[0];
@@ -91,17 +103,15 @@ function createSphish({ team, speciesId, instinctId = 'natural', attackId, defen
     baseRadius,
     hp: baseHp,
     maxHp: baseHp,
-    level: 1,
-    exp: 0,
     atkCd: 0.4 + Math.random() * 0.6,
     statusTag: '',
     idleTime: sp.camo ? 10 : 0,
     stealthed: !!sp.camo,
-    curledTimer: 0,
     puffedTimer: 0,
     puffCd: 0,
     quillCd: 0,
     frozenTimer: 0,
+    stunTimer: 0,
     scrambleTimer: 0,
     burnTimer: 0,
     venomTimer: 0,
@@ -115,11 +125,7 @@ function createSphish({ team, speciesId, instinctId = 'natural', attackId, defen
     provokedTimer: 0,
     slitherPhase: Math.random() * Math.PI * 2,
     recoveryTimer: 0,
-    hopCd: 2.0,
     grudgeId: null,
-    fuzzyUsed: false,
-    preCurlUsed: false,
-    lowHpCurlUsed: false,
     hitFlash: 0,
     swingAnim: 0,
     wanderAngle: Math.random() * Math.PI * 2,
@@ -174,7 +180,8 @@ function resetBowl(phase = 'DRAINING') {
   state.elapsed = 0;
   state.waterLevel = 1.0;
   state.phase = phase;
-  state.finaleTimer = 10.0;
+  state.finaleTimer = SUDDEN_DEATH_SEC;
+  state.equipCardsEnabled = false;
   state.creatures = [];
   state.projectiles = [];
   state.effects = [];
@@ -189,12 +196,12 @@ function resetBowl(phase = 'DRAINING') {
 
 function enterSetupMode() {
   resetBowl('SETUP');
-  addLog('🎯 Setup Mode: Build up to 3 Blue (Left) & 3 Red (Right) fish. Drag to position; click any fish to edit!', 'text-sky-700 font-semibold');
+  addLog(`🎯 Setup Mode: Build up to ${MAX_SPHISH_PER_TEAM} Blue (Left) & ${MAX_SPHISH_PER_TEAM} Red (Right) Sphish (500 HP each). Drag to position; click any fish to edit!`, 'text-sky-700 font-semibold');
 }
 
 function createSetupFish(team, { speciesId, instinctId, attackId, defenseId, color }) {
   const list = state.creatures.filter(c => c.team === team);
-  if (list.length >= 3) return null;
+  if (list.length >= MAX_SPHISH_PER_TEAM) return null;
 
   const slotIndex = list.length;
   const { cx, cy, R } = state.bowl;
@@ -220,6 +227,8 @@ function createSetupFish(team, { speciesId, instinctId, attackId, defenseId, col
     x: pos.x,
     y: pos.y
   });
+  if (!c) return null;
+
   state.selectedFishId = c.id;
   addLog(`🎯 Added Team ${team} #${slotIndex + 1}: ${c.species.name} (${c.instinct.name}).`, team === 'B' ? 'text-rose-600' : 'text-blue-600');
   return c;
@@ -237,7 +246,7 @@ function removeSelectedSetupFish() {
 
 function quickFillSetup(team = 'A') {
   let lastCreated = null;
-  while (state.creatures.filter(c => c.team === team).length < 3) {
+  while (state.creatures.filter(c => c.team === team).length < MAX_SPHISH_PER_TEAM) {
     const sp = speciesDB[Math.floor(Math.random() * speciesDB.length)];
     const atk = ATTACK_DB[Math.floor(Math.random() * ATTACK_DB.length)];
     const def = DEFENSE_DB[Math.floor(Math.random() * DEFENSE_DB.length)];
@@ -256,8 +265,8 @@ function quickFillSetup(team = 'A') {
 
 function startBattleFromSetup() {
   const teamA = state.creatures.filter(c => c.team === 'A');
-  if (teamA.length < 3) {
-    addLog('⚠️ Please create 3 Team A (Blue) fish on the left half before starting!', 'text-amber-600');
+  if (teamA.length < MAX_SPHISH_PER_TEAM) {
+    addLog(`⚠️ Please place ${MAX_SPHISH_PER_TEAM} Team A (Blue) fish on the left half before starting!`, 'text-amber-600');
     return;
   }
 
@@ -287,7 +296,7 @@ function startBattleFromSetup() {
     { x: cx + R * 0.34, y: cy + R * 0.04 },
     { x: cx + R * 0.46, y: cy + R * 0.30 }
   ];
-  for (let i = teamB.length; i < 3; i++) {
+  for (let i = teamB.length; i < MAX_SPHISH_PER_TEAM; i++) {
     const spB = speciesDB[Math.floor(Math.random() * speciesDB.length)];
     const atkB = ATTACK_DB[Math.floor(Math.random() * ATTACK_DB.length)];
     const defB = DEFENSE_DB[Math.floor(Math.random() * DEFENSE_DB.length)];
@@ -307,16 +316,17 @@ function startBattleFromSetup() {
   state.phase = 'DRAINING';
   state.elapsed = 0;
   state.waterLevel = 1.0;
+  state.finaleTimer = SUDDEN_DEATH_SEC;
   state.paused = false;
-  addLog(`⚔️ Battle Started! Drain set to ${state.drainDuration}s + 10s Dry Finale.`, 'text-emerald-700 font-bold');
+  const drySec = Math.min(DRY_REGULATION_SEC, Math.max(0, state.drainDuration - 5));
+  addLog(`⚔️ Battle Started! ${state.drainDuration}s match (final ${drySec}s dry floor) + ${SUDDEN_DEATH_SEC}s Sudden Death if tied.`, 'text-emerald-700 font-bold');
 }
 
 function loadQuietTankPreset() {
   resetBowl('DRAINING');
   const { cx, cy, R } = state.bowl;
-  const imgSpecies = speciesDB.filter(s => s.img);
-  const mA = imgSpecies.find(s => s.id === 'mantis_giant_asian')?.id || speciesDB[0].id;
-  const mB = imgSpecies.find(s => s.id === 'mantis_eastern_treerunner')?.id || speciesDB[1]?.id || speciesDB[0].id;
+  const mA = speciesDB.find(s => s.id === 'mantis_giant_asian')?.id || speciesDB[0].id;
+  const mB = speciesDB.find(s => s.id === 'mantis_eastern_treerunner')?.id || speciesDB[1]?.id || speciesDB[0].id;
 
   createSphish({ team: 'A', speciesId: mA, instinctId: 'natural', attackId: 'lightsaber', defenseId: 'bwd_warp', x: cx - R * 0.38, y: cy + 40 });
   createSphish({ team: 'A', speciesId: 'saltwater_croc', instinctId: 'natural', attackId: 'broadsword', defenseId: 'ice', x: cx - R * 0.50, y: cy - 30 });
@@ -329,7 +339,7 @@ function loadQuietTankPreset() {
 function loadRandom3v3Preset() {
   resetBowl('DRAINING');
   const { cx, cy, R } = state.bowl;
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < MAX_SPHISH_PER_TEAM; i++) {
     const spA = speciesDB[Math.floor(Math.random() * speciesDB.length)];
     const atkA = ATTACK_DB[Math.floor(Math.random() * ATTACK_DB.length)];
     const defA = DEFENSE_DB[Math.floor(Math.random() * DEFENSE_DB.length)];
@@ -340,24 +350,29 @@ function loadRandom3v3Preset() {
     const defB = DEFENSE_DB[Math.floor(Math.random() * DEFENSE_DB.length)];
     createSphish({ team: 'B', speciesId: spB.id, instinctId: 'natural', attackId: atkB.id, defenseId: defB.id, x: cx + R * 0.44, y: cy - 55 + i * 60 });
   }
-  addLog('🎲 Spawned Random 3v3 Match!', 'text-indigo-600');
+  addLog('🎲 Spawned Random 3v3 Match (500 HP each)!', 'text-indigo-600');
 }
 
 function finishMatch() {
+  const wasSuddenDeath = state.phase === 'SUDDEN_DEATH';
   state.phase = 'FINISHED';
-  const teamA = state.creatures.filter(c => c.team === 'A');
-  const teamB = state.creatures.filter(c => c.team === 'B');
-  const hpA = Math.round(teamA.reduce((s, c) => s + c.hp, 0));
-  const hpB = Math.round(teamB.reduce((s, c) => s + c.hp, 0));
+
+  const teamA = state.creatures.filter(c => c.team === 'A' && c.hp > 0);
+  const teamB = state.creatures.filter(c => c.team === 'B' && c.hp > 0);
+  const rawHpA = getTeamTotalHp(state, 'A');
+  const rawHpB = getTeamTotalHp(state, 'B');
+  const hpA = Math.round(rawHpA);
+  const hpB = Math.round(rawHpB);
 
   let title = "It's a Draw!";
-  if (teamA.length > teamB.length || (teamA.length === teamB.length && hpA > hpB)) title = '🔵 Team A Wins!';
-  else if (teamB.length > teamA.length || (teamB.length === teamA.length && hpB > hpA)) title = '🔴 Team B Wins!';
+  if (rawHpA > rawHpB + 0.001) title = '🔵 Team A Wins!';
+  else if (rawHpB > rawHpA + 0.001) title = '🔴 Team B Wins!';
 
+  const modeNote = wasSuddenDeath ? ' • Sudden Death' : '';
   document.getElementById('winnerTitle').textContent = title;
-  document.getElementById('winnerSub').textContent = `Team A: ${teamA.length} alive (${hpA} HP)  •  Team B: ${teamB.length} alive (${hpB} HP)`;
+  document.getElementById('winnerSub').textContent = `Team A: ${hpA} HP (${teamA.length} alive)  •  Team B: ${hpB} HP (${teamB.length} alive)${modeNote}`;
   document.getElementById('winnerOverlay').classList.remove('hidden');
-  addLog(`🏆 Match Finished — ${title}`, 'text-indigo-700 font-extrabold');
+  addLog(`🏆 Match Finished — ${title} (A: ${hpA} HP vs B: ${hpB} HP)`, 'text-indigo-700 font-extrabold');
 }
 
 function render() {
@@ -386,7 +401,7 @@ function render() {
     renderer.drawSphish(ctx, c, {
       isSelected,
       setupSlot,
-      equipCardsEnabled: state.equipCardsEnabled,
+      equipCardsEnabled: false,
       timeSec
     });
   }
