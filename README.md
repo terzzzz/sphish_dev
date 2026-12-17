@@ -7,7 +7,7 @@ Pure white backgrounds (`r, g, b > 240`) are automatically keyed out on load.
 ### Animals (`card/animal/base/<animal>/img/<Species>.jpeg`)
 - **Mantis**: `card/animal/base/mantis/img/Giant_Asian_Mantis.jpeg`, `Eastern_Treerunner_Mantis.jpeg`
 - **Crocodile**: `card/animal/base/crocodile/img/Saltwater_Crocodile.jpeg`, `Gharial.jpeg`
-- **Deer**: `card/animal/base/deer/img/Mouse_Deer.jpeg`, `Red_Deer.jpeg`
+- **Deer**: `card/animal/base/deer/img/Mouse_Deer.jpeg`, `Red_Deer.jpeg`, `Moose.jpeg`
 - **Hedgehog**: `card/animal/base/hedgehog/img/European_Hedgehog.jpeg`
 - **Pufferfish**: `card/animal/base/pufferfish/img/Porcupine_Puffer.jpeg`
 - **Bee**: `card/animal/base/bee/img/Honeybee.jpeg`
@@ -24,3 +24,10 @@ Pure white backgrounds (`r, g, b > 240`) are automatically keyed out on load.
 
 ### Instincts (`card/instinct/img/<id>.jpeg`)
 `mantis.jpeg`, `crocodile.jpeg`, `deer.jpeg`, `hedgehog.jpeg`, `pufferfish.jpeg`, `bee.jpeg`, `dog.jpeg`, `snake.jpeg`, `shark.jpeg`, `ox.jpeg`
+
+
+
+Development log:
+
+16/11/26: Game idea, define how to play, creating cards category, adding new animals behavior to base pile.
+
