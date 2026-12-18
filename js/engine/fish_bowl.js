@@ -1,301 +1,236 @@
 // File: js/engine/fish_bowl.js
-// Summary: Top-down horizontal oval arena with cropped left/right walls (no water/drain),
-//          2D boundary clamping, Team A/B setup zones, and top-down vision telegraphs.
+// Summary: 7x7 tactical puzzle grid arena (exact center at 3,3) with full-board
+//          free placement, mobile-responsive tile scaling, and N/E/S/W vision cones.
+
+export const GRID_SIZE = 7;
+export const CENTER_TILE = 3; // (3, 3) is the exact center of the 7x7 grid
+
+// Cardinal facing helpers: 0=E, PI/2=S, PI=W, -PI/2=N
+export const CARDINAL_ANGLES = {
+  E: 0,
+  S: Math.PI / 2,
+  W: Math.PI,
+  N: -Math.PI / 2
+};
+
+export function snapAngleToCardinal(angle) {
+  const step = Math.PI / 2;
+  return Math.round(angle / step) * step;
+}
+
+export function getCardinalDirFromAngle(angle) {
+  const norm = ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  if (norm >= Math.PI * 0.25 && norm < Math.PI * 0.75) return 'S';
+  if (norm >= Math.PI * 0.75 && norm < Math.PI * 1.25) return 'W';
+  if (norm >= Math.PI * 1.25 && norm < Math.PI * 1.75) return 'N';
+  return 'E';
+}
 
 export function updateBowlGeometry(state, canvas, ctx, wrapper) {
   const rect = wrapper.getBoundingClientRect();
-  const dpr = window.devicePixelRatio || 1;
-  state.width = Math.max(320, rect.width);
-  state.height = Math.max(320, rect.height);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  state.width = Math.max(300, Math.floor(rect.width));
+  state.height = Math.max(300, Math.floor(rect.height));
+
   canvas.width = Math.floor(state.width * dpr);
   canvas.height = Math.floor(state.height * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const padX = 20;
-  const padY = 20;
-  const maxW = state.width - padX * 2;
-  const maxH = state.height - padY * 2;
+  // Fit a square 7x7 board cleanly inside both mobile portrait & desktop landscape
+  const padX = Math.max(12, state.width * 0.04);
+  const padY = Math.max(12, state.height * 0.04);
+  const maxBoardPx = Math.min(state.width - padX * 2, state.height - padY * 2);
+  const tileSize = Math.floor(maxBoardPx / GRID_SIZE);
+  const boardPx = tileSize * GRID_SIZE;
 
-  // Horizontal oval (rx > ry) with left & right tips cropped into flat endlines
-  const cropHalfW = Math.min(maxW * 0.5, maxH * 0.80);
-  const rx = cropHalfW / 0.84;
-  const ry = Math.min(maxH * 0.5, cropHalfW * 0.64);
-  const cx = state.width * 0.5;
-  const cy = state.height * 0.5;
+  const leftX = Math.floor((state.width - boardPx) * 0.5);
+  const topY = Math.floor((state.height - boardPx) * 0.5);
+  const rightX = leftX + boardPx;
+  const bottomY = topY + boardPx;
+  const cx = leftX + boardPx * 0.5;
+  const cy = topY + boardPx * 0.5;
+  const halfW = boardPx * 0.5;
 
-  const leftX = cx - cropHalfW;
-  const rightX = cx + cropHalfW;
-  const topY = cy - ry;
-  const bottomY = cy + ry;
+  // Scales warriors to fit neatly inside a tile on both phones and desktops
+  const arenaScale = Math.max(0.45, Math.min(1.08, (tileSize * 0.36) / 24));
 
+  state.grid = {
+    size: GRID_SIZE,
+    tileSize,
+    boardPx,
+    leftX,
+    topY,
+    rightX,
+    bottomY
+  };
+
+  // Keep state.bowl populated for backwards compatibility with main.js / combat.js
   state.bowl = {
     cx,
     cy,
-    rx,
-    ry,
-    cropHalfW,
-    R: cropHalfW, // Legacy alias for existing spawn offset math
+    rx: halfW,
+    ry: halfW,
+    cropHalfW: halfW,
+    R: halfW,
     leftX,
     rightX,
     topY,
     bottomY,
-    floorHalfW: cropHalfW
+    floorHalfW: halfW,
+    arenaScale
   };
 }
 
-export function getArenaHalfHeightAtX(bowl, x) {
-  const dx = (x - bowl.cx) / bowl.rx;
-  if (Math.abs(dx) >= 1) return 0;
-  return bowl.ry * Math.sqrt(1 - dx * dx);
+export function gridToPixel(state, gx, gy) {
+  const { leftX, topY, tileSize } = state.grid;
+  return {
+    x: leftX + (gx + 0.5) * tileSize,
+    y: topY + (gy + 0.5) * tileSize
+  };
 }
 
-export function getBowlHalfWidthAtY(bowl, y) {
-  const dy = (y - bowl.cy) / bowl.ry;
-  if (Math.abs(dy) >= 1) return 0;
-  const ellipseHalfW = bowl.rx * Math.sqrt(1 - dy * dy);
-  return Math.min(bowl.cropHalfW, ellipseHalfW);
+export function pixelToGrid(state, x, y) {
+  const { leftX, topY, tileSize, size } = state.grid;
+  const gx = Math.floor((x - leftX) / tileSize);
+  const gy = Math.floor((y - topY) / tileSize);
+  return {
+    gx: Math.max(0, Math.min(size - 1, gx)),
+    gy: Math.max(0, Math.min(size - 1, gy))
+  };
 }
 
-export function getWaterSurfaceY(state) {
-  // No water in top-down arena; returns top arena edge for legacy callers
-  return state.bowl.topY;
+export function snapToGrid(state, x, y) {
+  const { gx, gy } = pixelToGrid(state, x, y);
+  const p = gridToPixel(state, gx, gy);
+  return { gx, gy, x: p.x, y: p.y };
 }
 
-export function constrainToBowl(state, c) {
-  const { cx, cy, leftX, rightX } = state.bowl;
-  const pad = c.radius + 4;
-
-  // 1. Flat cropped left & right walls
-  if (c.x < leftX + pad) {
-    c.x = leftX + pad;
-    if (c.vx < 0) c.vx *= -0.45;
-  } else if (c.x > rightX - pad) {
-    c.x = rightX - pad;
-    if (c.vx > 0) c.vx *= -0.45;
-  }
-
-  // 2. Curved top & bottom oval sidelines
-  const maxHalfH = Math.max(4, getArenaHalfHeightAtX(state.bowl, c.x) - pad);
-  if (c.y < cy - maxHalfH) {
-    c.y = cy - maxHalfH;
-    if (c.vy < 0) c.vy *= -0.45;
-  } else if (c.y > cy + maxHalfH) {
-    c.y = cy + maxHalfH;
-    if (c.vy > 0) c.vy *= -0.45;
-  }
+// Full-board free placement: both clamps allow anywhere on the 7x7 grid
+export function clampToBoard(state, x, y) {
+  return snapToGrid(state, x, y);
+}
+export function clampToLeftHalf(state, x, y) {
+  return snapToGrid(state, x, y);
+}
+export function clampToRightHalf(state, x, y) {
+  return snapToGrid(state, x, y);
 }
 
-export function clampToLeftHalf(state, x, y, radius) {
-  const { cx, cy, leftX } = state.bowl;
-  const pad = radius + 6;
-  const minX = leftX + pad;
-  const maxX = Math.max(minX, cx - pad);
-  const clampedX = Math.max(minX, Math.min(maxX, x));
+export function drawBowlBack(ctx, state) {
+  const { leftX, topY, tileSize, boardPx, size } = state.grid;
 
-  const maxHalfH = Math.max(4, getArenaHalfHeightAtX(state.bowl, clampedX) - pad);
-  const clampedY = Math.max(cy - maxHalfH, Math.min(cy + maxHalfH, y));
-  return { x: clampedX, y: clampedY };
-}
+  ctx.save();
 
-export function clampToRightHalf(state, x, y, radius) {
-  const { cx, cy, rightX } = state.bowl;
-  const pad = radius + 6;
-  const maxX = rightX - pad;
-  const minX = Math.min(maxX, cx + pad);
-  const clampedX = Math.max(minX, Math.min(maxX, x));
-
-  const maxHalfH = Math.max(4, getArenaHalfHeightAtX(state.bowl, clampedX) - pad);
-  const clampedY = Math.max(cy - maxHalfH, Math.min(cy + maxHalfH, y));
-  return { x: clampedX, y: clampedY };
-}
-
-export function buildArenaPath(ctx, bowl) {
-  const { cx, cy, rx, ry, cropHalfW } = bowl;
-  const cosA = Math.min(0.999, cropHalfW / rx);
-  const alpha = Math.acos(cosA); // angle where ellipse meets vertical crop lines
-
+  // Outer stadium frame shadow
+  ctx.shadowColor = 'rgba(15, 23, 42, 0.18)';
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 6;
+  ctx.fillStyle = '#1e293b';
   ctx.beginPath();
-  // Bottom arc (right-bottom -> left-bottom)
-  ctx.ellipse(cx, cy, rx, ry, 0, alpha, Math.PI - alpha, false);
-  // Left flat vertical wall (left-bottom -> left-top)
-  ctx.lineTo(cx - cropHalfW, cy - ry * Math.sin(alpha));
-  // Top arc (left-top -> right-top)
-  ctx.ellipse(cx, cy, rx, ry, 0, Math.PI + alpha, Math.PI * 2 - alpha, false);
-  // Right flat vertical wall closes automatically
-  ctx.closePath();
+  ctx.roundRect(leftX - 8, topY - 8, boardPx + 16, boardPx + 16, 18);
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+
+  // Inner turf grid backdrop
+  ctx.beginPath();
+  ctx.roundRect(leftX, topY, boardPx, boardPx, 10);
+  ctx.clip();
+
+  for (let gy = 0; gy < size; gy++) {
+    for (let gx = 0; gx < size; gx++) {
+      const tx = leftX + gx * tileSize;
+      const ty = topY + gy * tileSize;
+      const isDark = (gx + gy) % 2 === 1;
+      const isCenter = gx === CENTER_TILE && gy === CENTER_TILE;
+
+      ctx.fillStyle = isDark ? '#bbf7d0' : '#dcfce7';
+      ctx.fillRect(tx, ty, tileSize, tileSize);
+
+      // Subtle center-tile highlight for symmetrical puzzles (3,3)
+      if (isCenter) {
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+        ctx.fillRect(tx, ty, tileSize, tileSize);
+        ctx.strokeStyle = 'rgba(202, 138, 4, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(tx + 2, ty + 2, tileSize - 4, tileSize - 4);
+      }
+
+      // Crisp tile border
+      ctx.strokeStyle = 'rgba(22, 101, 52, 0.18)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(tx, ty, tileSize, tileSize);
+    }
+  }
+
+  ctx.restore();
 }
 
 export function drawPlacementOverlay(ctx, state) {
   if (state.phase !== 'SETUP') return;
-  const { cx, topY, bottomY, leftX, rightX, cropHalfW } = state.bowl;
+  const { leftX, topY, tileSize, boardPx, size } = state.grid;
 
   ctx.save();
-  buildArenaPath(ctx, state.bowl);
-  ctx.clip();
-
-  // Team A left half tint
-  ctx.fillStyle = 'rgba(59, 130, 246, 0.12)';
-  ctx.fillRect(leftX, topY, cropHalfW, bottomY - topY);
-
-  // Team B right half tint
-  ctx.fillStyle = 'rgba(244, 63, 94, 0.11)';
-  ctx.fillRect(cx, topY, cropHalfW, bottomY - topY);
-
-  // Zone Labels
-  ctx.font = 'bold 12px Inter, sans-serif';
+  // Subtle coordinate labels along top & left edges (0..6) for puzzle building
+  ctx.font = `700 ${Math.max(9, Math.min(11, tileSize * 0.18))}px Inter, sans-serif`;
+  ctx.fillStyle = 'rgba(22, 101, 52, 0.45)';
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(29, 78, 216, 0.90)';
-  ctx.fillText('BLUE TEAM (LEFT) — Drag & Click to Edit', cx - cropHalfW * 0.5, topY + 28);
+  ctx.textBaseline = 'middle';
 
-  ctx.fillStyle = 'rgba(190, 18, 60, 0.90)';
-  ctx.fillText('RED TEAM (RIGHT) — Drag & Click to Edit', cx + cropHalfW * 0.5, topY + 28);
-  ctx.restore();
-}
-
-export function drawVisionArea(ctx, state, c) {
-  if (!c || state.phase !== 'SETUP') return;
-  const sp = c.species || {};
-  const isB = c.team === 'B';
-  const fillCol = isB ? 'rgba(244, 63, 94, 0.20)' : 'rgba(14, 165, 233, 0.20)';
-  const strokeCol = isB ? 'rgba(225, 29, 72, 0.82)' : 'rgba(2, 132, 199, 0.82)';
-  const textCol = isB ? '#9f1239' : '#0369a1';
-
-  const { leftX, rightX } = state.bowl;
-  const animal = (sp.animal || '').toLowerCase();
-  const vType = sp.visionType || 'circle';
-
-  let label = '';
-  ctx.save();
-  buildArenaPath(ctx, state.bowl);
-  ctx.clip();
-
-  ctx.fillStyle = fillCol;
-  ctx.strokeStyle = strokeCol;
-  ctx.lineWidth = 2;
-  ctx.setLineDash([6, 4]);
-
-  if (vType === 'forward_strike_cone' || animal === 'mantis') {
-    const range = sp.strikeRange ?? sp.visionRange ?? 54;
-    const half = sp.visionHalfAngle ?? 0.65;
-    ctx.beginPath();
-    ctx.moveTo(c.x, c.y);
-    ctx.arc(c.x, c.y, range + c.radius * 0.5, c.angle - half, c.angle + half);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    label = `👁️ Grapple Cone (${range}px)`;
-  } else if (vType === 'short_forward_up' || animal === 'crocodile') {
-    // Top-down Crocodile: wide frontal ambush arc (front + flanks)
-    const range = sp.visionRange ?? 125;
-    const wideHalf = 1.05; // ~±60° frontal + flank zone
-    ctx.beginPath();
-    ctx.moveTo(c.x, c.y);
-    ctx.arc(c.x, c.y, range, c.angle - wideHalf, c.angle + wideHalf);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    label = `👁️ Ambush Arc (${range}px)`;
-  } else if (vType === 'horizontal_infinite' || animal === 'bee') {
-    const halfH = sp.visionHalfHeight ?? 32;
-    const facingRight = Math.cos(c.angle) >= 0;
-    const xStart = facingRight ? c.x : leftX;
-    const width = facingRight ? (rightX - c.x) : (c.x - leftX);
-    ctx.beginPath();
-    ctx.rect(xStart, c.y - halfH, Math.max(0, width), halfH * 2);
-    ctx.fill();
-    ctx.stroke();
-    label = '👁️ Lane Sightline';
-  } else {
-    const range = sp.visionRange ?? 135;
-    ctx.beginPath();
-    ctx.arc(c.x, c.y, range, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    label = `👁️ Detection (${range}px)`;
+  for (let i = 0; i < size; i++) {
+    ctx.fillText(String(i), leftX + (i + 0.5) * tileSize, topY + 8);
+    ctx.fillText(String(i), leftX + 8, topY + (i + 0.5) * tileSize);
   }
 
-  ctx.setLineDash([]);
-  if (label) {
-    ctx.font = 'bold 11px Inter, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = textCol;
-    ctx.fillText(label, c.x, c.y + c.radius + 17);
-  }
-  ctx.restore();
-}
-
-export function drawBowlBack(ctx, state) {
-  const { cx, cy, rx, ry, leftX, rightX, topY, bottomY, cropHalfW } = state.bowl;
-
-  // Outer stadium drop shadow
-  ctx.save();
-  ctx.translate(0, 7);
-  buildArenaPath(ctx, state.bowl);
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
-  ctx.fill();
-  ctx.restore();
-
-  // Turf floor clipped to cropped horizontal oval
-  ctx.save();
-  buildArenaPath(ctx, state.bowl);
-  ctx.clip();
-
-  const turfGrad = ctx.createRadialGradient(cx, cy, ry * 0.1, cx, cy, rx);
-  turfGrad.addColorStop(0, '#bbf7d0');
-  turfGrad.addColorStop(0.65, '#86efac');
-  turfGrad.addColorStop(1, '#4ade80');
-  ctx.fillStyle = turfGrad;
-  ctx.fillRect(leftX - 4, topY - 4, cropHalfW * 2 + 8, ry * 2 + 8);
-
-  // Subtle mowed vertical pitch stripes
-  const stripeW = Math.max(36, cropHalfW / 5);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-  for (let x = leftX; x < rightX; x += stripeW * 2) {
-    ctx.fillRect(x, topY, stripeW, bottomY - topY);
-  }
-
-  // White pitch markings: halfway line, center circle, center spot, goal boxes
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+  // Soft hint border indicating full-board free placement
+  ctx.strokeStyle = 'rgba(16, 185, 129, 0.55)';
   ctx.lineWidth = 2.5;
-
-  // Halfway line
+  ctx.setLineDash([6, 5]);
   ctx.beginPath();
-  ctx.moveTo(cx, topY);
-  ctx.lineTo(cx, bottomY);
+  ctx.roundRect(leftX + 1, topY + 1, boardPx - 2, boardPx - 2, 10);
   ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
 
-  // Center circle
-  const centerR = Math.min(58, ry * 0.28);
-  ctx.beginPath();
-  ctx.arc(cx, cy, centerR, 0, Math.PI * 2);
-  ctx.stroke();
+export function drawVisionArea(ctx, state, fish) {
+  if (!fish || !state.grid) return;
+  const { tileSize, size } = state.grid;
+  const { gx, gy } = pixelToGrid(state, fish.x, fish.y);
+  const dir = getCardinalDirFromAngle(fish.angle);
 
-  // Center spot
-  ctx.beginPath();
-  ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-  ctx.fill();
+  const dx = dir === 'E' ? 1 : (dir === 'W' ? -1 : 0);
+  const dy = dir === 'S' ? 1 : (dir === 'N' ? -1 : 0);
+  const rangeTiles = fish.species?.visionTiles ?? 2;
 
-  // Left & right cropped endline boxes
-  const boxW = Math.min(56, cropHalfW * 0.22);
-  const boxH = Math.min(130, ry * 0.75);
-  ctx.strokeRect(leftX, cy - boxH * 0.5, boxW, boxH);
-  ctx.strokeRect(rightX - boxW, cy - boxH * 0.5, boxW, boxH);
+  ctx.save();
+  for (let step = 1; step <= rangeTiles; step++) {
+    const tx = gx + dx * step;
+    const ty = gy + dy * step;
+    if (tx < 0 || tx >= size || ty < 0 || ty >= size) break;
 
+    const { x, y } = gridToPixel(state, tx, ty);
+    ctx.fillStyle = fish.team === 'B'
+      ? 'rgba(244, 63, 94, 0.28)'
+      : 'rgba(59, 130, 246, 0.28)';
+    ctx.strokeStyle = fish.team === 'B'
+      ? 'rgba(225, 29, 72, 0.72)'
+      : 'rgba(37, 99, 235, 0.72)';
+    ctx.lineWidth = 2;
+
+    ctx.fillRect(x - tileSize * 0.46, y - tileSize * 0.46, tileSize * 0.92, tileSize * 0.92);
+    ctx.strokeRect(x - tileSize * 0.46, y - tileSize * 0.46, tileSize * 0.92, tileSize * 0.92);
+  }
   ctx.restore();
 }
 
 export function drawBowlFrontGlass(ctx, state) {
-  // Crisp stadium wall rim on top
+  const { leftX, topY, boardPx } = state.grid;
   ctx.save();
-  buildArenaPath(ctx, state.bowl);
   ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 5;
-  ctx.stroke();
-
-  buildArenaPath(ctx, state.bowl);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
-  ctx.lineWidth = 1.6;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(leftX, topY, boardPx, boardPx, 10);
   ctx.stroke();
   ctx.restore();
 }
