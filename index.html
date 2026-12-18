@@ -245,7 +245,7 @@
     <div class="topbar">
       <div class="title-group">
         <h1>Wild Arena — 7×7 Contraption Tactics</h1>
-        <div class="sub">Zero-RNG · Real-Time Smooth Walk · Tactical BFS AI</div>
+        <div class="sub">Zero-RNG · Deliberate Real-Time · Contraption-Only Damage</div>
       </div>
       <div class="hud-row">
         <span class="pill blue" id="p1Hud">P1 HP: 4 | Pieces: 3</span>
@@ -317,10 +317,10 @@
             Ready in Setup Mode. Arrange your 3 Blue pieces or press Start Battle!
           </div>
           <ul class="rules-mini">
-            <li><b>Real-Time Walk &amp; Push:</b> Hold direction (or tap any tile) to glide smoothly. Push into 1–3 of your own pieces to slide them together. Players walk through each other.</li>
+            <li><b>Push Only:</b> Hold direction (or tap any open tile) to walk smoothly. Push 1–3 of your own pieces together. Players walk through each other and <b>cannot directly damage or push</b> enemy pieces.</li>
             <li><b>Mantis (M):</b> Stationary. Watches 1–2 tiles ahead (nearest first). Locks &amp; ghosts both (walk-through, unpushable) until target HP hits 0.</li>
             <li><b>Hedgehog (H):</b> Stationary. Green front is safe; 3 spiked sides deal 1 dmg + 1-tile bounce away (0 CD, ring-outs off edges!).</li>
-            <li><b>Rotate (↻ / R):</b> 3s public 🚨 alert → instant 90° snap → 15s cooldown.</li>
+            <li><b>Rotate (↻ / R):</b> Tap a Blue piece to select, then press R or ↻ for a 3s public 🚨 alert → instant 90° snap → 15s cooldown.</li>
             <li><b>Sudden Death:</b> After 120s, outer ring sheds every 30s.</li>
           </ul>
         </div>
@@ -339,17 +339,16 @@
 <script>
 (() => {
   // =========================================================================
-  // 1. TUNING CONSTANTS (Slow-pace real-time defaults; raise GAME_SPEED later)
+  // 1. TUNING CONSTANTS (Deliberate slow-pace baseline; raise GAME_SPEED later)
   // =========================================================================
   const GRID = 7;
-  const CENTER = 3;
   const TUNING = {
     GAME_SPEED: 1.0,
-    PLAYER_SPEED: 1.55,      // Tiles per second (smooth real-time walk)
-    LANE_SNAP_SPEED: 5.5,    // Bomberman-style gentle lane centering
-    PUSH_SLIDE_SEC: 0.44,    // Smooth slide duration when pushing 1–3 pieces
-    KNOCKBACK_SEC: 0.18,     // Snappy bounce duration from Hedgehog quills
-    BUMP_COOLDOWN_SEC: 0.60, // Cooldown between melee bumps on an enemy piece
+    PLAYER_SPEED: 0.78,      // 50% slower (~1.3s per tile)
+    LANE_SNAP_SPEED: 2.8,    // Smooth Bomberman-style lane centering
+    PUSH_SLIDE_SEC: 0.85,    // Weighty slide so pushing isn't faster than walking
+    KNOCKBACK_SEC: 0.22,     // Snappy Hedgehog quill bounce
+    BUMP_COOLDOWN_SEC: 0.85, // Cooldown between Hedgehog recoil / bumper triggers
     ROTATE_COOLDOWN_SEC: 15.0,
     ROTATE_ALERT_SEC: 3.0,
     MANTIS_RANGE: 2,
@@ -402,8 +401,8 @@
       kind,        // 'PLAYER' | 'MANTIS' | 'HEDGEHOG'
       gx,          // Logical grid X
       gy,          // Logical grid Y
-      x: gx,       // Continuous real-time X (in grid units)
-      y: gy,       // Continuous real-time Y (in grid units)
+      x: gx,       // Continuous real-time X
+      y: gy,       // Continuous real-time Y
       dir,
       hp: kind === 'PLAYER' ? TUNING.START_HP_PLAYER : TUNING.START_HP_UNIT,
       maxHp: kind === 'PLAYER' ? TUNING.START_HP_PLAYER : TUNING.START_HP_UNIT,
@@ -424,7 +423,7 @@
       makeUnit('A', 'PLAYER', 0, 0, 1),
       makeUnit('B', 'PLAYER', 6, 6, 3),
 
-      // P1 (Blue) L-shaped cluster near center
+      // P1 (Blue) L-shaped cluster
       makeUnit('A', 'MANTIS',   2, 1, 1),
       makeUnit('A', 'HEDGEHOG', 1, 2, 0),
       makeUnit('A', 'MANTIS',   2, 2, 2),
@@ -598,14 +597,13 @@
     const team = player.team;
     const { dx, dy } = DIRS[dirIdx];
 
-    // Gather contiguous own contraptions along push direction
     const chain = [];
     let cx = firstPiece.gx;
     let cy = firstPiece.gy;
     while (true) {
       const piece = getSolidContraptionAt(s, cx, cy);
       if (piece && piece.team === team) {
-        if (piece.slide) return false; // Wait until current slide finishes
+        if (piece.slide) return false;
         chain.push(piece);
         cx += dx;
         cy += dy;
@@ -644,7 +642,6 @@
       return false; // Blocked by solid enemy
     }
 
-    // Smoothly slide entire chain 1 tile + glide player right behind
     const playerTargetX = firstPiece.gx;
     const playerTargetY = firstPiece.gy;
 
@@ -672,20 +669,18 @@
     let nx = player.x + dx * speed * dt;
     let ny = player.y + dy * speed * dt;
 
-    // Bomberman-style gentle lane centering on perpendicular axis
+    // Gentle lane centering on perpendicular axis
     if (dx !== 0) {
       const targetY = Math.round(player.y);
       const diff = targetY - ny;
-      const snap = Math.sign(diff) * Math.min(Math.abs(diff), TUNING.LANE_SNAP_SPEED * dt);
-      ny += snap;
+      ny += Math.sign(diff) * Math.min(Math.abs(diff), TUNING.LANE_SNAP_SPEED * dt);
     } else if (dy !== 0) {
       const targetX = Math.round(player.x);
       const diff = targetX - nx;
-      const snap = Math.sign(diff) * Math.min(Math.abs(diff), TUNING.LANE_SNAP_SPEED * dt);
-      nx += snap;
+      nx += Math.sign(diff) * Math.min(Math.abs(diff), TUNING.LANE_SNAP_SPEED * dt);
     }
 
-    // Clamp to active arena bounds (prevent walking off cliff voluntarily)
+    // Clamp to active arena bounds
     const minB = s.shedRing;
     const maxB = GRID - 1 - s.shedRing;
     nx = Math.max(minB, Math.min(maxB, nx));
@@ -694,44 +689,35 @@
     // Check collision against solid contraptions
     const hitPiece = s.units.find(u => {
       if (!u.alive || u.kind === 'PLAYER' || isGhosted(u)) return false;
-      const distX = Math.abs(nx - u.x);
-      const distY = Math.abs(ny - u.y);
-      return distX < 0.78 && distY < 0.78;
+      return Math.abs(nx - u.x) < 0.78 && Math.abs(ny - u.y) < 0.78;
     });
 
     if (hitPiece) {
-      // Only trigger push/bump if moving TOWARD the piece
       const toward = (dx * (hitPiece.x - player.x) + dy * (hitPiece.y - player.y)) > 0.05;
       if (toward) {
         const perpDist = dx !== 0 ? Math.abs(player.y - hitPiece.y) : Math.abs(player.x - hitPiece.x);
         if (hitPiece.team === player.team) {
-          // Own contraption: smoothly align & trigger chain push
+          // Own contraption: trigger chain-push when lined up
           if (perpDist < 0.36) {
             tryTriggerChainPush(s, player, hitPiece, moveDir);
           } else {
-            // Slide along perpendicular edge so player doesn't snag
             if (dx !== 0) player.y += Math.sign(hitPiece.y - player.y) * speed * dt;
             else player.x += Math.sign(hitPiece.x - player.x) * speed * dt;
           }
         } else if (player.bumpCd <= 0 && perpDist < 0.45) {
-          // Enemy contraption: melee bump
-          player.bumpCd = TUNING.BUMP_COOLDOWN_SEC;
+          // Enemy contraption: players CANNOT deal melee damage; only Hedgehog spiked sides react
           if (hitPiece.kind === 'HEDGEHOG' && isHedgehogSpikedSide(hitPiece, dx, dy)) {
+            player.bumpCd = TUNING.BUMP_COOLDOWN_SEC;
             damageUnit(s, player, TUNING.HEDGEHOG_DMG, 'Hedgehog Quills');
             if (player.alive) knockbackUnit(s, player, -dx, -dy);
             s.log = `${player.team === 'A' ? 'Blue' : 'Red'} bounced off Hedgehog quills!`;
             beep(240, 0.09, 'sawtooth', 0.08);
-          } else {
-            damageUnit(s, hitPiece, 1, 'Player Strike');
-            s.log = `${player.team === 'A' ? 'Blue' : 'Red'} struck enemy ${hitPiece.kind}!`;
           }
         }
       }
-      // Keep player outside piece footprint
       return;
     }
 
-    // Free real-time movement
     player.x = nx;
     player.y = ny;
     const newGx = Math.round(player.x);
@@ -763,7 +749,6 @@
   }
 
   function resolveMantises(s, dt) {
-    // 1. Tick active grapple locks
     for (const u of s.units) {
       if (!u.alive || u.kind !== 'MANTIS' || u.lockedTarget === null) continue;
       const target = getUnitById(s, u.lockedTarget);
@@ -779,7 +764,6 @@
       }
     }
 
-    // 2. Stationary/waiting Mantis strikes FIRST (Defender Advantage)
     const mantises = s.units
       .filter(u => u.alive && u.kind === 'MANTIS' && !isGhosted(u) && !u.slide)
       .sort((a, b) => Number(a.justMoved) - Number(b.justMoved));
@@ -833,7 +817,7 @@
   }
 
   // =========================================================================
-  // 5. GOAL-DRIVEN DETERMINISTIC BFS AI (Walks Behind Pieces, Pushes, Flanks!)
+  // 5. GOAL-DRIVEN DETERMINISTIC BFS AI (Pure Contraption Pushing & Rotates)
   // =========================================================================
   function isEnemyMantisTile(s, team, gx, gy) {
     for (const m of s.units) {
@@ -863,9 +847,8 @@
         const nx = cur.x + DIRS[d].dx;
         const ny = cur.y + DIRS[d].dy;
         if (!inActiveBounds(s, nx, ny)) continue;
-        if (getSolidContraptionAt(s, nx, ny)) continue; // Cannot walk through solid pieces
+        if (getSolidContraptionAt(s, nx, ny)) continue;
 
-        // Strongly avoid stepping into enemy Mantis vision cones
         const hazardCost = isEnemyMantisTile(s, team, nx, ny) ? 12 : 1;
         const nd = cur.d + hazardCost;
         if (nd < dist[ny][nx]) {
@@ -885,10 +868,10 @@
     if (!myP || !myP.alive || isGhosted(myP)) return -1;
 
     const myUnits = getContraptions(s, team).filter(u => !isGhosted(u));
-    const opUnits = getContraptions(s, opp).filter(u => !isGhosted(u));
+    const enemies = s.units.filter(u => u.alive && !isGhosted(u) && u.team === opp);
     const tState = s.teams[team];
 
-    // 1. Smart Rotate Check: if rotating 90° CW puts an enemy in Mantis sights (or aligns Hedgehog), fire it!
+    // 1. Smart Rotate Check: Mantis sight-line trap or Hedgehog spike alignment
     if (tState.rotateCd <= 0 && !tState.pendingRotate) {
       for (const u of myUnits) {
         const nextDir = (u.dir + 1) % 4;
@@ -898,7 +881,7 @@
           for (let dist = 1; dist <= TUNING.MANTIS_RANGE; dist++) {
             const tx = u.gx + nf.dx * dist;
             const ty = u.gy + nf.dy * dist;
-            if (s.units.some(e => e.alive && !isGhosted(e) && e.team === opp && e.gx === tx && e.gy === ty)) {
+            if (enemies.some(e => e.gx === tx && e.gy === ty)) {
               hitsEnemy = true;
               break;
             }
@@ -914,7 +897,7 @@
     const { dist, firstDir } = bfsFromPlayer(s, team, myP.gx, myP.gy);
     let bestScore = -1e9;
     let bestDir = -1;
-    let bestLabel = 'Patrol';
+    let bestLabel = 'Reposition';
 
     const onDangerRing = (gx, gy) =>
       s.suddenDeath && s.shedRing < 3 && s.shedTimer < 10 &&
@@ -926,7 +909,7 @@
         for (let gx = s.shedRing; gx <= GRID - 1 - s.shedRing; gx++) {
           if (dist[gy][gx] >= 999 || (gx === myP.gx && gy === myP.gy)) continue;
           if (isEnemyMantisTile(s, team, gx, gy) || onDangerRing(gx, gy)) continue;
-          const sc = 400 - dist[gy][gx] * 25 - (Math.abs(gx - CENTER) + Math.abs(gy - CENTER)) * 8;
+          const sc = 400 - dist[gy][gx] * 25;
           if (sc > bestScore) {
             bestScore = sc;
             bestDir = firstDir[gy][gx];
@@ -940,7 +923,7 @@
       }
     }
 
-    // 3. Goal Type A: Walk behind an OWN piece and PUSH it strategically
+    // 3. Plan Contraption Pushes (Mantis traps, Hedgehog bounces, ring-shed rescues)
     for (const u of myUnits) {
       for (let d = 0; d < 4; d++) {
         const { dx, dy } = DIRS[d];
@@ -950,24 +933,22 @@
         const dBehind = dist[by][bx];
         if (dBehind >= 999) continue;
 
-        // Check destination of chain end
+        // Trace push chain
         let cx = u.gx, cy = u.gy;
-        let chainLen = 0;
         let frontPiece = u;
         while (true) {
           const p = getSolidContraptionAt(s, cx, cy);
           if (p && p.team === team) {
             frontPiece = p;
-            chainLen++;
             cx += dx;
             cy += dy;
           } else break;
         }
 
-        // Never push own piece off the board!
+        // Never push own piece off the board
         if (!inActiveBounds(s, cx, cy)) continue;
 
-        const enemyAtEnd = s.units.find(e => e.alive && !isGhosted(e) && e.team === opp && e.gx === cx && e.gy === cy);
+        const enemyAtEnd = enemies.find(e => e.gx === cx && e.gy === cy);
         let score = 0;
         let label = `Push ${u.kind} ${DIRS[d].name}`;
 
@@ -975,46 +956,40 @@
           const frontIsSpikedHog = frontPiece.kind === 'HEDGEHOG' &&
             (DIRS[frontPiece.dir].dx !== dx || DIRS[frontPiece.dir].dy !== dy);
           if (frontIsSpikedHog) {
-            // Huge reward for Hedgehog bumper hit (even bigger for ring-out!)
             const knockOut = !inActiveBounds(s, enemyAtEnd.gx + dx, enemyAtEnd.gy + dy);
-            score = (enemyAtEnd.kind === 'PLAYER' ? 360 : 210) + (knockOut ? 260 : 0);
+            score = (enemyAtEnd.kind === 'PLAYER' ? 380 : 230) + (knockOut ? 280 : 0);
             label = `Hog Bounce ${enemyAtEnd.kind}!`;
           } else {
-            continue; // Blocked by enemy
+            continue;
           }
         } else {
-          // Simulate piece landing at (u.gx+dx, u.gy+dy)
           const nx = u.gx + dx;
           const ny = u.gy + dy;
           if (isEnemyMantisTile(s, team, nx, ny)) score -= 180;
-          if (onDangerRing(nx, ny)) score -= 120;
-          if (onDangerRing(u.gx, u.gy) && !onDangerRing(nx, ny)) score += 140;
+          if (onDangerRing(nx, ny)) score -= 130;
+          if (onDangerRing(u.gx, u.gy) && !onDangerRing(nx, ny)) score += 150;
 
           if (u.kind === 'MANTIS') {
             const mf = DIRS[u.dir];
             for (let range = 1; range <= TUNING.MANTIS_RANGE; range++) {
               const vx = nx + mf.dx * range;
               const vy = ny + mf.dy * range;
-              const prey = s.units.find(e => e.alive && !isGhosted(e) && e.team === opp && e.gx === vx && e.gy === vy);
+              const prey = enemies.find(e => e.gx === vx && e.gy === vy);
               if (prey) {
-                score += prey.kind === 'PLAYER' ? 420 : 240;
+                score += prey.kind === 'PLAYER' ? 440 : 260;
                 label = `Mantis Trap ${prey.kind}!`;
                 break;
               }
             }
           }
 
-          // Progress toward opponent player
+          // Advance contraption toward nearest enemy target (preferring enemy Player)
           if (opP && opP.alive) {
             const oldDist = Math.abs(u.gx - opP.gx) + Math.abs(u.gy - opP.gy);
             const newDist = Math.abs(nx - opP.gx) + Math.abs(ny - opP.gy);
-            if (newDist < oldDist) score += 75;
+            if (newDist < oldDist) score += 80;
             else if (newDist > oldDist) score -= 25;
           }
-          // Slight preference for moving toward center
-          const oldC = Math.abs(u.gx - CENTER) + Math.abs(u.gy - CENTER);
-          const newC = Math.abs(nx - CENTER) + Math.abs(ny - CENTER);
-          if (newC < oldC) score += 18;
         }
 
         const total = score - dBehind * 18;
@@ -1022,30 +997,6 @@
           bestScore = total;
           bestDir = (myP.gx === bx && myP.gy === by) ? d : firstDir[by][bx];
           bestLabel = label;
-        }
-      }
-    }
-
-    // 4. Goal Type B: Flank & Strike Enemy Contraption on its SAFE side!
-    for (const e of opUnits) {
-      for (let d = 0; d < 4; d++) {
-        // Approach from tile (ax, ay) and strike in direction d
-        const { dx, dy } = DIRS[d];
-        const ax = e.gx - dx;
-        const ay = e.gy - dy;
-        if (!inActiveBounds(s, ax, ay)) continue;
-        const dAdj = dist[ay][ax];
-        if (dAdj >= 999) continue;
-
-        // Do not walk into enemy Hedgehog's spiked sides or Mantis front!
-        if (e.kind === 'HEDGEHOG' && isHedgehogSpikedSide(e, dx, dy)) continue;
-        if (e.kind === 'MANTIS' && isEnemyMantisTile(s, team, ax, ay)) continue;
-
-        const score = 155 + (e.maxHp - e.hp) * 35 - dAdj * 20;
-        if (score > bestScore) {
-          bestScore = score;
-          bestDir = (myP.gx === ax && myP.gy === ay) ? d : firstDir[ay][ax];
-          bestLabel = `Flank ${e.kind} (${e.gx},${e.gy})`;
         }
       }
     }
@@ -1069,7 +1020,7 @@
   function stepSimulation(s, dt, humanDirA) {
     if (s.phase !== 'BATTLE') return;
 
-    // 1. Update smooth slides (pushed contraptions & knockbacks)
+    // 1. Update smooth slides
     for (const u of s.units) {
       if (!u.alive) continue;
       if (u.bumpCd > 0) u.bumpCd = Math.max(0, u.bumpCd - dt);
@@ -1078,7 +1029,6 @@
       if (u.slide) {
         u.slide.t += dt;
         const p = Math.min(1, u.slide.t / u.slide.dur);
-        // Smooth ease-out interpolation
         const ease = 1 - Math.pow(1 - p, 2);
         u.x = u.slide.fromX + (u.slide.toX - u.slide.fromX) * ease;
         u.y = u.slide.fromY + (u.slide.toY - u.slide.fromY) * ease;
@@ -1111,16 +1061,16 @@
       }
     }
 
-    // 3. Replan AI every 0.22s so movement stays silky smooth without jitter
+    // 3. Replan AI periodically
     s.aiReplanB -= dt;
     if (s.aiReplanB <= 0) {
-      s.aiReplanB = 0.22;
+      s.aiReplanB = 0.28;
       s.aiDirB = computeAiDirection(s, 'B');
     }
     if (s.p1IsAi) {
       s.aiReplanA -= dt;
       if (s.aiReplanA <= 0) {
-        s.aiReplanA = 0.22;
+        s.aiReplanA = 0.28;
         s.aiDirA = computeAiDirection(s, 'A');
       }
     }
@@ -1231,7 +1181,7 @@
     const warnShed = state.phase === 'BATTLE' && state.suddenDeath &&
       state.shedRing < 3 && state.shedTimer <= TUNING.SHED_WARN_SEC;
 
-    // 1. Tiles
+    // 1. Tiles (uniform 7x7 grid, no center-tile highlight)
     for (let gy = 0; gy < GRID; gy++) {
       for (let gx = 0; gx < GRID; gx++) {
         const x = gx * tileSize;
@@ -1249,14 +1199,6 @@
         const isDark = (gx + gy) % 2 === 1;
         ctx.fillStyle = isDark ? '#1e3a2f' : '#244739';
         ctx.fillRect(x, y, tileSize, tileSize);
-
-        if (gx === CENTER && gy === CENTER) {
-          ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
-          ctx.fillRect(x, y, tileSize, tileSize);
-          ctx.strokeStyle = 'rgba(250, 204, 21, 0.65)';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
-        }
 
         const onOuterRing = gx === state.shedRing || gx === GRID - 1 - state.shedRing ||
                             gy === state.shedRing || gy === GRID - 1 - state.shedRing;
@@ -1304,7 +1246,7 @@
       }
     }
 
-    // 3. Units (drawn at smooth continuous u.x, u.y!)
+    // 3. Units
     const drawOrder = [...state.units].sort((a, b) =>
       (a.kind === 'PLAYER' ? 1 : 0) - (b.kind === 'PLAYER' ? 1 : 0)
     );
@@ -1437,7 +1379,7 @@
   const elMatrixDetails = document.getElementById('matrixDetails');
   const elMatrixOut = document.getElementById('matrixOut');
 
-  const heldDirs = []; // Stack of held directions so latest key wins smoothly
+  const heldDirs = [];
   function pressDir(d) {
     const idx = heldDirs.indexOf(d);
     if (idx !== -1) heldDirs.splice(idx, 1);
@@ -1474,7 +1416,6 @@
   });
   window.addEventListener('blur', () => { heldDirs.length = 0; });
 
-  // Holdable D-Pad buttons for mobile/mouse
   document.querySelectorAll('.dpad button[data-dir]').forEach(btn => {
     const d = Number(btn.dataset.dir);
     const down = (e) => { e.preventDefault(); btn.classList.add('held'); pressDir(d); };
@@ -1540,7 +1481,7 @@
         elBtnRotate.textContent = '↻ Rotate (Ready!)';
         elBtnRotate.disabled = state.phase !== 'BATTLE';
       }
-      elHint.textContent = 'BATTLE: Hold WASD / D-Pad or tap any tile to walk smoothly. Press R to Rotate.';
+      elHint.textContent = 'BATTLE: Hold WASD / D-Pad or tap open tiles to walk. Tap a Blue piece to select for Rotate (R / ↻).';
     }
 
     if (state.phase === 'OVER') {
@@ -1607,10 +1548,10 @@
     if (state.phase === 'BATTLE') {
       const clickedBlue = state.units.find(u => u.alive && u.team === 'A' && u.kind !== 'PLAYER' && u.gx === gx && u.gy === gy);
       if (clickedBlue) {
+        // Select Blue piece for Rotate without hijacking walk waypoint
         state.selectedId = clickedBlue.id;
         beep(480, 0.04, 'sine', 0.05);
-      }
-      if (!state.p1IsAi && inActiveBounds(state, gx, gy)) {
+      } else if (!state.p1IsAi && inActiveBounds(state, gx, gy)) {
         state.teams.A.waypoint = { gx, gy };
       }
       updateHud();
@@ -1632,7 +1573,7 @@
   elBtnStart.addEventListener('click', () => {
     if (state.phase === 'OVER') state = createInitialState();
     state.phase = 'BATTLE';
-    state.log = 'BATTLE START! Hold WASD/D-Pad or tap any tile to glide & push!';
+    state.log = 'BATTLE START! Push your contraptions or trigger a 3s 🚨 Rotate!';
     beep(620, 0.1, 'triangle', 0.09);
     resolveMantises(state, 0);
     updateHud();
@@ -1693,3 +1634,4 @@
 </script>
 </body>
 </html>
+
