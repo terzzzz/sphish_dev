@@ -30,4 +30,5 @@ Development log:
 
 16/11/26: Game idea, define how to play, creating cards category, adding new animals behavior to base pile.
 17/11: confirm more animals species. 
+18/12: redesign the game's direction for more possibilities.
 
