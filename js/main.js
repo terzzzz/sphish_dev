@@ -1,21 +1,21 @@
 // File: js/main.js
-// Summary: App entry point, 3v3 setup/drag controller, systematic default species image paths,
-//          empty-speciesDB safety guard, HP-first match finish, and main animation loop.
+// Summary: Top-down arena entry point with free 1v1..8v8 deployment, drag-to-position,
+//          3-2-1-FIGHT countdown overlay, Y-sorted rendering, comic impact VFX, and elimination finish.
 
 import { loadAllAnimals, ATTACK_DB, DEFENSE_DB, INSTINCT_DB } from '../card/manifest.js';
 import {
-  updateBowlGeometry, getBowlHalfWidthAtY, getWaterSurfaceY,
-  drawBowlBack, drawBowlFrontGlass, clampToLeftHalf, clampToRightHalf,
-  drawPlacementOverlay, drawVisionArea
+  updateBowlGeometry, drawBowlBack, drawBowlFrontGlass,
+  clampToLeftHalf, clampToRightHalf, drawPlacementOverlay, drawVisionArea
 } from './engine/fish_bowl.js';
 import {
-  updateSimulation, spawnEffect, canSpawnOnTeam, getTeamTotalHp,
-  MAX_SPHISH_PER_TEAM, DRY_REGULATION_SEC, SUDDEN_DEATH_SEC
+  updateSimulation, canSpawnOnTeam, getTeamTotalHp, getActiveInstinctId,
+  MAX_SPHISH_PER_TEAM, COUNTDOWN_SECONDS
 } from './engine/combat.js';
 import { SphishRenderer } from './engine/renderer.js';
 import { initUI, updateHUD, addLog } from './engine/ui/hud.js';
+import { unlockAudio, playSfx } from './engine/sfx.js';
 
-const SPHISH_SCALE = 1.10;
+const WARRIOR_SCALE = 1.08;
 
 const canvas = document.getElementById('bowlCanvas');
 const ctx = canvas.getContext('2d');
@@ -26,37 +26,26 @@ let speciesDB = [];
 let uiApi = null;
 
 const state = {
-  width: 600,
-  height: 620,
-  bowl: { cx: 300, cy: 316, R: 270, topY: 120, bottomY: 540, floorHalfW: 145 },
-  drainDuration: 60,
+  width: 720,
+  height: 460,
+  bowl: { cx: 360, cy: 230, rx: 320, ry: 200, cropHalfW: 270, R: 270, leftX: 90, rightX: 630, topY: 30, bottomY: 430, floorHalfW: 270 },
   elapsed: 0,
-  waterLevel: 1.0,
-  phase: 'SETUP',
-  finaleTimer: SUDDEN_DEATH_SEC,
+  phase: 'SETUP', // SETUP | COUNTDOWN | FIGHT | FINISHED
+  countdownTimer: COUNTDOWN_SECONDS,
+  fightBannerTimer: 0,
+  hitStopTimer: 0,
   speedMult: 1,
   paused: false,
-  equipCardsEnabled: false, // Locked OFF during animal/instinct balance phase
   creatures: [],
-  projectiles: [],
   effects: [],
-  bubbles: [],
-  tapSpots: [],
   nextId: 1,
   selectedTeam: 'A',
   selectedFishId: null,
   selectedColor: null
 };
 
-function defaultSpeciesImgPath(raw) {
-  const folder = (raw.animal || raw.category || 'unknown').toLowerCase();
-  const safeName = (raw.name || raw.id || 'unknown')
-    .replace(/\s*\([^)]*\)/g, '') // remove "(Wild)" / "(Domestic)"
-    .replace(/['’]/g, '')          // remove apostrophes (Brandt's -> Brandts)
-    .replace(/[-\s]+/g, '_')       // spaces & hyphens -> underscores
-    .trim();
-  return `card/animal/base/${folder}/img/${safeName}.jpeg`;
-}
+// Unlock Web Audio on first click/tap
+window.addEventListener('pointerdown', unlockAudio, { passive: true });
 
 function normalizeSpecies(raw) {
   return {
@@ -67,21 +56,20 @@ function normalizeSpecies(raw) {
     major: raw.major || raw.majorDesc || '',
     minor: raw.minor || raw.minorDesc || '',
     leak: raw.leak || '',
-    speed: raw.speed ?? raw.stats?.speed ?? 60,
-    turnRate: raw.turnRate ?? (raw.stats?.turnMult ? 2.0 * raw.stats.turnMult : 2.0),
-    radius: raw.radius ?? raw.stats?.radius ?? 26,
+    speed: raw.speed ?? raw.stats?.speed ?? 65,
+    turnRate: raw.turnRate ?? (raw.stats?.turnMult ? 2.2 * raw.stats.turnMult : 2.2),
+    radius: raw.radius ?? raw.stats?.radius ?? 24,
     biteRange: raw.biteRange ?? Math.round(38 * (raw.stats?.rangeMult || 1)),
-    biteDmg: raw.biteDmg ?? 38,
-    biteCd: raw.biteCd ?? 1.5,
-    ...raw,
-    img: raw.img || defaultSpeciesImgPath(raw)
+    biteDmg: raw.biteDmg ?? 32,
+    biteCd: raw.biteCd ?? 1.3,
+    ...raw
   };
 }
 
 function createSphish({ team, speciesId, instinctId = 'natural', attackId, defenseId, color, x, y }) {
   if (!speciesDB.length) return null;
   if (!canSpawnOnTeam(state, team)) {
-    addLog(`⚠️ Team ${team} is already at the ${MAX_SPHISH_PER_TEAM}-Sphish cap.`, 'text-amber-600');
+    addLog(`⚠️ Team ${team} is at the ${MAX_SPHISH_PER_TEAM}-warrior cap.`, 'text-amber-600');
     return null;
   }
 
@@ -92,13 +80,13 @@ function createSphish({ team, speciesId, instinctId = 'natural', attackId, defen
   const atk = ATTACK_DB.find(a => a.id === attackId) || ATTACK_DB[0];
   const def = DEFENSE_DB.find(d => d.id === defenseId) || DEFENSE_DB[0];
 
-  const surfY = getWaterSurfaceY(state);
-  const spawnY = y !== undefined ? y : (surfY + 34 + Math.random() * Math.max(20, state.bowl.bottomY - surfY - 68));
-  const halfW = Math.max(20, getBowlHalfWidthAtY(state.bowl, spawnY) - 38);
-  const spawnX = x !== undefined ? x : (state.bowl.cx + (Math.random() - 0.5) * halfW * 1.6);
-
-  const baseRadius = sp.radius * SPHISH_SCALE;
+  const baseRadius = sp.radius * WARRIOR_SCALE;
   const baseHp = sp.baseHp || 500;
+
+  const clampFn = team === 'B' ? clampToRightHalf : clampToLeftHalf;
+  const fallbackX = state.bowl.cx + (team === 'B' ? 1 : -1) * (state.bowl.cropHalfW * 0.45);
+  const fallbackY = state.bowl.cy + (Math.random() - 0.5) * (state.bowl.ry * 0.8);
+  const pos = clampFn(state, x ?? fallbackX, y ?? fallbackY, baseRadius);
 
   const c = {
     id: state.nextId++,
@@ -108,8 +96,8 @@ function createSphish({ team, speciesId, instinctId = 'natural', attackId, defen
     attack: atk,
     defense: def,
     color: color || sp.defaultColor,
-    x: spawnX,
-    y: spawnY,
+    x: pos.x,
+    y: pos.y,
     vx: 0,
     vy: 0,
     angle: team === 'A' ? 0 : Math.PI,
@@ -117,33 +105,28 @@ function createSphish({ team, speciesId, instinctId = 'natural', attackId, defen
     baseRadius,
     hp: baseHp,
     maxHp: baseHp,
-    atkCd: 0.4 + Math.random() * 0.6,
+    atkCd: 0.25 + Math.random() * 0.25,
     statusTag: '',
-    idleTime: sp.camo ? 10 : 0,
-    stealthed: !!sp.camo,
+    emote: '',
+    emoteTimer: 0,
+    stealthed: false,
     puffedTimer: 0,
     puffCd: 0,
     quillCd: 0,
-    frozenTimer: 0,
     stunTimer: 0,
-    scrambleTimer: 0,
-    burnTimer: 0,
     venomTimer: 0,
-    venomDps: 9,
+    venomDps: 10,
+    pctPoisonTimer: 0,
+    pctPoisonDps: 0,
     slowTimer: 0,
     chargeMeter: 0,
     frenzyActive: false,
     packBoost: false,
     evadeCd: 0,
     backoffTimer: 0,
-    provokedTimer: 0,
     slitherPhase: Math.random() * Math.PI * 2,
-    recoveryTimer: 0,
-    grudgeId: null,
     hitFlash: 0,
-    swingAnim: 0,
-    wanderAngle: Math.random() * Math.PI * 2,
-    wanderTimer: 1 + Math.random() * 2
+    swingAnim: 0
   };
   state.creatures.push(c);
   return c;
@@ -155,15 +138,11 @@ function updateSphishConfig(fish, cfg) {
   const inst = INSTINCT_DB.find(i => i.id === cfg.instinctId && cfg.instinctId !== 'natural')
     || INSTINCT_DB.find(i => i.id === (sp.animal || '').toLowerCase())
     || fish.instinct;
-  const atk = ATTACK_DB.find(a => a.id === cfg.attackId) || fish.attack;
-  const def = DEFENSE_DB.find(d => d.id === cfg.defenseId) || fish.defense;
 
   fish.species = sp;
   fish.instinct = inst;
-  fish.attack = atk;
-  fish.defense = def;
   fish.color = cfg.color || sp.defaultColor;
-  fish.baseRadius = sp.radius * SPHISH_SCALE;
+  fish.baseRadius = sp.radius * WARRIOR_SCALE;
   fish.radius = fish.baseRadius;
   fish.maxHp = sp.baseHp || 500;
   fish.hp = fish.maxHp;
@@ -174,45 +153,41 @@ function updateSphishConfig(fish, cfg) {
   fish.y = clamped.y;
 }
 
-function spawnTapBubbles(x, y) {
-  const surfY = getWaterSurfaceY(state);
-  const clampedY = Math.max(surfY + 8, Math.min(state.bowl.bottomY - 10, y));
-  state.tapSpots.push({ x, y: clampedY, timer: 4.5 });
-  for (let i = 0; i < 10; i++) {
-    state.bubbles.push({
-      x: x + (Math.random() - 0.5) * 26,
-      y: clampedY + (Math.random() - 0.5) * 18,
-      r: 2.5 + Math.random() * 4.5,
-      vy: -(32 + Math.random() * 45),
-      vx: (Math.random() - 0.5) * 18,
-      life: 2.2
-    });
-  }
-  spawnEffect(state, 'ring', x, clampedY, { color: '#38bdf8', radius: 34, life: 0.4 });
-  addLog('🫧 Glass tapped! Curious Sphish are drawn to the bubbles.', 'text-cyan-600');
-}
-
-function resetBowl(phase = 'DRAINING') {
+function resetArena(phase = 'SETUP') {
   state.elapsed = 0;
-  state.waterLevel = 1.0;
   state.phase = phase;
-  state.finaleTimer = SUDDEN_DEATH_SEC;
-  state.equipCardsEnabled = false;
+  state.countdownTimer = COUNTDOWN_SECONDS;
+  state.fightBannerTimer = 0;
+  state.hitStopTimer = 0;
   state.creatures = [];
-  state.projectiles = [];
   state.effects = [];
-  state.bubbles = [];
-  state.tapSpots = [];
   state.selectedFishId = null;
   state.paused = false;
-  document.getElementById('btnPause').textContent = '⏸ Pause';
-  document.getElementById('winnerOverlay').classList.add('hidden');
-  document.getElementById('eventLog').innerHTML = '';
+
+  const btnPause = document.getElementById('btnPause');
+  if (btnPause) btnPause.textContent = '⏸ Pause';
+  const overlay = document.getElementById('winnerOverlay');
+  if (overlay) overlay.classList.add('hidden');
+  const logEl = document.getElementById('eventLog');
+  if (logEl) logEl.innerHTML = '';
 }
 
 function enterSetupMode() {
-  resetBowl('SETUP');
-  addLog(`🎯 Setup Mode: Build up to ${MAX_SPHISH_PER_TEAM} Blue (Left) & ${MAX_SPHISH_PER_TEAM} Red (Right) Sphish (500 HP each). Drag to position; click any fish to edit!`, 'text-sky-700 font-semibold');
+  resetArena('SETUP');
+  addLog('🎯 Setup Mode: Freely deploy Blue (Left) & Red (Right) warriors. Drag to position, click to edit, then hit Start!', 'text-emerald-700 font-semibold');
+}
+
+function getFormationOffset(team, slotIndex) {
+  const { cx, cy, cropHalfW, ry } = state.bowl;
+  const sign = team === 'B' ? 1 : -1;
+  const col = Math.floor(slotIndex / 3);
+  const row = slotIndex % 3;
+  const xFrac = col === 0 ? 0.42 : (col === 1 ? 0.68 : 0.25);
+  const yOffsets = [0, -ry * 0.40, ry * 0.40];
+  return {
+    x: cx + sign * cropHalfW * xFrac,
+    y: cy + yOffsets[row] + (col > 0 ? (row === 0 ? 18 : 0) : 0)
+  };
 }
 
 function createSetupFish(team, { speciesId, instinctId, attackId, defenseId, color }) {
@@ -223,34 +198,15 @@ function createSetupFish(team, { speciesId, instinctId, attackId, defenseId, col
   const list = state.creatures.filter(c => c.team === team);
   if (list.length >= MAX_SPHISH_PER_TEAM) return null;
 
-  const slotIndex = list.length;
-  const { cx, cy, R } = state.bowl;
-  const sign = team === 'B' ? 1 : -1;
-  const defaultOffsets = [
-    { x: cx + sign * R * 0.46, y: cy - R * 0.24 },
-    { x: cx + sign * R * 0.32, y: cy + R * 0.04 },
-    { x: cx + sign * R * 0.46, y: cy + R * 0.30 }
-  ];
-  const rawPos = defaultOffsets[slotIndex] || { x: cx + sign * R * 0.4, y: cy };
-
-  const sp = speciesDB.find(s => s.id === speciesId) || speciesDB[0];
-  const clampFn = team === 'B' ? clampToRightHalf : clampToLeftHalf;
-  const pos = clampFn(state, rawPos.x, rawPos.y, sp.radius * SPHISH_SCALE);
-
+  const rawPos = getFormationOffset(team, list.length);
   const c = createSphish({
-    team,
-    speciesId,
-    instinctId,
-    attackId,
-    defenseId,
-    color,
-    x: pos.x,
-    y: pos.y
+    team, speciesId, instinctId, attackId, defenseId, color,
+    x: rawPos.x, y: rawPos.y
   });
   if (!c) return null;
 
   state.selectedFishId = c.id;
-  addLog(`🎯 Added Team ${team} #${slotIndex + 1}: ${c.species.name} (${c.instinct.name}).`, team === 'B' ? 'text-rose-600' : 'text-blue-600');
+  addLog(`➕ Deployed Team ${team} #${list.length + 1}: ${c.species.name}.`, team === 'B' ? 'text-rose-600' : 'text-blue-600');
   return c;
 }
 
@@ -264,18 +220,18 @@ function removeSelectedSetupFish() {
   state.selectedFishId = null;
 }
 
-function quickFillSetup(team = 'A') {
+function quickFillSetup(team = 'A', targetCount = 3) {
   if (!speciesDB.length) return null;
+  const landPool = speciesDB.filter(s => !['Shark', 'Pufferfish'].includes(s.animal));
+  const pool = landPool.length ? landPool : speciesDB;
   let lastCreated = null;
-  while (state.creatures.filter(c => c.team === team).length < MAX_SPHISH_PER_TEAM) {
-    const sp = speciesDB[Math.floor(Math.random() * speciesDB.length)];
-    const atk = ATTACK_DB[Math.floor(Math.random() * ATTACK_DB.length)];
-    const def = DEFENSE_DB[Math.floor(Math.random() * DEFENSE_DB.length)];
+  const cap = Math.min(MAX_SPHISH_PER_TEAM, targetCount);
+
+  while (state.creatures.filter(c => c.team === team).length < cap) {
+    const sp = pool[Math.floor(Math.random() * pool.length)];
     lastCreated = createSetupFish(team, {
       speciesId: sp.id,
       instinctId: (sp.animal || '').toLowerCase() || 'natural',
-      attackId: atk.id,
-      defenseId: def.id,
       color: null
     });
   }
@@ -283,119 +239,133 @@ function quickFillSetup(team = 'A') {
   return lastCreated || list[list.length - 1] || null;
 }
 
-function startBattleFromSetup() {
-  if (!speciesDB.length) return;
-  const teamA = state.creatures.filter(c => c.team === 'A');
-  if (teamA.length < MAX_SPHISH_PER_TEAM) {
-    addLog(`⚠️ Please place ${MAX_SPHISH_PER_TEAM} Team A (Blue) fish on the left half before starting!`, 'text-amber-600');
-    return;
-  }
-
-  for (const c of teamA) {
-    const pos = clampToLeftHalf(state, c.x, c.y, c.radius);
+function beginCountdown() {
+  for (const c of state.creatures) {
+    const clampFn = c.team === 'B' ? clampToRightHalf : clampToLeftHalf;
+    const pos = clampFn(state, c.x, c.y, c.radius);
     c.x = pos.x;
     c.y = pos.y;
     c.vx = 0;
     c.vy = 0;
-    c.angle = 0;
-  }
-
-  const teamB = state.creatures.filter(c => c.team === 'B');
-  for (const c of teamB) {
-    const pos = clampToRightHalf(state, c.x, c.y, c.radius);
-    c.x = pos.x;
-    c.y = pos.y;
-    c.vx = 0;
-    c.vy = 0;
-    c.angle = Math.PI;
-  }
-
-  // Auto-fill any empty Team B slots on the right half
-  const { cx, cy, R } = state.bowl;
-  const rightOffsets = [
-    { x: cx + R * 0.46, y: cy - R * 0.24 },
-    { x: cx + R * 0.34, y: cy + R * 0.04 },
-    { x: cx + R * 0.46, y: cy + R * 0.30 }
-  ];
-  for (let i = teamB.length; i < MAX_SPHISH_PER_TEAM; i++) {
-    const spB = speciesDB[Math.floor(Math.random() * speciesDB.length)];
-    const atkB = ATTACK_DB[Math.floor(Math.random() * ATTACK_DB.length)];
-    const defB = DEFENSE_DB[Math.floor(Math.random() * DEFENSE_DB.length)];
-    const pos = clampToRightHalf(state, rightOffsets[i].x, rightOffsets[i].y, spB.radius * SPHISH_SCALE);
-    createSphish({
-      team: 'B',
-      speciesId: spB.id,
-      instinctId: 'natural',
-      attackId: atkB.id,
-      defenseId: defB.id,
-      x: pos.x,
-      y: pos.y
-    });
+    c.angle = c.team === 'A' ? 0 : Math.PI;
   }
 
   state.selectedFishId = null;
-  state.phase = 'DRAINING';
+  state.phase = 'COUNTDOWN';
+  state.countdownTimer = COUNTDOWN_SECONDS;
+  state.fightBannerTimer = 0;
   state.elapsed = 0;
-  state.waterLevel = 1.0;
-  state.finaleTimer = SUDDEN_DEATH_SEC;
   state.paused = false;
-  const drySec = Math.min(DRY_REGULATION_SEC, Math.max(0, state.drainDuration - 5));
-  addLog(`⚔️ Battle Started! ${state.drainDuration}s match (final ${drySec}s dry floor) + ${SUDDEN_DEATH_SEC}s Sudden Death if tied.`, 'text-emerald-700 font-bold');
+
+  unlockAudio();
+  playSfx('count');
+  addLog('🔔 3... 2... 1... Get ready!', 'text-amber-700 font-bold');
+}
+
+function startBattleFromSetup() {
+  if (!speciesDB.length) return;
+  const teamA = state.creatures.filter(c => c.team === 'A');
+  const teamB = state.creatures.filter(c => c.team === 'B');
+
+  if (teamA.length === 0 || teamB.length === 0) {
+    addLog('⚠️ Place at least 1 Blue warrior and 1 Red warrior before starting!', 'text-amber-600 font-semibold');
+    return;
+  }
+  beginCountdown();
 }
 
 function loadQuietTankPreset() {
   if (!speciesDB.length) return;
-  resetBowl('DRAINING');
-  const { cx, cy, R } = state.bowl;
-  const mA = speciesDB.find(s => s.id === 'mantis_giant_asian')?.id || speciesDB[0].id;
-  const mB = speciesDB.find(s => s.id === 'mantis_eastern_treerunner')?.id || speciesDB[1]?.id || speciesDB[0].id;
+  resetArena('SETUP');
+  const { cx, cy, cropHalfW, ry } = state.bowl;
 
-  createSphish({ team: 'A', speciesId: mA, instinctId: 'natural', attackId: 'lightsaber', defenseId: 'bwd_warp', x: cx - R * 0.38, y: cy + 40 });
-  createSphish({ team: 'A', speciesId: 'saltwater_croc', instinctId: 'natural', attackId: 'broadsword', defenseId: 'ice', x: cx - R * 0.50, y: cy - 30 });
-  createSphish({ team: 'B', speciesId: mB, instinctId: 'natural', attackId: 'bubblerifle', defenseId: 'ice', x: cx + R * 0.38, y: cy + 40 });
-  createSphish({ team: 'B', speciesId: 'gharial', instinctId: 'natural', attackId: 'harpoon', defenseId: 'fwd_warp', x: cx + R * 0.50, y: cy - 30 });
+  const pick = (id, fallbackIdx) => speciesDB.find(s => s.id === id)?.id || speciesDB[fallbackIdx % speciesDB.length].id;
 
-  addLog('🐊 Loaded Quiet Tank with Mantises & Crocs!', 'text-emerald-700');
+  createSphish({ team: 'A', speciesId: pick('mantis_giant_asian', 0), x: cx - cropHalfW * 0.38, y: cy - ry * 0.25 });
+  createSphish({ team: 'A', speciesId: pick('desert_hedgehog', 1), x: cx - cropHalfW * 0.44, y: cy + ry * 0.25 });
+  createSphish({ team: 'B', speciesId: pick('saltwater_croc', 2), x: cx + cropHalfW * 0.38, y: cy - ry * 0.25 });
+  createSphish({ team: 'B', speciesId: pick('red_deer', 3), x: cx + cropHalfW * 0.44, y: cy + ry * 0.25 });
+
+  addLog('⚔️ Loaded 2v2 Land Duel (Mantis & Hedgehog vs Crocodile & Deer)!', 'text-emerald-700');
+  beginCountdown();
 }
 
 function loadRandom3v3Preset() {
   if (!speciesDB.length) return;
-  resetBowl('DRAINING');
-  const { cx, cy, R } = state.bowl;
-  for (let i = 0; i < MAX_SPHISH_PER_TEAM; i++) {
-    const spA = speciesDB[Math.floor(Math.random() * speciesDB.length)];
-    const atkA = ATTACK_DB[Math.floor(Math.random() * ATTACK_DB.length)];
-    const defA = DEFENSE_DB[Math.floor(Math.random() * DEFENSE_DB.length)];
-    createSphish({ team: 'A', speciesId: spA.id, instinctId: 'natural', attackId: atkA.id, defenseId: defA.id, x: cx - R * 0.44, y: cy - 55 + i * 60 });
+  resetArena('SETUP');
+  const landPool = speciesDB.filter(s => !['Shark', 'Pufferfish'].includes(s.animal));
+  const pool = landPool.length ? landPool : speciesDB;
 
-    const spB = speciesDB[Math.floor(Math.random() * speciesDB.length)];
-    const atkB = ATTACK_DB[Math.floor(Math.random() * ATTACK_DB.length)];
-    const defB = DEFENSE_DB[Math.floor(Math.random() * DEFENSE_DB.length)];
-    createSphish({ team: 'B', speciesId: spB.id, instinctId: 'natural', attackId: atkB.id, defenseId: defB.id, x: cx + R * 0.44, y: cy - 55 + i * 60 });
+  for (let i = 0; i < 3; i++) {
+    const spA = pool[Math.floor(Math.random() * pool.length)];
+    const posA = getFormationOffset('A', i);
+    createSphish({ team: 'A', speciesId: spA.id, x: posA.x, y: posA.y });
+
+    const spB = pool[Math.floor(Math.random() * pool.length)];
+    const posB = getFormationOffset('B', i);
+    createSphish({ team: 'B', speciesId: spB.id, x: posB.x, y: posB.y });
   }
-  addLog('🎲 Spawned Random 3v3 Match (500 HP each)!', 'text-indigo-600');
+  addLog('🎲 Loaded Random 3v3 Land Arena Match!', 'text-indigo-600');
+  beginCountdown();
 }
 
 function finishMatch() {
-  const wasSuddenDeath = state.phase === 'SUDDEN_DEATH';
   state.phase = 'FINISHED';
+  playSfx('win');
 
   const teamA = state.creatures.filter(c => c.team === 'A' && c.hp > 0);
   const teamB = state.creatures.filter(c => c.team === 'B' && c.hp > 0);
-  const rawHpA = getTeamTotalHp(state, 'A');
-  const rawHpB = getTeamTotalHp(state, 'B');
-  const hpA = Math.round(rawHpA);
-  const hpB = Math.round(rawHpB);
+  const hpA = Math.round(getTeamTotalHp(state, 'A'));
+  const hpB = Math.round(getTeamTotalHp(state, 'B'));
 
   let title = "It's a Draw!";
-  if (rawHpA > rawHpB + 0.001) title = '🔵 Team A Wins!';
-  else if (rawHpB > rawHpA + 0.001) title = '🔴 Team B Wins!';
+  if (teamA.length > 0 && teamB.length === 0) title = '🔵 Blue Team Wins!';
+  else if (teamB.length > 0 && teamA.length === 0) title = '🔴 Red Team Wins!';
 
-  const modeNote = wasSuddenDeath ? ' • Sudden Death' : '';
-  document.getElementById('winnerTitle').textContent = title;
-  document.getElementById('winnerSub').textContent = `Team A: ${hpA} HP (${teamA.length} alive)  •  Team B: ${hpB} HP (${teamB.length} alive)${modeNote}`;
-  document.getElementById('winnerOverlay').classList.remove('hidden');
-  addLog(`🏆 Match Finished — ${title} (A: ${hpA} HP vs B: ${hpB} HP)`, 'text-indigo-700 font-extrabold');
+  const titleEl = document.getElementById('winnerTitle');
+  const subEl = document.getElementById('winnerSub');
+  if (titleEl) titleEl.textContent = title;
+  if (subEl) subEl.textContent = `Blue: ${teamA.length} alive (${hpA} HP)  •  Red: ${teamB.length} alive (${hpB} HP)  •  ${state.elapsed.toFixed(1)}s`;
+  const overlay = document.getElementById('winnerOverlay');
+  if (overlay) overlay.classList.remove('hidden');
+
+  addLog(`🏆 ${title} (${state.elapsed.toFixed(1)}s)`, 'text-indigo-700 font-extrabold');
+}
+
+function drawCountdownBanner() {
+  const { cx, cy } = state.bowl;
+  if (state.phase === 'COUNTDOWN') {
+    const num = Math.max(1, Math.ceil(state.countdownTimer));
+    const frac = state.countdownTimer - Math.floor(state.countdownTimer);
+    const scale = 1 + frac * 0.35;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+    ctx.font = '900 84px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = '#0f172a';
+    ctx.strokeText(String(num), 0, 0);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillText(String(num), 0, 0);
+    ctx.restore();
+  } else if (state.phase === 'FIGHT' && state.fightBannerTimer > 0) {
+    const alpha = Math.min(1, state.fightBannerTimer / 0.35);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(cx, cy);
+    ctx.font = '900 68px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = '#0f172a';
+    ctx.strokeText('FIGHT!', 0, 0);
+    ctx.fillStyle = '#fb7185';
+    ctx.fillText('FIGHT!', 0, 0);
+    ctx.restore();
+  }
 }
 
 function render() {
@@ -403,25 +373,19 @@ function render() {
   drawBowlBack(ctx, state);
   drawPlacementOverlay(ctx, state);
 
+  // Selected or dragged warrior's vision area in SETUP
   if (state.phase === 'SETUP') {
     const activeFish = drag.fish || state.creatures.find(c => c.id === state.selectedFishId);
     if (activeFish) drawVisionArea(ctx, state, activeFish);
   }
 
-  for (const b of state.bubbles) {
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-    ctx.fillStyle = b.isDrain ? 'rgba(14, 165, 233, 0.45)' : 'rgba(255, 255, 255, 0.72)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  }
-
+  // Y-sorted top-down warriors
   const teamA = state.creatures.filter(c => c.team === 'A');
   const teamB = state.creatures.filter(c => c.team === 'B');
+  const sorted = [...state.creatures].sort((a, b) => a.y - b.y);
   const timeSec = performance.now() / 1000;
-  for (const c of state.creatures) {
+
+  for (const c of sorted) {
     const setupSlot = state.phase === 'SETUP'
       ? ((c.team === 'B' ? teamB : teamA).indexOf(c) + 1)
       : null;
@@ -429,21 +393,12 @@ function render() {
     renderer.drawSphish(ctx, c, {
       isSelected,
       setupSlot,
-      equipCardsEnabled: false,
+      instinctId: getActiveInstinctId(c),
       timeSec
     });
   }
 
-  for (const p of state.projectiles) {
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-    ctx.fillStyle = p.color;
-    ctx.fill();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-  }
-
+  // Comic Impact VFX Layer
   for (const e of state.effects) {
     const t = e.life / e.maxLife;
     ctx.save();
@@ -460,16 +415,65 @@ function render() {
       ctx.strokeStyle = e.color;
       ctx.lineWidth = 4 * t;
       ctx.stroke();
+    } else if (e.type === 'spark') {
+      ctx.translate(e.x, e.y);
+      ctx.rotate((1 - t) * 0.8);
+      const outer = e.radius * (1.25 - t * 0.3);
+      const inner = outer * 0.36;
+      ctx.beginPath();
+      for (let i = 0; i < 16; i++) {
+        const rad = i % 2 === 0 ? outer : inner;
+        const a = (i / 16) * Math.PI * 2;
+        i === 0 ? ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad) : ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath();
+      ctx.fillStyle = e.color;
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    } else if (e.type === 'chomp') {
+      ctx.translate(e.x, e.y);
+      ctx.rotate(e.angle);
+      const gap = 8 * t;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.4;
+      for (const side of [-1, 1]) {
+        for (let k = -1; k <= 1; k++) {
+          ctx.beginPath();
+          ctx.moveTo(k * 7 - 3, side * (gap + 7));
+          ctx.lineTo(k * 7, side * gap);
+          ctx.lineTo(k * 7 + 3, side * (gap + 7));
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+    } else if (e.type === 'quills') {
+      ctx.translate(e.x, e.y);
+      const dist = e.radius * (1.2 - t * 0.6);
+      ctx.strokeStyle = e.color;
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * (dist * 0.55), Math.sin(a) * (dist * 0.55));
+        ctx.lineTo(Math.cos(a) * dist, Math.sin(a) * dist);
+        ctx.stroke();
+      }
     } else if (e.type === 'text') {
-      ctx.font = 'bold 11px Inter';
+      ctx.font = 'bold 12px Inter';
       ctx.fillStyle = e.color;
       ctx.textAlign = 'center';
-      ctx.fillText(e.text, e.x, e.y - (1 - t) * 18);
+      ctx.fillText(e.text, e.x, e.y - (1 - t) * 20);
     }
     ctx.restore();
   }
 
   drawBowlFrontGlass(ctx, state);
+  drawCountdownBanner();
   updateHUD(state);
 }
 
@@ -483,15 +487,12 @@ function loop(ts) {
   requestAnimationFrame(loop);
 }
 
-// Pointer Dragging & Click-to-Edit in SETUP mode, Tap Glass in active modes
+// Pointer Dragging & Click-to-Edit in SETUP mode
 const drag = { fish: null, startX: 0, startY: 0, offsetX: 0, offsetY: 0, moved: false };
 
 function getCanvasCoords(e) {
   const rect = canvas.getBoundingClientRect();
-  return {
-    x: e.clientX - rect.left,
-    y: e.clientY - rect.top
-  };
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
 }
 
 function findFishAt(x, y) {
@@ -503,47 +504,42 @@ function findFishAt(x, y) {
 }
 
 canvas.addEventListener('pointerdown', (e) => {
+  unlockAudio();
+  if (state.phase !== 'SETUP') return;
   const { x, y } = getCanvasCoords(e);
-  if (state.phase === 'SETUP') {
-    const hit = findFishAt(x, y);
-    if (hit) {
-      canvas.setPointerCapture(e.pointerId);
-      drag.fish = hit;
-      drag.startX = x;
-      drag.startY = y;
-      drag.offsetX = hit.x - x;
-      drag.offsetY = hit.y - y;
-      drag.moved = false;
+  const hit = findFishAt(x, y);
+  if (hit) {
+    canvas.setPointerCapture(e.pointerId);
+    drag.fish = hit;
+    drag.startX = x;
+    drag.startY = y;
+    drag.offsetX = hit.x - x;
+    drag.offsetY = hit.y - y;
+    drag.moved = false;
 
-      state.selectedFishId = hit.id;
-      uiApi?.syncBuilderFromFish(hit);
-      canvas.style.cursor = 'grabbing';
-    } else {
-      state.selectedFishId = null;
-      uiApi?.syncBuilderFromFish(null);
-    }
-    return;
-  }
-
-  if (y >= getWaterSurfaceY(state) && y <= state.bowl.bottomY && Math.abs(x - state.bowl.cx) <= getBowlHalfWidthAtY(state.bowl, y)) {
-    spawnTapBubbles(x, y);
+    state.selectedFishId = hit.id;
+    uiApi?.syncBuilderFromFish(hit);
+    canvas.style.cursor = 'grabbing';
+  } else {
+    state.selectedFishId = null;
+    uiApi?.syncBuilderFromFish(null);
   }
 });
 
 canvas.addEventListener('pointermove', (e) => {
+  if (state.phase !== 'SETUP') {
+    canvas.style.cursor = 'default';
+    return;
+  }
   const { x, y } = getCanvasCoords(e);
-  if (state.phase === 'SETUP') {
-    if (drag.fish) {
-      if (Math.hypot(x - drag.startX, y - drag.startY) > 4) drag.moved = true;
-      const clampFn = drag.fish.team === 'B' ? clampToRightHalf : clampToLeftHalf;
-      const clamped = clampFn(state, x + drag.offsetX, y + drag.offsetY, drag.fish.radius);
-      drag.fish.x = clamped.x;
-      drag.fish.y = clamped.y;
-    } else {
-      canvas.style.cursor = findFishAt(x, y) ? 'grab' : 'default';
-    }
+  if (drag.fish) {
+    if (Math.hypot(x - drag.startX, y - drag.startY) > 4) drag.moved = true;
+    const clampFn = drag.fish.team === 'B' ? clampToRightHalf : clampToLeftHalf;
+    const clamped = clampFn(state, x + drag.offsetX, y + drag.offsetY, drag.fish.radius);
+    drag.fish.x = clamped.x;
+    drag.fish.y = clamped.y;
   } else {
-    canvas.style.cursor = 'pointer';
+    canvas.style.cursor = findFishAt(x, y) ? 'grab' : 'default';
   }
 });
 
@@ -553,11 +549,11 @@ function finishDrag() {
   if (drag.moved) {
     const teamList = state.creatures.filter(c => c.team === fish.team);
     const slotNum = teamList.indexOf(fish) + 1;
-    addLog(`📍 Moved Team ${fish.team} #${slotNum} (${fish.species.name}).`, fish.team === 'B' ? 'text-rose-600' : 'text-sky-600');
+    addLog(`📍 Moved Team ${fish.team} #${slotNum} (${fish.species.name}).`, fish.team === 'B' ? 'text-rose-600' : 'text-blue-600');
   }
   drag.fish = null;
   drag.moved = false;
-  canvas.style.cursor = state.phase === 'SETUP' ? 'grab' : 'pointer';
+  canvas.style.cursor = state.phase === 'SETUP' ? 'grab' : 'default';
 }
 
 canvas.addEventListener('pointerup', finishDrag);
@@ -593,8 +589,7 @@ async function boot() {
     startBattleFromSetup,
     enterSetupMode,
     loadQuietTankPreset,
-    loadRandom3v3Preset,
-    tapRandom: () => spawnTapBubbles(state.bowl.cx + (Math.random() - 0.5) * 140, getWaterSurfaceY(state) + 70)
+    loadRandom3v3Preset
   });
 
   enterSetupMode();
