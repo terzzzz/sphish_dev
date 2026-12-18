@@ -1,22 +1,194 @@
 // File: js/engine/renderer.js
-// Summary: Cartoon top-down warrior renderer (ignoring .jpeg sprites for now) with
-//          ground shadows, facing chevrons, animated animal limbs, anime facial reactions,
-//          hit-jitter, squash-and-stretch, and floating emotes.
+// Summary: Top-down warrior renderer supporting 21:9 4-emotion horizontal sprite strips
+//          (Normal, Fierce, Hurt, Stunned) with edge flood-fill background removal,
+//          auto-centering per frame, and procedural cartoon fallback.
 
 export class SphishRenderer {
   constructor() {
-    // Reserved for future humanoid sprite sheets
-    this.cleanCache = new Map();
+    this.rawImages = new Map();
+    this.failedImages = new Set();
+    this.frameCache = new Map(); // src -> [normalCanvas, fierceCanvas, hurtCanvas, stunnedCanvas]
   }
 
-  // Animated animal limbs / weapons drawn around the cartoon warrior body
+  loadImage(src) {
+    if (!src || this.failedImages.has(src)) return null;
+    if (this.rawImages.has(src)) return this.rawImages.get(src);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onerror = () => {
+      this.failedImages.add(src);
+    };
+    img.src = src;
+    this.rawImages.set(src, img);
+    return img;
+  }
+
+  // Slices one cell, removes ONLY exterior white background via border flood-fill
+  // (keeping internal white eye/bubble highlights intact), and auto-centers into 192x192.
+  extractCleanFrame(img, sx, sy, sw, sh) {
+    const workSize = 220;
+    const tmp = document.createElement('canvas');
+    tmp.width = workSize;
+    tmp.height = workSize;
+    const tCtx = tmp.getContext('2d', { willReadFrequently: true });
+    tCtx.imageSmoothingEnabled = true;
+    tCtx.imageSmoothingQuality = 'high';
+
+    // Fit slice proportionally inside workSize with white background
+    tCtx.fillStyle = '#ffffff';
+    tCtx.fillRect(0, 0, workSize, workSize);
+    const fitScale = Math.min(workSize / sw, workSize / sh);
+    const drawW = sw * fitScale;
+    const drawH = sh * fitScale;
+    tCtx.drawImage(img, sx, sy, sw, sh, (workSize - drawW) * 0.5, (workSize - drawH) * 0.5, drawW, drawH);
+
+    const imgData = tCtx.getImageData(0, 0, workSize, workSize);
+    const d = imgData.data;
+    const total = workSize * workSize;
+    const visited = new Uint8Array(total);
+    const queue = new Int32Array(total);
+    let head = 0, tail = 0;
+
+    const isBgWhite = (idx) => {
+      const p = idx * 4;
+      const r = d[p], g = d[p + 1], b = d[p + 2];
+      const minCh = Math.min(r, g, b);
+      const maxCh = Math.max(r, g, b);
+      return minCh > 232 && (maxCh - minCh) < 22;
+    };
+
+    const enqueue = (x, y) => {
+      const idx = y * workSize + x;
+      if (visited[idx] || !isBgWhite(idx)) return;
+      visited[idx] = 1;
+      queue[tail++] = idx;
+    };
+
+    // Seed BFS from all 4 outer borders
+    for (let x = 0; x < workSize; x++) {
+      enqueue(x, 0);
+      enqueue(x, workSize - 1);
+    }
+    for (let y = 0; y < workSize; y++) {
+      enqueue(0, y);
+      enqueue(workSize - 1, y);
+    }
+
+    while (head < tail) {
+      const idx = queue[head++];
+      d[idx * 4 + 3] = 0; // make exterior background transparent
+      const x = idx % workSize;
+      const y = (idx - x) / workSize;
+      if (x > 0) enqueue(x - 1, y);
+      if (x < workSize - 1) enqueue(x + 1, y);
+      if (y > 0) enqueue(x, y - 1);
+      if (y < workSize - 1) enqueue(x, y + 1);
+    }
+
+    // Softly feather 1px fringe touching transparent background + compute tight bounds
+    let minX = workSize, minY = workSize, maxX = -1, maxY = -1;
+    for (let y = 0; y < workSize; y++) {
+      for (let x = 0; x < workSize; x++) {
+        const idx = y * workSize + x;
+        const p = idx * 4;
+        if (d[p + 3] === 0) continue;
+
+        const minCh = Math.min(d[p], d[p + 1], d[p + 2]);
+        if (minCh > 218) {
+          const touchesBg =
+            (x > 0 && visited[idx - 1]) ||
+            (x < workSize - 1 && visited[idx + 1]) ||
+            (y > 0 && visited[idx - workSize]) ||
+            (y < workSize - 1 && visited[idx + workSize]);
+          if (touchesBg) d[p + 3] = Math.round(d[p + 3] * 0.35);
+        }
+
+        if (d[p + 3] > 35) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    tCtx.putImageData(imgData, 0, 0);
+
+    const outSize = 192;
+    const out = document.createElement('canvas');
+    out.width = outSize;
+    out.height = outSize;
+    const oCtx = out.getContext('2d');
+    oCtx.imageSmoothingEnabled = true;
+    oCtx.imageSmoothingQuality = 'high';
+    oCtx.filter = 'saturate(1.16) contrast(1.06)';
+
+    if (maxX >= minX && maxY >= minY) {
+      const bw = Math.max(1, maxX - minX + 1);
+      const bh = Math.max(1, maxY - minY + 1);
+      const targetSpan = outSize * 0.94;
+      const scale = Math.min(targetSpan / bw, targetSpan / bh);
+      const dw = bw * scale;
+      const dh = bh * scale;
+      oCtx.drawImage(tmp, minX, minY, bw, bh, (outSize - dw) * 0.5, (outSize - dh) * 0.5, dw, dh);
+    } else {
+      oCtx.drawImage(tmp, 0, 0, outSize, outSize);
+    }
+    oCtx.filter = 'none';
+    return out;
+  }
+
+  getExpressionFrames(src) {
+    if (!src || this.failedImages.has(src)) return null;
+    if (this.frameCache.has(src)) return this.frameCache.get(src);
+
+    const img = this.loadImage(src);
+    if (!img || !img.complete || img.naturalWidth === 0) return null;
+
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const frames = [];
+
+    if (w / h >= 1.6) {
+      // 21:9 (or wide) 4-emotion horizontal strip: [0:Normal, 1:Fierce, 2:Hurt, 3:Stunned]
+      const sliceW = w / 4;
+      for (let i = 0; i < 4; i++) {
+        frames.push(this.extractCleanFrame(img, i * sliceW, 0, sliceW, h));
+      }
+    } else {
+      // Single 1:1 portrait fallback
+      const single = this.extractCleanFrame(img, 0, 0, w, h);
+      frames.push(single, single, single, single);
+    }
+
+    this.frameCache.set(src, frames);
+    return frames;
+  }
+
+  getEmotionIndex(c) {
+    if (c.grabbedById || c.hitFlash > 0) return 2; // Hurt / Pain
+    if (c.stunTimer > 0) return 3;                 // Stunned / Dizzy
+    if (
+      c.grappleTargetId ||
+      c.deathRollTargetId ||
+      c.swingAnim > 0 ||
+      c.deerChargeTimer > 0 ||
+      c.chargeMeter >= 0.85 ||
+      c.frenzyActive ||
+      c.pufferBouncing
+    ) {
+      return 1;                                    // Fierce / Attacking
+    }
+    return 0;                                      // Normal
+  }
+
+  // Animated animal limbs / weapons drawn around the warrior body
   drawAnimalFeatures(ctx, c, instinctId, r, timeSec) {
     const facingLeft = Math.cos(c.angle) < 0;
     const swingPulse = c.swingAnim > 0 ? Math.sin(c.swingAnim * 24) : 0;
 
     ctx.save();
     ctx.rotate(c.angle);
-    if (facingLeft) ctx.scale(1, -1); // Keep dorsal features upright when facing left
+    if (facingLeft) ctx.scale(1, -1);
 
     if (instinctId === 'mantis') {
       const holding = !!c.grappleTargetId;
@@ -53,7 +225,6 @@ export class SphishRenderer {
     } else if (instinctId === 'crocodile') {
       const jawOpen = c.swingAnim > 0 ? 0.05 : (c.skillCd <= 0 ? 0.42 : 0.16);
       const jawLen = r * 0.85;
-
       for (const side of [-1, 1]) {
         ctx.save();
         ctx.translate(r * 0.52, side * r * 0.12);
@@ -91,7 +262,6 @@ export class SphishRenderer {
         ctx.stroke();
       }
     } else if (instinctId === 'hedgehog') {
-      // Spikes on sides & back ONLY — front ±45° stays visibly smooth
       const safeHalf = c.species.frontSafeHalfAngle ?? (Math.PI / 4);
       const quillReady = c.quillCd <= 0;
       const justFired = c.quillCd > (c.species.quillCd ?? 6.0) - 0.5;
@@ -102,7 +272,6 @@ export class SphishRenderer {
       ctx.fillStyle = justFired ? '#f97316' : (quillReady ? '#44403c' : '#94a3b8');
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 1.4;
-
       for (let i = 0; i < spikeCount; i++) {
         const a = startA + (i / (spikeCount - 1)) * (endA - startA);
         const len = justFired ? r + 13 : (quillReady ? r + 9.5 : r + 5.5);
@@ -182,14 +351,6 @@ export class SphishRenderer {
       ctx.strokeStyle = c.color || '#65a30d';
       ctx.lineWidth = 4.5;
       ctx.stroke();
-
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(r * 0.88, 0); ctx.lineTo(r * 1.20, 0);
-      ctx.lineTo(r * 1.34, -4);
-      ctx.moveTo(r * 1.20, 0); ctx.lineTo(r * 1.34, 4);
-      ctx.stroke();
     } else if (instinctId === 'shark') {
       ctx.fillStyle = c.color || '#475569';
       ctx.strokeStyle = '#1e293b';
@@ -206,23 +367,12 @@ export class SphishRenderer {
     ctx.restore();
   }
 
-  // Expressive anime face (pain > <, dizzy @ @, fierce attack grin, glossy eyes)
+  // Procedural fallback anime face (used only when no species .jpeg exists yet)
   drawAnimeFace(ctx, c, r, facingLeft, timeSec) {
     const faceDir = facingLeft ? -1 : 1;
     const fx = faceDir * r * 0.22;
     const fy = -r * 0.05;
-
-    const isPain = !!(c.grabbedById || c.hitFlash > 0);
-    const isStun = c.stunTimer > 0;
-    const isFierce = !!(
-      c.grappleTargetId ||
-      c.deathRollTargetId ||
-      c.swingAnim > 0 ||
-      c.deerChargeTimer > 0 ||
-      c.chargeMeter >= 0.85 ||
-      c.frenzyActive ||
-      c.pufferBouncing
-    );
+    const emo = this.getEmotionIndex(c);
 
     ctx.save();
     ctx.translate(fx, fy);
@@ -230,7 +380,7 @@ export class SphishRenderer {
     const eyeGap = r * 0.31;
     const eyeR = Math.max(3.6, r * 0.19);
 
-    if (isPain) {
+    if (emo === 2) {
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 2.4;
       ctx.lineCap = 'round';
@@ -244,15 +394,7 @@ export class SphishRenderer {
       ctx.ellipse(0, r * 0.28, r * 0.18, r * 0.12, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-
-      // Anime sweat drop
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.moveTo(-faceDir * r * 0.56, -r * 0.42);
-      ctx.quadraticCurveTo(-faceDir * r * 0.68, -r * 0.16, -faceDir * r * 0.56, -r * 0.14);
-      ctx.quadraticCurveTo(-faceDir * r * 0.44, -r * 0.16, -faceDir * r * 0.56, -r * 0.42);
-      ctx.fill();
-    } else if (isStun) {
+    } else if (emo === 3) {
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 2;
       for (const s of [-1, 1]) {
@@ -264,44 +406,35 @@ export class SphishRenderer {
       ctx.arc(0, r * 0.28, r * 0.10, 0, Math.PI * 2);
       ctx.stroke();
     } else {
-      const blinking = !isFierce && ((timeSec * 0.8 + c.id * 0.37) % 3.6) > 3.48;
+      const isFierce = emo === 1;
       for (const s of [-1, 1]) {
         const ex = s * eyeGap;
-        if (blinking) {
+        ctx.beginPath();
+        ctx.arc(ex, 0, eyeR, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(ex + faceDir * eyeR * 0.25, 0, eyeR * 0.56, 0, Math.PI * 2);
+        ctx.fillStyle = isFierce ? '#b91c1c' : '#0f172a';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(ex + faceDir * eyeR * 0.1 - 1.2, -eyeR * 0.28, eyeR * 0.24, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+
+        if (isFierce) {
           ctx.strokeStyle = '#0f172a';
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 2.5;
+          ctx.lineCap = 'round';
           ctx.beginPath();
-          ctx.moveTo(ex - eyeR * 0.8, 0);
-          ctx.lineTo(ex + eyeR * 0.8, 0);
+          ctx.moveTo(ex - s * eyeR * 0.9, -eyeR * 1.15);
+          ctx.lineTo(ex + s * eyeR * 0.9, -eyeR * 0.45);
           ctx.stroke();
-        } else {
-          ctx.beginPath();
-          ctx.arc(ex, 0, eyeR, 0, Math.PI * 2);
-          ctx.fillStyle = '#ffffff';
-          ctx.fill();
-          ctx.strokeStyle = '#0f172a';
-          ctx.lineWidth = 1.6;
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.arc(ex + faceDir * eyeR * 0.25, 0, eyeR * 0.56, 0, Math.PI * 2);
-          ctx.fillStyle = isFierce ? '#b91c1c' : '#0f172a';
-          ctx.fill();
-
-          ctx.beginPath();
-          ctx.arc(ex + faceDir * eyeR * 0.1 - 1.2, -eyeR * 0.28, eyeR * 0.24, 0, Math.PI * 2);
-          ctx.fillStyle = '#ffffff';
-          ctx.fill();
-
-          if (isFierce) {
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 2.5;
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            ctx.moveTo(ex - s * eyeR * 0.9, -eyeR * 1.15);
-            ctx.lineTo(ex + s * eyeR * 0.9, -eyeR * 0.45);
-            ctx.stroke();
-          }
         }
       }
 
@@ -331,7 +464,6 @@ export class SphishRenderer {
     const facingLeft = Math.cos(c.angle) < 0;
     const activeInstinct = instinctId || (c.species.animal || '').toLowerCase();
 
-    // Subtle walk bounce + hurt jitter
     const speedMag = Math.hypot(c.vx || 0, c.vy || 0);
     const walkBob = speedMag > 12 ? Math.abs(Math.sin(timeSec * 12 + c.id)) * -3.2 : 0;
     const jitterX = (c.grabbedById || c.hitFlash > 0) ? (Math.random() - 0.5) * 4.5 : 0;
@@ -339,15 +471,17 @@ export class SphishRenderer {
 
     ctx.save();
     ctx.translate(c.x + jitterX, c.y + jitterY);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     if (c.stealthed) ctx.globalAlpha = 0.35;
 
-    // 1. Ground contact shadow (grounds the warrior on the turf)
+    // 1. Ground contact shadow
     ctx.beginPath();
     ctx.ellipse(0, r * 0.78, r * 0.86, r * 0.34, 0, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
     ctx.fill();
 
-    // 2. Team base ring + facing chevron on turf
+    // 2. Team facing chevron
     const teamColor = c.team === 'A' ? '#2563eb' : '#e11d48';
     ctx.save();
     ctx.rotate(c.angle);
@@ -360,7 +494,6 @@ export class SphishRenderer {
     ctx.fill();
     ctx.restore();
 
-    // Setup selection ring
     if (isSelected) {
       ctx.beginPath();
       ctx.arc(0, 0, r + 11, 0, Math.PI * 2);
@@ -371,7 +504,6 @@ export class SphishRenderer {
       ctx.setLineDash([]);
     }
 
-    // Japanese Honeybee cooldown aura ring
     if (c.species.teammateCdRate > 1.0 && setupSlot === null) {
       const auraR = c.species.auraRange ?? 135;
       ctx.beginPath();
@@ -385,7 +517,7 @@ export class SphishRenderer {
       ctx.setLineDash([]);
     }
 
-    // Status Auras (Frenzy, Venom, Poison, Charge)
+    // Status Auras
     if (c.frenzyActive) {
       ctx.beginPath();
       ctx.arc(0, 0, r + 8, 0, Math.PI * 2);
@@ -419,7 +551,6 @@ export class SphishRenderer {
       ctx.stroke();
     }
 
-    // Squash & stretch on lunge/impact + walk bob
     let sx = 1, sy = 1;
     if (c.swingAnim > 0) {
       const k = Math.sin(c.swingAnim * 20) * 0.16;
@@ -434,66 +565,90 @@ export class SphishRenderer {
     ctx.translate(0, walkBob);
     ctx.scale(sx, sy);
 
-    // 3. Animated Animal Features / Limbs
+    // 3. Animated Animal Features / Limbs behind body
     this.drawAnimalFeatures(ctx, c, activeInstinct, r, timeSec);
 
-    // 4. Cel-Shaded Cartoon Fighter Body
-    const bodyGrad = ctx.createRadialGradient(-r * 0.28, -r * 0.30, r * 0.12, 0, 0, r);
-    if (c.hitFlash > 0) {
-      bodyGrad.addColorStop(0, '#ffffff');
-      bodyGrad.addColorStop(1, '#fecdd3');
-    } else {
-      bodyGrad.addColorStop(0, '#ffffff');
-      bodyGrad.addColorStop(0.24, c.color || '#65a30d');
-      bodyGrad.addColorStop(1, c.color || '#65a30d');
-    }
+    // 4. Sprite Sheet Expression Frame OR Procedural Cartoon Fallback
+    const frames = c.species.img ? this.getExpressionFrames(c.species.img) : null;
+    if (frames) {
+      const emoIdx = this.getEmotionIndex(c);
+      const frame = frames[emoIdx] || frames[0];
 
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fillStyle = bodyGrad;
-    ctx.fill();
-
-    // Bee stripes inside body
-    if (activeInstinct === 'bee') {
       ctx.save();
-      ctx.clip();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
-      ctx.fillRect(-r * 0.52, -r, r * 0.22, r * 2);
-      ctx.fillRect(-r * 0.04, -r, r * 0.20, r * 2);
+      if (facingLeft) ctx.scale(-1, 1);
+      ctx.drawImage(frame, -r * 1.12, -r * 1.12, r * 2.24, r * 2.24);
       ctx.restore();
+
+      // Hit-flash tint overlay
+      if (c.hitFlash > 0) {
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.04, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.fill();
+      }
+
+      // Team ring around bubble
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 2.2, 0, Math.PI * 2);
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = teamColor;
+      ctx.stroke();
+    } else {
+      // Procedural Cartoon Fallback
+      const bodyGrad = ctx.createRadialGradient(-r * 0.28, -r * 0.30, r * 0.12, 0, 0, r);
+      if (c.hitFlash > 0) {
+        bodyGrad.addColorStop(0, '#ffffff');
+        bodyGrad.addColorStop(1, '#fecdd3');
+      } else {
+        bodyGrad.addColorStop(0, '#ffffff');
+        bodyGrad.addColorStop(0.24, c.color || '#65a30d');
+        bodyGrad.addColorStop(1, c.color || '#65a30d');
+      }
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = bodyGrad;
+      ctx.fill();
+
+      if (activeInstinct === 'bee') {
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+        ctx.fillRect(-r * 0.52, -r, r * 0.22, r * 2);
+        ctx.fillRect(-r * 0.04, -r, r * 0.20, r * 2);
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = teamColor;
+      ctx.fillRect(-r, r * 0.42, r * 2, r * 0.26);
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.lineWidth = 2.8;
+      ctx.strokeStyle = '#1e293b';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 2.2, 0, Math.PI * 2);
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = teamColor;
+      ctx.stroke();
+
+      this.drawAnimeFace(ctx, c, r, facingLeft, timeSec);
     }
 
-    // Simple warrior belt / headband accent in team color
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.fillStyle = teamColor;
-    ctx.fillRect(-r, r * 0.42, r * 2, r * 0.26);
-    ctx.restore();
-
-    // Crisp cartoon ink outline + outer team rim
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.lineWidth = 2.8;
-    ctx.strokeStyle = '#1e293b';
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(0, 0, r + 2.2, 0, Math.PI * 2);
-    ctx.lineWidth = 2.2;
-    ctx.strokeStyle = teamColor;
-    ctx.stroke();
-
-    // 5. Expressive Anime Face
-    this.drawAnimeFace(ctx, c, r, facingLeft, timeSec);
     ctx.restore(); // end bob + squash/stretch
 
-    // Stunned / Held rings
+    // Stunned / Held overlays
     if (c.stunTimer > 0) {
       ctx.beginPath();
       ctx.arc(0, 0, r + 4, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.30)';
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
       ctx.fill();
     } else if (c.grabbedById) {
       ctx.beginPath();
@@ -505,7 +660,6 @@ export class SphishRenderer {
       ctx.setLineDash([]);
     }
 
-    // Floating Anime Emote
     if (c.emote && c.emoteTimer > 0) {
       ctx.save();
       ctx.font = 'bold 16px Inter, sans-serif';
