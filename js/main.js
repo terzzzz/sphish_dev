@@ -1,6 +1,7 @@
 // File: js/main.js
 // Summary: Top-down arena entry point with free 1v1..8v8 deployment, drag-to-position,
-//          3-2-1-FIGHT countdown overlay, Y-sorted rendering, comic impact VFX, and elimination finish.
+//          3-2-1-FIGHT countdown overlay, Y-sorted rendering, foreground grapple clamps,
+//          comic impact VFX, and elimination finish.
 
 import { loadAllAnimals, ATTACK_DB, DEFENSE_DB, INSTINCT_DB } from '../card/manifest.js';
 import {
@@ -397,6 +398,9 @@ function render() {
       timeSec
     });
   }
+
+  // Foreground grapple clamps (draws active Mantis arms OVER the victim)
+  renderer.drawForegroundOverlays(ctx, state, timeSec);
 
   // Comic Impact VFX Layer
   for (const e of state.effects) {
