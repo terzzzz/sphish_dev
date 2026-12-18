@@ -1,198 +1,1577 @@
-<!-- File: index.html -->
-<!-- Summary: Top-down horizontal oval arena layout with free deployment (1v1..8v8),
-              dynamic team roster chips, Warrior Builder, and elimination victory overlay. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wild Arena — Top-Down Battle Simulator</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/style.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Wild Arena: 7×7 Contraption Tactics</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --blue: #3b82f6;
+      --red: #f43f5e;
+      --amber: #f59e0b;
+      --green: #10b981;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100%;
+    }
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 10px 12px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+    }
+    .title-group h1 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: 0.3px;
+    }
+    .title-group .sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .hud-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .pill.blue { border-color: rgba(59,130,246,0.6); color: #93c5fd; }
+    .pill.red { border-color: rgba(244,63,94,0.6); color: #fda4af; }
+    .pill.timer { border-color: rgba(245,158,11,0.6); color: #fde68a; font-variant-numeric: tabular-nums; }
+    .pill.danger { border-color: #ef4444; background: rgba(239,68,68,0.2); color: #fecaca; animation: pulse 0.6s infinite alternate; }
+
+    @keyframes pulse {
+      from { opacity: 0.7; }
+      to { opacity: 1; }
+    }
+
+    .shed-banner {
+      display: none;
+      text-align: center;
+      background: linear-gradient(90deg, #991b1b, #dc2626, #991b1b);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid #fca5a5;
+      letter-spacing: 0.4px;
+      animation: pulse 0.45s infinite alternate;
+    }
+    .shed-banner.show { display: block; }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 290px;
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 780px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .board-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .board-wrap {
+      width: 100%;
+      max-width: 500px;
+      aspect-ratio: 1 / 1;
+      position: relative;
+      touch-action: manipulation;
+    }
+    canvas#board {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    button {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.06s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--green); border-color: #34d399; color: #052e16; }
+    button.blue { background: #1d4ed8; border-color: #60a5fa; }
+    button.amber { background: #b45309; border-color: #fbbf24; }
+    button.red { background: #be123c; border-color: #fb7185; }
+    button.full { flex: 1; }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(3, 46px);
+      gap: 6px;
+      justify-content: center;
+      margin: 2px auto;
+    }
+    .dpad button {
+      font-size: 18px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1e293b;
+      border: 1px solid #475569;
+    }
+    .dpad .center-btn {
+      font-size: 11px;
+      background: #78350f;
+      border-color: #f59e0b;
+      color: #fef3c7;
+    }
+
+    .status-log {
+      font-size: 12px;
+      color: #cbd5e1;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      min-height: 54px;
+      line-height: 1.4;
+    }
+    .rules-mini {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin: 0;
+      padding-left: 16px;
+    }
+    .rules-mini b { color: #e2e8f0; }
+
+    details.matrix-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    details.matrix-box summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    pre#matrixOut {
+      margin: 8px 0 0;
+      padding: 8px;
+      background: var(--panel-2);
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 10px;
+      color: #7dd3fc;
+      max-height: 150px;
+    }
+    .overlay-msg {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.82);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border-radius: 10px;
+      text-align: center;
+      padding: 16px;
+    }
+    .overlay-msg.show { display: flex; }
+    .overlay-msg h3 { margin: 0; font-size: 24px; }
+    .overlay-msg p { margin: 0; font-size: 13px; color: #cbd5e1; }
+  </style>
 </head>
-<body class="p-2 sm:p-4">
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="title-group">
+        <h1>Wild Arena — 7×7 Contraption Tactics</h1>
+        <div class="sub">Zero-RNG · Slow-Pace Prototype · Mantis &amp; Hedgehog</div>
+      </div>
+      <div class="hud-row">
+        <span class="pill blue" id="p1Hud">P1 HP: 4 | Pieces: 3</span>
+        <span class="pill timer" id="timerHud">02:00</span>
+        <span class="pill red" id="p2Hud">P2 HP: 4 | Pieces: 3</span>
+      </div>
+    </div>
 
-  <div class="max-w-[1540px] mx-auto flex flex-col md:flex-row gap-3 lg:gap-4">
+    <div class="shed-banner" id="shedBanner">⚠️ OUTER RING SHEDDING IN 3…</div>
 
-    <!-- LEFT / CENTER: Top-Down Arena Stage & Controls -->
-    <div class="flex-1 flex flex-col gap-3 min-w-0">
-
-      <!-- Top Control Bar -->
-      <div class="glass-panel rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-extrabold text-lg shadow-sm">
-            ⚔️
-          </div>
-          <div>
-            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-800 leading-tight">Wild Arena Simulator</h1>
-            <p class="text-xs text-slate-500">Top-Down Horizontal Oval • Free Deployment • 3-2-1 FIGHT Until Elimination</p>
+    <div class="main-grid">
+      <div class="board-card">
+        <div class="board-wrap" id="boardWrap">
+          <canvas id="board"></canvas>
+          <div class="overlay-msg" id="endOverlay">
+            <h3 id="endTitle">BLUE WINS!</h3>
+            <p id="endReason">Opponent Player KO'd</p>
+            <button class="primary" id="btnPlayAgain">Play Again (Setup)</button>
           </div>
         </div>
-
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <div class="flex items-center bg-slate-100 rounded-xl p-1 text-xs font-semibold">
-            <span class="px-2 text-slate-500 hidden sm:inline">Speed:</span>
-            <button data-speed="1" class="speed-btn px-2 py-1 rounded-lg bg-white text-emerald-700 shadow-sm">1x</button>
-            <button data-speed="2" class="speed-btn px-2 py-1 rounded-lg text-slate-600 hover:bg-white">2x</button>
-            <button data-speed="4" class="speed-btn px-2 py-1 rounded-lg text-slate-600 hover:bg-white">4x</button>
-          </div>
-
-          <button id="btnPause" class="game-btn px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold shadow-sm">⏸ Pause</button>
-          <button id="btnReset" class="game-btn px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold shadow-sm">↺ Reset</button>
+        <div class="btn-row" style="width:100%; max-width:500px; justify-content:space-between;">
+          <span style="font-size:11px; color:var(--muted);" id="phaseHint">
+            SETUP: Tap a Blue piece to select, tap any empty tile to place, or Start Battle.
+          </span>
         </div>
       </div>
 
-      <!-- Phase & Score Banner -->
-      <div class="glass-panel rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-3">
-          <div class="flex items-center gap-1.5">
-            <span class="w-3 h-3 rounded-full bg-blue-500 inline-block"></span>
-            <span class="text-xs sm:text-sm font-bold text-slate-700">Blue: <span id="scoreA" class="text-blue-600">0</span></span>
-            <span id="hpA" class="text-xs text-slate-500 font-semibold">(0 HP)</span>
+      <div class="side-panel">
+        <!-- Match Controls -->
+        <div class="card">
+          <h2>Match Controls</h2>
+          <div class="btn-row">
+            <button class="primary full" id="btnStart">▶ Start Battle</button>
+            <button id="btnReset">↺ Reset</button>
           </div>
-          <span class="text-slate-300 font-bold">vs</span>
-          <div class="flex items-center gap-1.5">
-            <span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span>
-            <span class="text-xs sm:text-sm font-bold text-slate-700">Red: <span id="scoreB" class="text-rose-600">0</span></span>
-            <span id="hpB" class="text-xs text-slate-500 font-semibold">(0 HP)</span>
-          </div>
-        </div>
-
-        <div id="phaseBadge" class="px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-emerald-100 text-emerald-800">
-          🎯 Free Deployment — Blue 0 vs Red 0
-        </div>
-
-        <div class="flex items-center gap-2 text-xs font-semibold text-slate-500">
-          <span id="tankModeHint">Drag warriors inside their half • Click any warrior to edit</span>
-        </div>
-      </div>
-
-      <!-- Free Deployment Setup Bar (visible in SETUP phase) -->
-      <div id="setupPanel" class="glass-panel rounded-2xl px-3.5 py-2.5 flex flex-col gap-2 border-emerald-200 bg-emerald-50/70">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-            <span class="text-xs font-extrabold text-blue-800 mr-1">🔵 Blue (Left):</span>
-            <div id="teamASlots" class="flex flex-wrap items-center gap-1.5"></div>
-          </div>
-          <div class="flex items-center gap-1.5 flex-shrink-0">
-            <button id="btnCreateTeamA" class="game-btn px-2.5 py-1 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-xs font-bold shadow-sm">➕ Add Blue (0)</button>
-            <button id="btnQuickFillA" class="game-btn px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-blue-700 border border-blue-200 text-xs font-bold shadow-sm">🎲 Fill 3 Blue</button>
+          <div class="btn-row">
+            <button class="blue full" id="btnAiToggle">P1: Human</button>
+            <button class="amber" id="btnSpeed">Speed: 1.0×</button>
+            <button class="red" id="btnTestShed" title="Trigger 3s ring-shed countdown">⚡ Test Shed</button>
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-emerald-200/70">
-          <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-            <span class="text-xs font-extrabold text-rose-800 mr-1">🔴 Red (Right):</span>
-            <div id="teamBSlots" class="flex flex-wrap items-center gap-1.5"></div>
+        <!-- Setup / Piece Controls -->
+        <div class="card" id="pieceCard">
+          <h2>Selected Blue Piece</h2>
+          <div class="btn-row">
+            <button class="full" id="btnSwapType">Swap: Mantis / Hedgehog</button>
+            <button class="amber full" id="btnRotate">↻ Rotate (Ready)</button>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5 flex-shrink-0">
-            <button id="btnCreateTeamB" class="game-btn px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold shadow-sm">➕ Add Red (0)</button>
-            <button id="btnQuickFillB" class="game-btn px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-rose-700 border border-rose-200 text-xs font-bold shadow-sm">🎲 Fill 3 Red</button>
-            <button id="btnStartMatch" disabled class="game-btn px-4 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-extrabold shadow-sm">▶ 3-2-1 FIGHT!</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Horizontal Oval Arena Canvas Container -->
-      <div class="glass-panel rounded-3xl p-2 sm:p-3 relative overflow-hidden">
-        <div id="canvasWrapper" class="relative w-full h-[380px] sm:h-[460px] lg:h-[520px] xl:h-[560px] rounded-2xl overflow-hidden bg-gradient-to-b from-emerald-50/70 to-slate-100/80">
-          <canvas id="bowlCanvas"></canvas>
-
-          <div id="winnerOverlay" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 z-20">
-            <div class="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl border border-slate-100">
-              <div class="text-4xl mb-2">🏆</div>
-              <h2 id="winnerTitle" class="text-2xl font-extrabold text-slate-800 mb-1">Blue Team Wins!</h2>
-              <p id="winnerSub" class="text-sm text-slate-500 mb-5"></p>
-              <div class="flex flex-wrap gap-2 justify-center">
-                <button id="btnRematchSetup" class="game-btn px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">🎯 Free Setup</button>
-                <button id="btnRematchQuiet" class="game-btn px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-600 text-white text-xs font-bold shadow">⚔️ 2v2 Duel</button>
-                <button id="btnRematchRandom" class="game-btn px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-bold shadow">🎲 Random 3v3</button>
-              </div>
-            </div>
+          <div style="font-size:11px; color:var(--muted);" id="selInfo">
+            Tap a Blue contraption on the board to select it.
           </div>
         </div>
-      </div>
 
-      <!-- Compact Live Battle Log -->
-      <div class="glass-panel rounded-2xl p-3">
-        <div class="flex items-center justify-between mb-1.5">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Live Battle Log</span>
-          <span class="text-[11px] text-slate-400">Active-Only Combat • No Timer • Elimination Rules</span>
+        <!-- Mobile / Click D-Pad -->
+        <div class="card">
+          <h2>Move / Push (WASD, Arrows, or Tap Adjacent Tile)</h2>
+          <div class="dpad">
+            <div></div>
+            <button id="mvN" aria-label="Up">▲</button>
+            <div></div>
+            <button id="mvW" aria-label="Left">◀</button>
+            <button class="center-btn" id="mvRot">↻<br>ROT</button>
+            <button id="mvE" aria-label="Right">▶</button>
+            <div></div>
+            <button id="mvS" aria-label="Down">▼</button>
+            <div></div>
+          </div>
         </div>
-        <div id="eventLog" class="h-24 overflow-y-auto text-xs space-y-1 pr-1 font-medium text-slate-600">
-          <div class="text-emerald-700">⚔️ Welcome to Wild Arena!</div>
+
+        <!-- Event Log -->
+        <div class="card">
+          <h2>Battle Feed</h2>
+          <div class="status-log" id="statusLog">
+            Ready in Setup Mode. Arrange your 3 Blue pieces or press Start Battle!
+          </div>
+          <ul class="rules-mini">
+            <li><b>Push:</b> Walk into 1–3 of your own pieces to slide them together. Players walk through each other and cannot directly push enemy pieces.</li>
+            <li><b>Mantis (M):</b> Stationary. Watches 1–2 tiles ahead (nearest first). Locks &amp; ghosts both (walk-through, unpushable) until target HP hits 0.</li>
+            <li><b>Hedgehog (H):</b> Stationary. Green front is safe; 3 spiked sides deal 1 dmg + 1-tile bounce away (0 CD, ring-outs off edges!).</li>
+            <li><b>Rotate (↻ / R):</b> 3s public 🚨 alert → instant 90° snap → 15s cooldown.</li>
+            <li><b>Sudden Death:</b> After 120s, outer ring sheds every 30s.</li>
+          </ul>
         </div>
       </div>
     </div>
 
-    <!-- RIGHT SIDEBAR: Warrior Builder -->
-    <div class="w-full md:w-[320px] xl:w-[360px] flex-shrink-0 flex flex-col gap-2.5">
-
-      <div class="glass-panel rounded-2xl p-3">
-        <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Quick Tests &amp; Modes</div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1.5">
-          <button id="btnStartSetup" class="game-btn w-full py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5">
-            🎯 Free Setup Mode (1v1 to 8v8)
-          </button>
-          <button id="btnPresetQuiet" class="game-btn w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5">
-            ⚔️ 2v2 Duel (Mantis/Hedgehog vs Croc/Deer)
-          </button>
-          <button id="btnPresetRandom" class="game-btn w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5">
-            🎲 Instant Random 3v3 Land Clash
-          </button>
-        </div>
+    <details class="matrix-box" id="matrixDetails">
+      <summary>🧠 AI State Matrix Encoder (7×7×14 = 686 floats for future NN training)</summary>
+      <div style="margin-top:6px;">
+        Channels per tile: P1, P2, P1-Mantis, P1-Hedgehog, P2-Mantis, P2-Hedgehog, DirN, DirE, DirS, DirW, Ghosted, Alerting, ActiveTile, HP/4.
       </div>
-
-      <div class="glass-panel rounded-2xl p-3.5 flex flex-col gap-2.5">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-extrabold text-slate-800">Warrior Builder</h2>
-          <button id="btnRandomize" class="game-btn text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg">🎲 Randomize</button>
-        </div>
-
-        <div id="editingBanner" class="hidden rounded-xl bg-blue-50 border border-blue-200 px-2.5 py-1.5 flex items-center justify-between gap-2">
-          <span id="editingBannerText" class="text-[11px] font-bold text-blue-800">✏️ Editing Warrior #1</span>
-          <div class="flex items-center gap-2 flex-shrink-0">
-            <button id="btnRemoveSelectedFish" class="text-[11px] font-bold text-rose-600 hover:underline">🗑️ Remove</button>
-            <button id="btnDeselectFish" class="text-[11px] font-bold text-blue-600 hover:underline">Done</button>
-          </div>
-        </div>
-
-        <div id="teamToggleRow" class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
-          <button id="btnTeamA" class="py-1.5 rounded-lg text-xs font-bold bg-blue-500 text-white shadow-sm">🔵 Blue (Left)</button>
-          <button id="btnTeamB" class="py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white">🔴 Red (Right)</button>
-        </div>
-
-        <!-- Slot 1: Animal Class -->
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">1. Animal Warrior <span class="font-normal text-slate-400">(500 HP Base)</span></label>
-          <select id="selectAnimal" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400"></select>
-          <div id="animalInfo" class="mt-1 text-[11px] text-slate-500 px-1"></div>
-        </div>
-
-        <!-- Slot 2: Species Variant -->
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">2. Species Variant</label>
-          <select id="selectSpecies" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400"></select>
-          <div id="speciesInfo" class="mt-1.5 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[11px] leading-relaxed text-slate-600"></div>
-        </div>
-
-        <!-- Custom Paint Swatches -->
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label class="text-xs font-bold text-slate-600">Custom Paint</label>
-            <button id="btnDefaultColor" class="text-[11px] font-semibold text-emerald-700 hover:underline">Use Species Default</button>
-          </div>
-          <div id="swatchContainer" class="flex flex-wrap gap-2"></div>
-        </div>
-
-        <button id="btnSpawn" class="game-btn w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 disabled:from-slate-300 disabled:to-slate-300 disabled:cursor-not-allowed text-white text-sm font-extrabold shadow-md">
-          ➕ Deploy Team A #1 (Left)
-        </button>
-      </div>
-    </div>
+      <pre id="matrixOut">Open during battle to inspect live tensor stats...</pre>
+    </details>
   </div>
 
-  <script type="module" src="./js/main.js"></script>
+<script>
+(() => {
+  // =========================================================================
+  // 1. TUNING CONSTANTS (Slow-pace defaults; raise GAME_SPEED later)
+  // =========================================================================
+  const GRID = 7;
+  const CENTER = 3;
+  const TUNING = {
+    GAME_SPEED: 1.0,
+    PLAYER_STEP_SEC: 0.70,
+    PUSH_STEP_SEC: 0.90,
+    ROTATE_COOLDOWN_SEC: 15.0,
+    ROTATE_ALERT_SEC: 3.0,
+    MANTIS_RANGE: 2,
+    MANTIS_BITE_SEC: 0.90,
+    HEDGEHOG_DMG: 1,
+    MATCH_TIME_SEC: 120.0,
+    SHED_INTERVAL_SEC: 30.0,
+    SHED_WARN_SEC: 3.0,
+    START_HP_PLAYER: 4,
+    START_HP_UNIT: 4
+  };
+
+  // Cardinal directions: 0=N, 1=E, 2=S, 3=W
+  const DIRS = [
+    { name: 'N', dx: 0, dy: -1, ang: -Math.PI / 2 },
+    { name: 'E', dx: 1, dy: 0,  ang: 0 },
+    { name: 'S', dx: 0, dy: 1,  ang: Math.PI / 2 },
+    { name: 'W', dx: -1, dy: 0, ang: Math.PI }
+  ];
+
+  // =========================================================================
+  // 2. AUDIO SFX (Lightweight WebAudio, zero external files)
+  // =========================================================================
+  let audioCtx = null;
+  function beep(freq, dur = 0.08, type = 'triangle', vol = 0.08) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
+  }
+
+  // =========================================================================
+  // 3. STATE CREATION & HELPERS
+  // =========================================================================
+  let nextId = 1;
+  function makeUnit(team, kind, gx, gy, dir = 1) {
+    return {
+      id: nextId++,
+      team,        // 'A' (Blue/P1) or 'B' (Red/P2)
+      kind,        // 'PLAYER' | 'MANTIS' | 'HEDGEHOG'
+      gx,
+      gy,
+      dir,         // 0=N, 1=E, 2=S, 3=W
+      hp: kind === 'PLAYER' ? TUNING.START_HP_PLAYER : TUNING.START_HP_UNIT,
+      maxHp: kind === 'PLAYER' ? TUNING.START_HP_PLAYER : TUNING.START_HP_UNIT,
+      alive: true,
+      // Grapple lock fields
+      lockedBy: null,
+      lockedTarget: null,
+      biteTimer: 0,
+      justMoved: false,
+      flashTimer: 0
+    };
+  }
+
+  function createInitialState() {
+    nextId = 1;
+    const units = [
+      makeUnit('A', 'PLAYER', 0, 0, 1),
+      makeUnit('B', 'PLAYER', 6, 6, 3),
+
+      // P1 (Blue) L-shaped cluster near center
+      makeUnit('A', 'MANTIS',   2, 1, 1),
+      makeUnit('A', 'HEDGEHOG', 1, 2, 0),
+      makeUnit('A', 'MANTIS',   2, 2, 2),
+
+      // P2 (Red) mirrored L-shaped cluster
+      makeUnit('B', 'MANTIS',   4, 5, 3),
+      makeUnit('B', 'HEDGEHOG', 5, 4, 2),
+      makeUnit('B', 'MANTIS',   4, 4, 0)
+    ];
+
+    return {
+      phase: 'SETUP', // 'SETUP' | 'BATTLE' | 'OVER'
+      winner: null,
+      winReason: '',
+      matchTimer: TUNING.MATCH_TIME_SEC,
+      suddenDeath: false,
+      shedRing: 0, // 0=7x7, 1=5x5, 2=3x3, 3=1x1
+      shedTimer: TUNING.SHED_INTERVAL_SEC,
+      lastWarnBeep: -1,
+      teams: {
+        A: { stepCd: 0, rotateCd: 0, pendingRotate: null },
+        B: { stepCd: 0, rotateCd: 0, pendingRotate: null }
+      },
+      units,
+      selectedId: units[2].id, // Select first Blue contraption by default
+      p1IsAi: false,
+      aiThinkTimerA: 0.25,
+      aiThinkTimerB: 0.30,
+      log: 'Setup Mode: Tap a Blue piece to move/swap/turn, then press Start Battle.'
+    };
+  }
+
+  let state = createInitialState();
+
+  function cloneState(s) {
+    return {
+      phase: s.phase,
+      winner: s.winner,
+      winReason: s.winReason,
+      matchTimer: s.matchTimer,
+      suddenDeath: s.suddenDeath,
+      shedRing: s.shedRing,
+      shedTimer: s.shedTimer,
+      lastWarnBeep: s.lastWarnBeep,
+      teams: {
+        A: {
+          stepCd: s.teams.A.stepCd,
+          rotateCd: s.teams.A.rotateCd,
+          pendingRotate: s.teams.A.pendingRotate ? { ...s.teams.A.pendingRotate } : null
+        },
+        B: {
+          stepCd: s.teams.B.stepCd,
+          rotateCd: s.teams.B.rotateCd,
+          pendingRotate: s.teams.B.pendingRotate ? { ...s.teams.B.pendingRotate } : null
+        }
+      },
+      units: s.units.map(u => ({ ...u })),
+      selectedId: s.selectedId,
+      p1IsAi: s.p1IsAi,
+      aiThinkTimerA: s.aiThinkTimerA,
+      aiThinkTimerB: s.aiThinkTimerB,
+      log: s.log
+    };
+  }
+
+  function inActiveBounds(s, gx, gy) {
+    const r = s.shedRing;
+    return gx >= r && gx <= (GRID - 1 - r) && gy >= r && gy <= (GRID - 1 - r);
+  }
+
+  function isGhosted(u) {
+    return u.lockedBy !== null || u.lockedTarget !== null;
+  }
+
+  function getUnitById(s, id) {
+    return s.units.find(u => u.id === id) || null;
+  }
+
+  function getPlayer(s, team) {
+    return s.units.find(u => u.team === team && u.kind === 'PLAYER') || null;
+  }
+
+  function getContraptions(s, team) {
+    return s.units.filter(u => u.team === team && u.kind !== 'PLAYER' && u.alive);
+  }
+
+  function getSolidContraptionAt(s, gx, gy) {
+    return s.units.find(u =>
+      u.alive && u.kind !== 'PLAYER' && !isGhosted(u) && u.gx === gx && u.gy === gy
+    ) || null;
+  }
+
+  function getAnySolidAt(s, gx, gy, ignorePlayerTeam = null) {
+    return s.units.find(u =>
+      u.alive && !isGhosted(u) && u.gx === gx && u.gy === gy &&
+      !(u.kind === 'PLAYER' && (ignorePlayerTeam === 'ALL' || u.team === ignorePlayerTeam))
+    ) || null;
+  }
+
+  function unlockPair(s, u) {
+    if (u.lockedTarget !== null) {
+      const t = getUnitById(s, u.lockedTarget);
+      if (t) t.lockedBy = null;
+      u.lockedTarget = null;
+    }
+    if (u.lockedBy !== null) {
+      const m = getUnitById(s, u.lockedBy);
+      if (m) m.lockedTarget = null;
+      u.lockedBy = null;
+    }
+  }
+
+  function killUnit(s, u, reason, silent = false) {
+    if (!u || !u.alive) return;
+    u.hp = 0;
+    u.alive = false;
+    unlockPair(s, u);
+    const tState = s.teams[u.team];
+    if (tState.pendingRotate && tState.pendingRotate.pieceId === u.id) {
+      tState.pendingRotate = null;
+    }
+    if (!silent) {
+      const side = u.team === 'A' ? 'Blue' : 'Red';
+      s.log = `${side} ${u.kind} eliminated (${reason})!`;
+      beep(160, 0.16, 'sawtooth', 0.1);
+    }
+  }
+
+  function damageUnit(s, u, dmg, reason, silent = false) {
+    if (!u || !u.alive) return;
+    u.hp -= dmg;
+    u.flashTimer = 0.25;
+    if (u.hp <= 0) {
+      killUnit(s, u, reason, silent);
+    } else if (!silent) {
+      beep(300, 0.06, 'square', 0.06);
+    }
+  }
+
+  function checkVictory(s, silent = false) {
+    if (s.phase !== 'BATTLE') return;
+    const pA = getPlayer(s, 'A');
+    const pB = getPlayer(s, 'B');
+    const cA = getContraptions(s, 'A').length;
+    const cB = getContraptions(s, 'B').length;
+
+    const aLost = !pA.alive || cA === 0;
+    const bLost = !pB.alive || cB === 0;
+
+    if (aLost && bLost) {
+      s.phase = 'OVER';
+      s.winner = 'DRAW';
+      s.winReason = 'Simultaneous elimination!';
+    } else if (bLost) {
+      s.phase = 'OVER';
+      s.winner = 'A';
+      s.winReason = !pB.alive ? 'Red Player KO!' : 'All Red pieces eliminated!';
+    } else if (aLost) {
+      s.phase = 'OVER';
+      s.winner = 'B';
+      s.winReason = !pA.alive ? 'Blue Player KO!' : 'All Blue pieces eliminated!';
+    }
+    if (s.phase === 'OVER' && !silent) {
+      s.log = `${s.winner === 'A' ? 'BLUE WINS' : s.winner === 'B' ? 'RED WINS' : 'DRAW'} — ${s.winReason}`;
+      beep(s.winner === 'A' ? 660 : 220, 0.28, 'triangle', 0.12);
+    }
+  }
+
+  // =========================================================================
+  // 4. DETERMINISTIC ACTIONS (MOVE/PUSH, HEDGEHOG QUIL-BOUNCE, ROTATE, MANTIS)
+  // =========================================================================
+  function isHedgehogSpikedSide(hog, incomingDx, incomingDy) {
+    // Incoming attack moves along (incomingDx, incomingDy) into hog.
+    // Front of hog faces DIRS[hog.dir]. Attack hits front if incoming == opposite of hog.dir.
+    const f = DIRS[hog.dir];
+    const hitsFront = (incomingDx === -f.dx && incomingDy === -f.dy);
+    return !hitsFront;
+  }
+
+  function knockbackUnit(s, target, dx, dy, reason, silent = false) {
+    const nx = target.gx + dx;
+    const ny = target.gy + dy;
+    if (!inActiveBounds(s, nx, ny)) {
+      killUnit(s, target, 'RING-OUT!', silent);
+      return;
+    }
+    // Knockback lands if destination has no solid contraption (players are transparent to players)
+    const blocker = target.kind === 'PLAYER'
+      ? getSolidContraptionAt(s, nx, ny)
+      : getAnySolidAt(s, nx, ny, 'NONE');
+    if (!blocker) {
+      target.gx = nx;
+      target.gy = ny;
+      target.justMoved = true;
+    }
+  }
+
+  function tryMoveOrPush(s, team, dirIdx, silent = false) {
+    if (s.phase !== 'BATTLE') return false;
+    const tState = s.teams[team];
+    const player = getPlayer(s, team);
+    if (!player || !player.alive || isGhosted(player) || tState.stepCd > 0) return false;
+
+    const { dx, dy } = DIRS[dirIdx];
+    const nx = player.gx + dx;
+    const ny = player.gy + dy;
+    player.dir = dirIdx;
+
+    // Prevent voluntary suicide step off the cliff
+    if (!inActiveBounds(s, nx, ny)) return false;
+
+    // Players are transparent to each other, so only check solid contraptions
+    const first = getSolidContraptionAt(s, nx, ny);
+
+    // Case 1: Empty tile (or only other player / ghosted pair) -> normal walk
+    if (!first) {
+      player.gx = nx;
+      player.gy = ny;
+      player.justMoved = true;
+      tState.stepCd = TUNING.PLAYER_STEP_SEC;
+      if (!silent) beep(420, 0.04, 'sine', 0.04);
+      resolveMantises(s, 0, silent);
+      checkVictory(s, silent);
+      return true;
+    }
+
+    // Case 2: Enemy contraption -> melee bump / attack
+    if (first.team !== team) {
+      if (first.kind === 'HEDGEHOG' && isHedgehogSpikedSide(first, dx, dy)) {
+        // Bumped spiked side -> 1 dmg + bounce player back 1 tile!
+        damageUnit(s, player, TUNING.HEDGEHOG_DMG, 'Hedgehog Quills', silent);
+        if (player.alive) {
+          knockbackUnit(s, player, -dx, -dy, 'Hedgehog Bounce', silent);
+        }
+        if (!silent) {
+          s.log = `${team === 'A' ? 'Blue' : 'Red'} bounced off Hedgehog quills!`;
+          beep(240, 0.09, 'sawtooth', 0.08);
+        }
+      } else {
+        // Safe front of Hedgehog or blind side/back of Mantis -> deal 1 dmg
+        damageUnit(s, first, 1, 'Player Strike', silent);
+        if (!silent) {
+          s.log = `${team === 'A' ? 'Blue' : 'Red'} struck enemy ${first.kind}!`;
+        }
+      }
+      tState.stepCd = TUNING.PLAYER_STEP_SEC;
+      resolveMantises(s, 0, silent);
+      checkVictory(s, silent);
+      return true;
+    }
+
+    // Case 3: Own contraption -> chain-push 1..3 own pieces in a row
+    const chain = [];
+    let cx = nx;
+    let cy = ny;
+    while (true) {
+      const piece = getSolidContraptionAt(s, cx, cy);
+      if (piece && piece.team === team) {
+        chain.push(piece);
+        cx += dx;
+        cy += dy;
+      } else {
+        break;
+      }
+    }
+
+    // Check what sits at the end of the push chain (cx, cy)
+    const enemyAtEnd = inActiveBounds(s, cx, cy)
+      ? s.units.find(u => u.alive && !isGhosted(u) && u.team !== team && u.gx === cx && u.gy === cy)
+      : null;
+
+    if (enemyAtEnd) {
+      // Cannot directly push opponent blocks!
+      // Exception: pushing own Hedgehog's spiked side against an adjacent enemy triggers its quill bumper!
+      const frontPiece = chain[chain.length - 1];
+      const frontIsSpikedHog = frontPiece.kind === 'HEDGEHOG' &&
+        (DIRS[frontPiece.dir].dx !== dx || DIRS[frontPiece.dir].dy !== dy);
+
+      if (frontIsSpikedHog) {
+        damageUnit(s, enemyAtEnd, TUNING.HEDGEHOG_DMG, 'Hedgehog Bumper', silent);
+        if (enemyAtEnd.alive) {
+          knockbackUnit(s, enemyAtEnd, dx, dy, 'Hedgehog Bumper', silent);
+        }
+        if (!silent) {
+          s.log = `${team === 'A' ? 'Blue' : 'Red'} Hedgehog bounced enemy ${enemyAtEnd.kind}!`;
+          beep(520, 0.09, 'square', 0.08);
+        }
+        tState.stepCd = TUNING.PUSH_STEP_SEC;
+        resolveMantises(s, 0, silent);
+        checkVictory(s, silent);
+        return true;
+      }
+
+      // If pushing into an enemy Hedgehog's spiked side, bounce our front piece back (takes 1 dmg)
+      if (enemyAtEnd.kind === 'HEDGEHOG' && isHedgehogSpikedSide(enemyAtEnd, dx, dy)) {
+        damageUnit(s, frontPiece, TUNING.HEDGEHOG_DMG, 'Enemy Hedgehog Quills', silent);
+        if (!silent) {
+          s.log = `Push blocked by enemy Hedgehog quills!`;
+          beep(220, 0.08, 'sawtooth', 0.07);
+        }
+        tState.stepCd = TUNING.PUSH_STEP_SEC;
+        checkVictory(s, silent);
+        return true;
+      }
+
+      // Blocked by solid enemy unit
+      if (!silent) beep(150, 0.05, 'sine', 0.04);
+      return false;
+    }
+
+    // Slide chain back-to-front
+    for (let i = chain.length - 1; i >= 0; i--) {
+      const p = chain[i];
+      p.gx += dx;
+      p.gy += dy;
+      p.justMoved = true;
+      if (!inActiveBounds(s, p.gx, p.gy)) {
+        killUnit(s, p, 'PUSHED OFF EDGE!', silent);
+      }
+    }
+    player.gx = nx;
+    player.gy = ny;
+    player.justMoved = true;
+    tState.stepCd = TUNING.PUSH_STEP_SEC;
+    if (!silent) beep(310, 0.06, 'triangle', 0.06);
+
+    resolveMantises(s, 0, silent);
+    checkVictory(s, silent);
+    return true;
+  }
+
+  function tryQueueRotate(s, team, pieceId, silent = false) {
+    if (s.phase !== 'BATTLE') return false;
+    const tState = s.teams[team];
+    if (tState.rotateCd > 0 || tState.pendingRotate) return false;
+    const piece = getUnitById(s, pieceId);
+    if (!piece || !piece.alive || piece.team !== team || piece.kind === 'PLAYER' || isGhosted(piece)) {
+      return false;
+    }
+    const targetDir = (piece.dir + 1) % 4;
+    tState.pendingRotate = {
+      pieceId: piece.id,
+      timer: TUNING.ROTATE_ALERT_SEC,
+      targetDir
+    };
+    if (!silent) {
+      s.log = `🚨 ${team === 'A' ? 'Blue' : 'Red'} ${piece.kind} rotating to ${DIRS[targetDir].name} in 3s!`;
+      beep(780, 0.09, 'square', 0.07);
+    }
+    return true;
+  }
+
+  function resolveMantises(s, dt, silent = false) {
+    // 1. Tick active grapple locks
+    for (const u of s.units) {
+      if (!u.alive || u.kind !== 'MANTIS' || u.lockedTarget === null) continue;
+      const target = getUnitById(s, u.lockedTarget);
+      if (!target || !target.alive) {
+        u.lockedTarget = null;
+        continue;
+      }
+      u.biteTimer -= dt;
+      if (u.biteTimer <= 0) {
+        u.biteTimer = TUNING.MANTIS_BITE_SEC;
+        damageUnit(s, target, 1, 'Mantis Grapple', silent);
+        if (!target.alive) {
+          u.lockedTarget = null;
+        }
+      }
+    }
+
+    // 2. Acquire new targets: stationary/waiting Mantises strike FIRST (Defender Advantage)
+    const mantises = s.units
+      .filter(u => u.alive && u.kind === 'MANTIS' && !isGhosted(u))
+      .sort((a, b) => Number(a.justMoved) - Number(b.justMoved));
+
+    for (const m of mantises) {
+      if (!m.alive || isGhosted(m)) continue;
+      const f = DIRS[m.dir];
+      let chosen = null;
+
+      for (let dist = 1; dist <= TUNING.MANTIS_RANGE; dist++) {
+        const tx = m.gx + f.dx * dist;
+        const ty = m.gy + f.dy * dist;
+        if (!inActiveBounds(s, tx, ty)) break;
+
+        // Check for unlocked enemy at this tile (nearest priority!)
+        const enemy = s.units.find(u =>
+          u.alive && !isGhosted(u) && u.team !== m.team && u.gx === tx && u.gy === ty
+        );
+        if (enemy) {
+          chosen = enemy;
+          break;
+        }
+        // Solid friendly piece blocks line-of-sight to tile 2
+        const friendlySolid = s.units.find(u =>
+          u.alive && !isGhosted(u) && u.team === m.team && u.kind !== 'PLAYER' && u.gx === tx && u.gy === ty
+        );
+        if (friendlySolid) break;
+      }
+
+      if (chosen) {
+        // Mantis strikes onto target's tile; both become ghosted until target HP hits 0
+        m.gx = chosen.gx;
+        m.gy = chosen.gy;
+        m.lockedTarget = chosen.id;
+        chosen.lockedBy = m.id;
+        m.biteTimer = TUNING.MANTIS_BITE_SEC;
+
+        // Cancel any pending rotation on either unit
+        for (const tm of ['A', 'B']) {
+          const pr = s.teams[tm].pendingRotate;
+          if (pr && (pr.pieceId === m.id || pr.pieceId === chosen.id)) {
+            s.teams[tm].pendingRotate = null;
+          }
+        }
+        if (!silent) {
+          s.log = `🦗 ${m.team === 'A' ? 'Blue' : 'Red'} Mantis locked onto enemy ${chosen.kind}!`;
+          beep(580, 0.12, 'sawtooth', 0.09);
+        }
+      }
+    }
+
+    for (const u of s.units) u.justMoved = false;
+  }
+
+  function stepSimulation(s, dt, silent = false) {
+    if (s.phase !== 'BATTLE') return;
+
+    // Timers per team
+    for (const tm of ['A', 'B']) {
+      const tState = s.teams[tm];
+      if (tState.stepCd > 0) tState.stepCd = Math.max(0, tState.stepCd - dt);
+      if (tState.rotateCd > 0) tState.rotateCd = Math.max(0, tState.rotateCd - dt);
+
+      if (tState.pendingRotate) {
+        tState.pendingRotate.timer -= dt;
+        if (tState.pendingRotate.timer <= 0) {
+          const piece = getUnitById(s, tState.pendingRotate.pieceId);
+          if (piece && piece.alive && !isGhosted(piece)) {
+            piece.dir = tState.pendingRotate.targetDir;
+            tState.rotateCd = TUNING.ROTATE_COOLDOWN_SEC;
+            if (!silent) {
+              s.log = `↻ ${tm === 'A' ? 'Blue' : 'Red'} ${piece.kind} snapped to ${DIRS[piece.dir].name}! (15s CD)`;
+              beep(920, 0.09, 'triangle', 0.09);
+            }
+          }
+          tState.pendingRotate = null;
+        }
+      }
+    }
+
+    // Flash decay
+    for (const u of s.units) {
+      if (u.flashTimer > 0) u.flashTimer = Math.max(0, u.flashTimer - dt);
+    }
+
+    // Match timer & 30s Sudden Death outer-ring shed
+    if (!s.suddenDeath) {
+      s.matchTimer = Math.max(0, s.matchTimer - dt);
+      if (s.matchTimer <= 0) {
+        s.suddenDeath = true;
+        s.shedTimer = TUNING.SHED_INTERVAL_SEC;
+        if (!silent) s.log = '⚠️ SUDDEN DEATH! Outer ring sheds every 30s!';
+      }
+    } else if (s.shedRing < 3) {
+      s.shedTimer -= dt;
+      if (!silent && s.shedTimer <= TUNING.SHED_WARN_SEC && s.shedTimer > 0) {
+        const sec = Math.ceil(s.shedTimer);
+        if (sec !== s.lastWarnBeep) {
+          s.lastWarnBeep = sec;
+          beep(640, 0.07, 'square', 0.06);
+        }
+      }
+      if (s.shedTimer <= 0) {
+        s.shedRing += 1;
+        s.shedTimer = TUNING.SHED_INTERVAL_SEC;
+        s.lastWarnBeep = -1;
+        if (!silent) {
+          s.log = `💥 Outer ring collapsed! Arena is now ${GRID - s.shedRing * 2}×${GRID - s.shedRing * 2}!`;
+          beep(130, 0.25, 'sawtooth', 0.12);
+        }
+        for (const u of s.units) {
+          if (u.alive && !inActiveBounds(s, u.gx, u.gy)) {
+            killUnit(s, u, 'RING SHED!', silent);
+          }
+        }
+      }
+    }
+
+    resolveMantises(s, dt, silent);
+    checkVictory(s, silent);
+  }
+
+  // =========================================================================
+  // 5. ZERO-RNG LOOKAHEAD AI & 7x7x14 STATE MATRIX ENCODER
+  // =========================================================================
+  function isInEnemyMantisThreat(s, team, gx, gy) {
+    for (const m of s.units) {
+      if (!m.alive || m.team === team || m.kind !== 'MANTIS' || isGhosted(m)) continue;
+      const f = DIRS[m.dir];
+      for (let dist = 1; dist <= TUNING.MANTIS_RANGE; dist++) {
+        if (m.gx + f.dx * dist === gx && m.gy + f.dy * dist === gy) return true;
+      }
+    }
+    return false;
+  }
+
+  function evaluateBoard(s, team) {
+    const opp = team === 'A' ? 'B' : 'A';
+    if (s.phase === 'OVER') {
+      if (s.winner === team) return 10000;
+      if (s.winner === opp) return -10000;
+      return 0;
+    }
+
+    const myP = getPlayer(s, team);
+    const opP = getPlayer(s, opp);
+    const myUnits = getContraptions(s, team);
+    const opUnits = getContraptions(s, opp);
+
+    let score = 0;
+    score += (myP.hp - opP.hp) * 140;
+    score += (myUnits.length - opUnits.length) * 120;
+    score += myUnits.reduce((a, u) => a + u.hp * 22, 0);
+    score -= opUnits.reduce((a, u) => a + u.hp * 22, 0);
+
+    // Grapple advantage
+    for (const u of s.units) {
+      if (!u.alive || u.lockedTarget === null) continue;
+      const t = getUnitById(s, u.lockedTarget);
+      if (!t) continue;
+      const val = t.kind === 'PLAYER' ? 320 : 95;
+      score += (u.team === team ? val : -val);
+    }
+
+    // Avoid standing in enemy Mantis vision
+    if (myP.alive && !isGhosted(myP) && isInEnemyMantisThreat(s, team, myP.gx, myP.gy)) {
+      score -= 220;
+    }
+    for (const u of myUnits) {
+      if (!isGhosted(u) && isInEnemyMantisThreat(s, team, u.gx, u.gy)) score -= 85;
+    }
+
+    // Center control (especially important before shed!)
+    const shedWeight = (s.suddenDeath && s.shedTimer < 8) ? 28 : 6;
+    const distCenter = (u) => Math.abs(u.gx - CENTER) + Math.abs(u.gy - CENTER);
+    if (myP.alive) score -= distCenter(myP) * shedWeight;
+    for (const u of myUnits) score -= distCenter(u) * (shedWeight * 0.6);
+
+    // Encourage engaging toward opponent or own pushable pieces
+    if (myP.alive && opP.alive) {
+      const dOpp = Math.abs(myP.gx - opP.gx) + Math.abs(myP.gy - opP.gy);
+      score -= dOpp * 4;
+      for (const u of myUnits) {
+        const dPiece = Math.abs(myP.gx - u.gx) + Math.abs(myP.gy - u.gy);
+        score -= dPiece * 2.5;
+        // Reward Mantis aiming toward enemy player
+        if (u.kind === 'MANTIS') {
+          const f = DIRS[u.dir];
+          const aligned = (f.dx !== 0 && u.gy === opP.gy && Math.sign(opP.gx - u.gx) === f.dx) ||
+                          (f.dy !== 0 && u.gx === opP.gx && Math.sign(opP.gy - u.gy) === f.dy);
+          if (aligned) score += 26;
+        }
+      }
+    }
+
+    return score;
+  }
+
+  function runAiDecision(s, team) {
+    const tState = s.teams[team];
+    const myP = getPlayer(s, team);
+    if (!myP || !myP.alive || isGhosted(myP)) return;
+
+    let bestScore = evaluateBoard(s, team) - 2; // Slight bias against idling
+    let bestAction = null;
+
+    // 1. Evaluate 4 directional moves/pushes
+    if (tState.stepCd <= 0) {
+      for (let d = 0; d < 4; d++) {
+        const sim = cloneState(s);
+        if (tryMoveOrPush(sim, team, d, true)) {
+          const sc = evaluateBoard(sim, team);
+          if (sc > bestScore) {
+            bestScore = sc;
+            bestAction = { type: 'MOVE', dir: d };
+          }
+        }
+      }
+    }
+
+    // 2. Evaluate Rotate options when cooldown ready
+    if (tState.rotateCd <= 0 && !tState.pendingRotate) {
+      for (const u of getContraptions(s, team)) {
+        if (isGhosted(u)) continue;
+        const sim = cloneState(s);
+        const su = getUnitById(sim, u.id);
+        su.dir = (su.dir + 1) % 4;
+        resolveMantises(sim, 0, true);
+        const sc = evaluateBoard(sim, team) - 18; // Reserve 15s CD for meaningful rotations
+        if (sc > bestScore) {
+          bestScore = sc;
+          bestAction = { type: 'ROTATE', pieceId: u.id };
+        }
+      }
+    }
+
+    if (!bestAction) return;
+    if (bestAction.type === 'MOVE') {
+      tryMoveOrPush(s, team, bestAction.dir, false);
+    } else if (bestAction.type === 'ROTATE') {
+      tryQueueRotate(s, team, bestAction.pieceId, false);
+    }
+  }
+
+  function encodeStateMatrix(s) {
+    // 7 x 7 x 14 = 686 floats
+    const C = 14;
+    const tensor = new Float32Array(GRID * GRID * C);
+    for (let gy = 0; gy < GRID; gy++) {
+      for (let gx = 0; gx < GRID; gx++) {
+        const base = (gy * GRID + gx) * C;
+        tensor[base + 12] = inActiveBounds(s, gx, gy) ? 1 : 0;
+      }
+    }
+    for (const u of s.units) {
+      if (!u.alive || u.gx < 0 || u.gx >= GRID || u.gy < 0 || u.gy >= GRID) continue;
+      const base = (u.gy * GRID + u.gx) * C;
+      if (u.team === 'A' && u.kind === 'PLAYER') tensor[base + 0] = 1;
+      if (u.team === 'B' && u.kind === 'PLAYER') tensor[base + 1] = 1;
+      if (u.team === 'A' && u.kind === 'MANTIS') tensor[base + 2] = 1;
+      if (u.team === 'A' && u.kind === 'HEDGEHOG') tensor[base + 3] = 1;
+      if (u.team === 'B' && u.kind === 'MANTIS') tensor[base + 4] = 1;
+      if (u.team === 'B' && u.kind === 'HEDGEHOG') tensor[base + 5] = 1;
+      tensor[base + 6 + u.dir] = 1;
+      if (isGhosted(u)) tensor[base + 10] = 1;
+      const pr = s.teams[u.team].pendingRotate;
+      if (pr && pr.pieceId === u.id) tensor[base + 11] = 1;
+      tensor[base + 13] = Math.max(tensor[base + 13], u.hp / u.maxHp);
+    }
+    return tensor;
+  }
+
+  // =========================================================================
+  // 6. CANVAS RENDERING (Guaranteed non-zero responsive square on mobile & PC)
+  // =========================================================================
+  const wrap = document.getElementById('boardWrap');
+  const canvas = document.getElementById('board');
+  const ctx = canvas.getContext('2d');
+  let boardPx = 420;
+  let tileSize = 60;
+
+  function resizeCanvas() {
+    const w = wrap.clientWidth || Math.min(window.innerWidth - 32, 460);
+    boardPx = Math.max(260, Math.floor(w));
+    tileSize = boardPx / GRID;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(boardPx * dpr);
+    canvas.height = Math.floor(boardPx * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function drawBoard(nowSec) {
+    ctx.clearRect(0, 0, boardPx, boardPx);
+
+    const warnShed = state.phase === 'BATTLE' && state.suddenDeath &&
+      state.shedRing < 3 && state.shedTimer <= TUNING.SHED_WARN_SEC;
+
+    // 1. Tiles
+    for (let gy = 0; gy < GRID; gy++) {
+      for (let gx = 0; gx < GRID; gx++) {
+        const x = gx * tileSize;
+        const y = gy * tileSize;
+        const active = inActiveBounds(state, gx, gy);
+
+        if (!active) {
+          ctx.fillStyle = '#020617';
+          ctx.fillRect(x, y, tileSize, tileSize);
+          ctx.strokeStyle = 'rgba(51,65,85,0.25)';
+          ctx.strokeRect(x + 0.5, y + 0.5, tileSize - 1, tileSize - 1);
+          continue;
+        }
+
+        const isDark = (gx + gy) % 2 === 1;
+        ctx.fillStyle = isDark ? '#1e3a2f' : '#244739';
+        ctx.fillRect(x, y, tileSize, tileSize);
+
+        // Center (3,3) gold tile
+        if (gx === CENTER && gy === CENTER) {
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
+          ctx.fillRect(x, y, tileSize, tileSize);
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.65)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+        }
+
+        // Shedding ring flash
+        const onOuterRing = gx === state.shedRing || gx === GRID - 1 - state.shedRing ||
+                            gy === state.shedRing || gy === GRID - 1 - state.shedRing;
+        if (warnShed && onOuterRing) {
+          const alpha = 0.28 + 0.35 * Math.abs(Math.sin(nowSec * 9));
+          ctx.fillStyle = `rgba(239, 68, 68, ${alpha})`;
+          ctx.fillRect(x, y, tileSize, tileSize);
+        }
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + 0.5, y + 0.5, tileSize - 1, tileSize - 1);
+      }
+    }
+
+    // 2. Mantis vision cones (1–2 tiles directly ahead)
+    for (const u of state.units) {
+      if (!u.alive || u.kind !== 'MANTIS' || isGhosted(u)) continue;
+      const f = DIRS[u.dir];
+      for (let dist = 1; dist <= TUNING.MANTIS_RANGE; dist++) {
+        const tx = u.gx + f.dx * dist;
+        const ty = u.gy + f.dy * dist;
+        if (!inActiveBounds(state, tx, ty)) break;
+        const blocker = state.units.find(o =>
+          o.alive && !isGhosted(o) && o.team === u.team && o.kind !== 'PLAYER' && o.gx === tx && o.gy === ty
+        );
+        ctx.fillStyle = u.team === 'A' ? 'rgba(59, 130, 246, 0.22)' : 'rgba(244, 63, 94, 0.22)';
+        ctx.strokeStyle = u.team === 'A' ? 'rgba(96, 165, 250, 0.55)' : 'rgba(251, 113, 133, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(tx * tileSize + 3, ty * tileSize + 3, tileSize - 6, tileSize - 6);
+        ctx.strokeRect(tx * tileSize + 3, ty * tileSize + 3, tileSize - 6, tileSize - 6);
+        if (blocker) break;
+      }
+    }
+
+    // 3. Draw Units (contraptions first, players on top)
+    const drawOrder = [...state.units].sort((a, b) =>
+      (a.kind === 'PLAYER' ? 1 : 0) - (b.kind === 'PLAYER' ? 1 : 0)
+    );
+
+    for (const u of drawOrder) {
+      if (!u.alive) continue;
+      const cx = (u.gx + 0.5) * tileSize;
+      const cy = (u.gy + 0.5) * tileSize;
+      const rad = tileSize * (u.kind === 'PLAYER' ? 0.30 : 0.37);
+      const ghost = isGhosted(u);
+
+      ctx.save();
+      if (ghost) ctx.globalAlpha = 0.48;
+
+      // Selection ring
+      if (u.id === state.selectedId) {
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad + 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Hedgehog: draw 3 spiked sides + green safe front arc
+      if (u.kind === 'HEDGEHOG') {
+        const fAng = DIRS[u.dir].ang;
+        // Spiked 270 deg arc (amber/red spikes)
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad + 2, fAng + Math.PI / 4, fAng + Math.PI * 1.75);
+        ctx.stroke();
+        // Safe front 90 deg arc (green)
+        ctx.strokeStyle = '#4ade80';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad + 2, fAng - Math.PI / 4, fAng + Math.PI / 4);
+        ctx.stroke();
+      }
+
+      // Main body
+      const fill = u.flashTimer > 0
+        ? '#ffffff'
+        : u.team === 'A'
+          ? (u.kind === 'PLAYER' ? '#2563eb' : '#1e40af')
+          : (u.kind === 'PLAYER' ? '#e11d48' : '#9f1239');
+
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = u.team === 'A' ? '#93c5fd' : '#fda4af';
+      ctx.lineWidth = u.kind === 'PLAYER' ? 3 : 2;
+
+      ctx.beginPath();
+      if (u.kind === 'PLAYER') {
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      } else {
+        ctx.roundRect(cx - rad, cy - rad, rad * 2, rad * 2, 8);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      // Facing chevron
+      const f = DIRS[u.dir];
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(cx + f.dx * (rad * 0.72), cy + f.dy * (rad * 0.72), Math.max(3, tileSize * 0.075), 0, Math.PI * 2);
+      ctx.fill();
+
+      // Label
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `800 ${Math.max(11, Math.floor(tileSize * 0.26))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const label = u.kind === 'PLAYER' ? (u.team === 'A' ? 'P1' : 'P2')
+                  : u.kind === 'MANTIS' ? 'M' : 'H';
+      ctx.fillText(label, cx, cy - 2);
+
+      // HP pips along bottom
+      const pipW = (rad * 1.6) / u.maxHp;
+      const startX = cx - rad * 0.8;
+      for (let i = 0; i < u.maxHp; i++) {
+        ctx.fillStyle = i < u.hp ? '#4ade80' : 'rgba(15,23,42,0.7)';
+        ctx.fillRect(startX + i * pipW + 1, cy + rad - 5, pipW - 2, 4);
+      }
+
+      // Ghost lock outline
+      if (ghost) {
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(cx - rad - 3, cy - rad - 3, (rad + 3) * 2, (rad + 3) * 2);
+        ctx.setLineDash([]);
+      }
+
+      // Pending 3s Rotate 🚨 Alert Telegraph
+      const pr = state.teams[u.team].pendingRotate;
+      if (pr && pr.pieceId === u.id) {
+        ctx.globalAlpha = 1;
+        const pct = Math.max(0, pr.timer / TUNING.ROTATE_ALERT_SEC);
+        const tf = DIRS[pr.targetDir];
+
+        // Shrinking amber countdown ring
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+        ctx.stroke();
+
+        // Flashing target direction marker
+        if (Math.sin(nowSec * 14) > -0.2) {
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(cx + tf.dx * (rad + 8), cy + tf.dy * (rad + 8), 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.font = `700 ${Math.max(12, Math.floor(tileSize * 0.26))}px sans-serif`;
+        ctx.fillText(`🚨${Math.ceil(pr.timer)}`, cx, cy - rad - 8);
+      }
+
+      ctx.restore();
+    }
+  }
+
+  // =========================================================================
+  // 7. HUD & INPUT WIRING
+  // =========================================================================
+  const elP1Hud = document.getElementById('p1Hud');
+  const elP2Hud = document.getElementById('p2Hud');
+  const elTimer = document.getElementById('timerHud');
+  const elBanner = document.getElementById('shedBanner');
+  const elLog = document.getElementById('statusLog');
+  const elHint = document.getElementById('phaseHint');
+  const elSelInfo = document.getElementById('selInfo');
+  const elBtnStart = document.getElementById('btnStart');
+  const elBtnRotate = document.getElementById('btnRotate');
+  const elBtnSwap = document.getElementById('btnSwapType');
+  const elBtnAi = document.getElementById('btnAiToggle');
+  const elBtnSpeed = document.getElementById('btnSpeed');
+  const elOverlay = document.getElementById('endOverlay');
+  const elEndTitle = document.getElementById('endTitle');
+  const elEndReason = document.getElementById('endReason');
+  const elMatrixDetails = document.getElementById('matrixDetails');
+  const elMatrixOut = document.getElementById('matrixOut');
+
+  function formatTime(sec) {
+    const s = Math.max(0, Math.ceil(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function updateHud() {
+    const pA = getPlayer(state, 'A');
+    const pB = getPlayer(state, 'B');
+    elP1Hud.textContent = `P1 HP: ${pA.hp} | Pieces: ${getContraptions(state, 'A').length}`;
+    elP2Hud.textContent = `P2 HP: ${pB.hp} | Pieces: ${getContraptions(state, 'B').length}`;
+
+    if (!state.suddenDeath) {
+      elTimer.textContent = formatTime(state.matchTimer);
+      elTimer.className = 'pill timer';
+    } else {
+      elTimer.textContent = `SHED ${Math.ceil(state.shedTimer)}s (${GRID - state.shedRing * 2}×${GRID - state.shedRing * 2})`;
+      elTimer.className = 'pill danger';
+    }
+
+    const warn = state.phase === 'BATTLE' && state.suddenDeath &&
+                 state.shedRing < 3 && state.shedTimer <= TUNING.SHED_WARN_SEC;
+    if (warn) {
+      elBanner.textContent = `⚠️ OUTER RING SHEDDING IN ${Math.ceil(state.shedTimer)}…`;
+      elBanner.classList.add('show');
+    } else {
+      elBanner.classList.remove('show');
+    }
+
+    elLog.textContent = state.log;
+    elBtnStart.disabled = state.phase === 'BATTLE';
+    elBtnSwap.disabled = state.phase !== 'SETUP';
+
+    const sel = getUnitById(state, state.selectedId);
+    if (sel && sel.alive && sel.team === 'A' && sel.kind !== 'PLAYER') {
+      elSelInfo.textContent = `Selected: Blue ${sel.kind} at (${sel.gx},${sel.gy}) facing ${DIRS[sel.dir].name} | HP ${sel.hp}/${sel.maxHp}`;
+    } else {
+      elSelInfo.textContent = 'Tap any Blue contraption on the grid to select it.';
+    }
+
+    if (state.phase === 'SETUP') {
+      elBtnRotate.textContent = '↻ Turn 90° (Setup)';
+      elBtnRotate.disabled = !(sel && sel.team === 'A' && sel.kind !== 'PLAYER');
+      elHint.textContent = 'SETUP: Tap a Blue piece to select, tap any open tile to move it, or Start Battle.';
+    } else {
+      const tA = state.teams.A;
+      if (tA.pendingRotate) {
+        elBtnRotate.textContent = `🚨 Alert (${Math.ceil(tA.pendingRotate.timer)}s)`;
+        elBtnRotate.disabled = true;
+      } else if (tA.rotateCd > 0) {
+        elBtnRotate.textContent = `↻ Cooldown (${Math.ceil(tA.rotateCd)}s)`;
+        elBtnRotate.disabled = true;
+      } else {
+        elBtnRotate.textContent = '↻ Rotate (Ready!)';
+        elBtnRotate.disabled = state.phase !== 'BATTLE';
+      }
+      elHint.textContent = 'BATTLE: Use WASD / Arrows / D-Pad or tap adjacent tiles to P1. Press R to Rotate.';
+    }
+
+    if (state.phase === 'OVER') {
+      elOverlay.classList.add('show');
+      elEndTitle.textContent = state.winner === 'A' ? 'BLUE WINS!' : state.winner === 'B' ? 'RED WINS!' : 'DRAW!';
+      elEndReason.textContent = state.winReason;
+    } else {
+      elOverlay.classList.remove('show');
+    }
+
+    if (elMatrixDetails.open) {
+      const vec = encodeStateMatrix(state);
+      let nonZero = 0;
+      for (let i = 0; i < vec.length; i++) if (vec[i] !== 0) nonZero++;
+      elMatrixOut.textContent = `Shape: [7, 7, 14] (${vec.length} floats) | Non-zero entries: ${nonZero}\n` +
+        `Sample (center tile 3,3): [${Array.from(vec.slice((3*7+3)*14, (3*7+3)*14 + 14)).map(v => v.toFixed(2)).join(', ')}]`;
+    }
+  }
+
+  function triggerRotateA() {
+    let sel = getUnitById(state, state.selectedId);
+    if (!sel || !sel.alive || sel.team !== 'A' || sel.kind === 'PLAYER' || isGhosted(sel)) {
+      sel = getContraptions(state, 'A').find(u => !isGhosted(u)) || null;
+      if (sel) state.selectedId = sel.id;
+    }
+    if (!sel) return;
+
+    if (state.phase === 'SETUP') {
+      sel.dir = (sel.dir + 1) % 4;
+      beep(540, 0.05, 'triangle', 0.06);
+    } else if (state.phase === 'BATTLE') {
+      tryQueueRotate(state, 'A', sel.id, false);
+    }
+    updateHud();
+  }
+
+  // Board tap / click
+  canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const gx = Math.floor(((e.clientX - rect.left) / rect.width) * GRID);
+    const gy = Math.floor(((e.clientY - rect.top) / rect.height) * GRID);
+    if (gx < 0 || gx >= GRID || gy < 0 || gy >= GRID) return;
+
+    if (state.phase === 'SETUP') {
+      const clickedBlue = state.units.find(u => u.team === 'A' && u.kind !== 'PLAYER' && u.gx === gx && u.gy === gy);
+      if (clickedBlue) {
+        state.selectedId = clickedBlue.id;
+        beep(480, 0.04, 'sine', 0.05);
+      } else {
+        const occupied = state.units.some(u => u.gx === gx && u.gy === gy);
+        const sel = getUnitById(state, state.selectedId);
+        if (!occupied && sel && sel.team === 'A' && sel.kind !== 'PLAYER') {
+          sel.gx = gx;
+          sel.gy = gy;
+          beep(360, 0.04, 'triangle', 0.05);
+        }
+      }
+      updateHud();
+      return;
+    }
+
+    if (state.phase === 'BATTLE') {
+      // Check if tapping a tile adjacent to P1 to move/push
+      const p1 = getPlayer(state, 'A');
+      if (!state.p1IsAi && p1 && p1.alive) {
+        const dx = gx - p1.gx;
+        const dy = gy - p1.gy;
+        if (Math.abs(dx) + Math.abs(dy) === 1) {
+          const dirIdx = DIRS.findIndex(d => d.dx === dx && d.dy === dy);
+          if (dirIdx >= 0) {
+            tryMoveOrPush(state, 'A', dirIdx, false);
+            updateHud();
+            return;
+          }
+        }
+      }
+      // Otherwise select a Blue piece (for Rotate command)
+      const clickedBlue = state.units.find(u => u.alive && u.team === 'A' && u.kind !== 'PLAYER' && u.gx === gx && u.gy === gy);
+      if (clickedBlue) {
+        state.selectedId = clickedBlue.id;
+        beep(480, 0.04, 'sine', 0.05);
+        updateHud();
+      }
+    }
+  });
+
+  // Keyboard controls
+  window.addEventListener('keydown', (e) => {
+    if (state.phase !== 'BATTLE' || state.p1IsAi) return;
+    const k = e.key.toLowerCase();
+    if (k === 'w' || k === 'arrowup')    { e.preventDefault(); tryMoveOrPush(state, 'A', 0); }
+    if (k === 'd' || k === 'arrowright') { e.preventDefault(); tryMoveOrPush(state, 'A', 1); }
+    if (k === 's' || k === 'arrowdown')  { e.preventDefault(); tryMoveOrPush(state, 'A', 2); }
+    if (k === 'a' || k === 'arrowleft')  { e.preventDefault(); tryMoveOrPush(state, 'A', 3); }
+    if (k === 'r')                       { e.preventDefault(); triggerRotateA(); }
+  });
+
+  // Buttons
+  document.getElementById('mvN').addEventListener('click', () => !state.p1IsAi && tryMoveOrPush(state, 'A', 0));
+  document.getElementById('mvE').addEventListener('click', () => !state.p1IsAi && tryMoveOrPush(state, 'A', 1));
+  document.getElementById('mvS').addEventListener('click', () => !state.p1IsAi && tryMoveOrPush(state, 'A', 2));
+  document.getElementById('mvW').addEventListener('click', () => !state.p1IsAi && tryMoveOrPush(state, 'A', 3));
+  document.getElementById('mvRot').addEventListener('click', triggerRotateA);
+  elBtnRotate.addEventListener('click', triggerRotateA);
+
+  elBtnSwap.addEventListener('click', () => {
+    if (state.phase !== 'SETUP') return;
+    const sel = getUnitById(state, state.selectedId);
+    if (!sel || sel.team !== 'A' || sel.kind === 'PLAYER') return;
+    sel.kind = sel.kind === 'MANTIS' ? 'HEDGEHOG' : 'MANTIS';
+    beep(520, 0.05, 'triangle', 0.06);
+    updateHud();
+  });
+
+  elBtnStart.addEventListener('click', () => {
+    if (state.phase === 'OVER') state = createInitialState();
+    state.phase = 'BATTLE';
+    state.log = 'BATTLE START! Push your pieces or trigger a 3s 🚨 Rotate!';
+    beep(620, 0.1, 'triangle', 0.09);
+    resolveMantises(state, 0, false);
+    updateHud();
+  });
+
+  const resetAll = () => {
+    const keepAi = state.p1IsAi;
+    state = createInitialState();
+    state.p1IsAi = keepAi;
+    updateHud();
+  };
+  document.getElementById('btnReset').addEventListener('click', resetAll);
+  document.getElementById('btnPlayAgain').addEventListener('click', resetAll);
+
+  elBtnAi.addEventListener('click', () => {
+    state.p1IsAi = !state.p1IsAi;
+    elBtnAi.textContent = state.p1IsAi ? 'P1: AI Watch' : 'P1: Human';
+  });
+
+  const speeds = [1.0, 1.5, 2.0];
+  let speedIdx = 0;
+  elBtnSpeed.addEventListener('click', () => {
+    speedIdx = (speedIdx + 1) % speeds.length;
+    TUNING.GAME_SPEED = speeds[speedIdx];
+    elBtnSpeed.textContent = `Speed: ${TUNING.GAME_SPEED.toFixed(1)}×`;
+  });
+
+  document.getElementById('btnTestShed').addEventListener('click', () => {
+    if (state.phase !== 'BATTLE') return;
+    state.matchTimer = 0;
+    state.suddenDeath = true;
+    state.shedTimer = 3.2;
+    state.log = '⚡ Test Shed triggered — outer ring collapsing in 3s!';
+    updateHud();
+  });
+
+  // =========================================================================
+  // 8. MAIN LOOP
+  // =========================================================================
+  let lastTime = performance.now();
+  function loop(now) {
+    const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    const dt = rawDt * TUNING.GAME_SPEED;
+
+    if (state.phase === 'BATTLE') {
+      stepSimulation(state, dt, false);
+
+      state.aiThinkTimerB -= dt;
+      if (state.aiThinkTimerB <= 0) {
+        state.aiThinkTimerB = 0.35;
+        runAiDecision(state, 'B');
+      }
+
+      if (state.p1IsAi) {
+        state.aiThinkTimerA -= dt;
+        if (state.aiThinkTimerA <= 0) {
+          state.aiThinkTimerA = 0.35;
+          runAiDecision(state, 'A');
+        }
+      }
+    }
+
+    drawBoard(now / 1000);
+    updateHud();
+    requestAnimationFrame(loop);
+  }
+
+  updateHud();
+  requestAnimationFrame(loop);
+})();
+</script>
 </body>
 </html>
+
