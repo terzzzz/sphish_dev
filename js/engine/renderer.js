@@ -1,13 +1,12 @@
 // File: js/engine/renderer.js
-// Summary: Top-down warrior renderer supporting 21:9 4-emotion horizontal sprite strips
-//          (Normal, Fierce, Hurt, Stunned) with edge flood-fill background removal,
-//          auto-centering per frame, and procedural cartoon fallback.
+// Summary: Top-down warrior renderer with gap-based 21:9 4-emotion sprite slicing,
+//          uniform bubble scale-locking, cel-shaded procedural limbs, and foreground grapple clamps.
 
 export class SphishRenderer {
   constructor() {
     this.rawImages = new Map();
     this.failedImages = new Set();
-    this.frameCache = new Map(); // src -> [normalCanvas, fierceCanvas, hurtCanvas, stunnedCanvas]
+    this.frameCache = new Map(); // src -> [normal, fierce, hurt, stunned]
   }
 
   loadImage(src) {
@@ -23,9 +22,59 @@ export class SphishRenderer {
     return img;
   }
 
-  // Slices one cell, removes ONLY exterior white background via border flood-fill
-  // (keeping internal white eye/bubble highlights intact), and auto-centers into 192x192.
-  extractCleanFrame(img, sx, sy, sw, sh) {
+  // Finds 4 horizontal bubble segments separated by pure-white columns (falls back to w / 4)
+  detectHorizontalSlices(img) {
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const scanW = Math.min(600, w);
+    const scanH = Math.max(40, Math.round(h * (scanW / w)));
+
+    const c = document.createElement('canvas');
+    c.width = scanW;
+    c.height = scanH;
+    const sCtx = c.getContext('2d', { willReadFrequently: true });
+    sCtx.drawImage(img, 0, 0, scanW, scanH);
+    const d = sCtx.getImageData(0, 0, scanW, scanH).data;
+
+    const colHasInk = new Uint8Array(scanW);
+    for (let x = 0; x < scanW; x++) {
+      for (let y = 0; y < scanH; y++) {
+        const p = (y * scanW + x) * 4;
+        if (Math.min(d[p], d[p + 1], d[p + 2]) < 228) {
+          colHasInk[x] = 1;
+          break;
+        }
+      }
+    }
+
+    const segs = [];
+    let start = -1;
+    for (let x = 0; x <= scanW; x++) {
+      const ink = x < scanW ? colHasInk[x] : 0;
+      if (ink && start === -1) {
+        start = x;
+      } else if (!ink && start !== -1) {
+        if (x - start > scanW * 0.06) segs.push({ x0: start, x1: x });
+        start = -1;
+      }
+    }
+
+    if (segs.length === 4) {
+      const ratio = w / scanW;
+      return segs.map(s => {
+        const pad = 6;
+        const sx = Math.max(0, Math.floor(s.x0 * ratio) - pad);
+        const ex = Math.min(w, Math.ceil(s.x1 * ratio) + pad);
+        return { sx, sw: Math.max(1, ex - sx) };
+      });
+    }
+
+    const sliceW = w / 4;
+    return [0, 1, 2, 3].map(i => ({ sx: i * sliceW, sw: sliceW }));
+  }
+
+  // Border flood-fill removes ONLY exterior white background, returning cleaned canvas + tight bounds
+  cleanSliceRaw(img, sx, sy, sw, sh) {
     const workSize = 220;
     const tmp = document.createElement('canvas');
     tmp.width = workSize;
@@ -34,10 +83,9 @@ export class SphishRenderer {
     tCtx.imageSmoothingEnabled = true;
     tCtx.imageSmoothingQuality = 'high';
 
-    // Fit slice proportionally inside workSize with white background
     tCtx.fillStyle = '#ffffff';
     tCtx.fillRect(0, 0, workSize, workSize);
-    const fitScale = Math.min(workSize / sw, workSize / sh);
+    const fitScale = Math.min((workSize - 8) / sw, (workSize - 8) / sh);
     const drawW = sw * fitScale;
     const drawH = sh * fitScale;
     tCtx.drawImage(img, sx, sy, sw, sh, (workSize - drawW) * 0.5, (workSize - drawH) * 0.5, drawW, drawH);
@@ -64,7 +112,6 @@ export class SphishRenderer {
       queue[tail++] = idx;
     };
 
-    // Seed BFS from all 4 outer borders
     for (let x = 0; x < workSize; x++) {
       enqueue(x, 0);
       enqueue(x, workSize - 1);
@@ -76,7 +123,7 @@ export class SphishRenderer {
 
     while (head < tail) {
       const idx = queue[head++];
-      d[idx * 4 + 3] = 0; // make exterior background transparent
+      d[idx * 4 + 3] = 0;
       const x = idx % workSize;
       const y = (idx - x) / workSize;
       if (x > 0) enqueue(x - 1, y);
@@ -85,7 +132,6 @@ export class SphishRenderer {
       if (y < workSize - 1) enqueue(x, y + 1);
     }
 
-    // Softly feather 1px fringe touching transparent background + compute tight bounds
     let minX = workSize, minY = workSize, maxX = -1, maxY = -1;
     for (let y = 0; y < workSize; y++) {
       for (let x = 0; x < workSize; x++) {
@@ -113,28 +159,9 @@ export class SphishRenderer {
     }
     tCtx.putImageData(imgData, 0, 0);
 
-    const outSize = 192;
-    const out = document.createElement('canvas');
-    out.width = outSize;
-    out.height = outSize;
-    const oCtx = out.getContext('2d');
-    oCtx.imageSmoothingEnabled = true;
-    oCtx.imageSmoothingQuality = 'high';
-    oCtx.filter = 'saturate(1.16) contrast(1.06)';
-
-    if (maxX >= minX && maxY >= minY) {
-      const bw = Math.max(1, maxX - minX + 1);
-      const bh = Math.max(1, maxY - minY + 1);
-      const targetSpan = outSize * 0.94;
-      const scale = Math.min(targetSpan / bw, targetSpan / bh);
-      const dw = bw * scale;
-      const dh = bh * scale;
-      oCtx.drawImage(tmp, minX, minY, bw, bh, (outSize - dw) * 0.5, (outSize - dh) * 0.5, dw, dh);
-    } else {
-      oCtx.drawImage(tmp, 0, 0, outSize, outSize);
-    }
-    oCtx.filter = 'none';
-    return out;
+    const bw = maxX >= minX ? (maxX - minX + 1) : workSize;
+    const bh = maxY >= minY ? (maxY - minY + 1) : workSize;
+    return { canvas: tmp, minX, minY, bw, bh, fitScale };
   }
 
   getExpressionFrames(src) {
@@ -146,20 +173,56 @@ export class SphishRenderer {
 
     const w = img.naturalWidth;
     const h = img.naturalHeight;
-    const frames = [];
+    const outSize = 192;
 
     if (w / h >= 1.6) {
-      // 21:9 (or wide) 4-emotion horizontal strip: [0:Normal, 1:Fierce, 2:Hurt, 3:Stunned]
-      const sliceW = w / 4;
-      for (let i = 0; i < 4; i++) {
-        frames.push(this.extractCleanFrame(img, i * sliceW, 0, sliceW, h));
+      const slices = this.detectHorizontalSlices(img);
+      const rawFrames = slices.map(s => this.cleanSliceRaw(img, s.sx, 0, s.sw, h));
+
+      // Lock all 4 frames to one shared world scale & bottom baseline so bubbles never size-pop
+      let maxRealSpan = 1;
+      for (const rf of rawFrames) {
+        maxRealSpan = Math.max(maxRealSpan, rf.bw / rf.fitScale, rf.bh / rf.fitScale);
       }
-    } else {
-      // Single 1:1 portrait fallback
-      const single = this.extractCleanFrame(img, 0, 0, w, h);
-      frames.push(single, single, single, single);
+      const targetSpan = outSize * 0.94;
+
+      const frames = rawFrames.map(rf => {
+        const out = document.createElement('canvas');
+        out.width = outSize;
+        out.height = outSize;
+        const oCtx = out.getContext('2d');
+        oCtx.imageSmoothingEnabled = true;
+        oCtx.imageSmoothingQuality = 'high';
+        oCtx.filter = 'saturate(1.16) contrast(1.06)';
+
+        const scale = (targetSpan / maxRealSpan) / rf.fitScale;
+        const dw = rf.bw * scale;
+        const dh = rf.bh * scale;
+        const dx = (outSize - dw) * 0.5;
+        const dy = outSize * 0.96 - dh; // Anchor bottom of bubble uniformly
+        oCtx.drawImage(rf.canvas, rf.minX, rf.minY, rf.bw, rf.bh, dx, dy, dw, dh);
+        oCtx.filter = 'none';
+        return out;
+      });
+
+      this.frameCache.set(src, frames);
+      return frames;
     }
 
+    // Single 1:1 portrait fallback
+    const rf = this.cleanSliceRaw(img, 0, 0, w, h);
+    const out = document.createElement('canvas');
+    out.width = outSize;
+    out.height = outSize;
+    const oCtx = out.getContext('2d');
+    oCtx.imageSmoothingEnabled = true;
+    oCtx.imageSmoothingQuality = 'high';
+    const scale = Math.min((outSize * 0.94) / rf.bw, (outSize * 0.94) / rf.bh);
+    const dw = rf.bw * scale;
+    const dh = rf.bh * scale;
+    oCtx.drawImage(rf.canvas, rf.minX, rf.minY, rf.bw, rf.bh, (outSize - dw) * 0.5, (outSize - dh) * 0.5, dw, dh);
+
+    const frames = [out, out, out, out];
     this.frameCache.set(src, frames);
     return frames;
   }
@@ -181,6 +244,94 @@ export class SphishRenderer {
     return 0;                                      // Normal
   }
 
+  // Cel-shaded serrated Mantis scythe arm (used for both idle stance and foreground clamp)
+  drawSerratedScytheArm(ctx, side, upperLen, foreLen, spreadAng, bendAng, color) {
+    ctx.save();
+    ctx.rotate(side * spreadAng);
+
+    // 1. Upper arm segment
+    ctx.fillStyle = color;
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2.4;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.roundRect(0, -4.5, upperLen, 9, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // 2. Serrated scythe blade pivoting inward
+    ctx.translate(upperLen - 2, 0);
+    ctx.rotate(-side * bendAng);
+
+    // Pale-yellow inner spines along the clamping edge
+    ctx.fillStyle = '#fef08a';
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.4;
+    for (let i = 1; i <= 3; i++) {
+      const tx = (foreLen * 0.22) * i;
+      ctx.beginPath();
+      ctx.moveTo(tx - 3, -side * 3);
+      ctx.lineTo(tx, -side * 9);
+      ctx.lineTo(tx + 3, -side * 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Main curved scythe blade
+    ctx.fillStyle = color;
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-2, -side * 4);
+    ctx.quadraticCurveTo(foreLen * 0.55, side * 7, foreLen, -side * 2);
+    ctx.quadraticCurveTo(foreLen * 0.50, -side * 4, -2, -side * 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Specular highlight along outer blade edge
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(4, side * 1.5);
+    ctx.quadraticCurveTo(foreLen * 0.5, side * 4.5, foreLen * 0.85, 0);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // Drawn AFTER all warriors so active Mantis grapple arms visibly wrap OVER the victim
+  drawForegroundOverlays(ctx, state, timeSec) {
+    for (const c of state.creatures) {
+      if (c.hp <= 0 || !c.grappleTargetId) continue;
+      const victim = state.creatures.find(o => o.id === c.grappleTargetId && o.hp > 0);
+      if (!victim) continue;
+
+      const r = c.radius;
+      const vr = victim.radius;
+      const ang = Math.atan2(victim.y - c.y, victim.x - c.x);
+      const squeeze = c.swingAnim > 0 ? Math.abs(Math.sin(c.swingAnim * 24)) : 0;
+      const armColor = c.color || '#65a30d';
+
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(ang);
+
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(r * 0.55, side * r * 0.45);
+        const upperLen = r * 0.55 + vr * 0.72;
+        const foreLen = vr * 1.15;
+        const spread = 0.52 - squeeze * 0.14;
+        const bend = 1.18 + squeeze * 0.24;
+        this.drawSerratedScytheArm(ctx, side, upperLen, foreLen, spread, bend, armColor);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+  }
+
   // Animated animal limbs / weapons drawn around the warrior body
   drawAnimalFeatures(ctx, c, instinctId, r, timeSec) {
     const facingLeft = Math.cos(c.angle) < 0;
@@ -191,36 +342,18 @@ export class SphishRenderer {
     if (facingLeft) ctx.scale(1, -1);
 
     if (instinctId === 'mantis') {
-      const holding = !!c.grappleTargetId;
-      const reach = holding
-        ? (r * 0.42 + Math.abs(swingPulse) * 7)
-        : (r * 0.18 + Math.abs(swingPulse) * 8 + Math.sin(timeSec * 6 + c.id) * 2);
-      const spread = holding ? (0.26 - Math.abs(swingPulse) * 0.16) : 0.46;
-
-      for (const side of [-1, 1]) {
-        ctx.save();
-        ctx.translate(r * 0.60, side * r * 0.44);
-        ctx.rotate(side * spread);
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 6.5;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(r * 0.46 + reach, side * r * 0.22);
-        ctx.lineTo(r * 0.78 + reach, -side * r * 0.12);
-        ctx.stroke();
-
-        ctx.strokeStyle = c.color || '#65a30d';
-        ctx.lineWidth = 3.4;
-        ctx.stroke();
-
-        ctx.fillStyle = '#fef08a';
-        ctx.beginPath();
-        ctx.arc(r * 0.78 + reach, -side * r * 0.12, 2.8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+      // When actively grappling, arms render in drawForegroundOverlays over the victim
+      if (!c.grappleTargetId) {
+        const reach = r * 0.42 + Math.abs(swingPulse) * 9 + Math.sin(timeSec * 6 + c.id) * 2;
+        const spread = 0.55 - Math.abs(swingPulse) * 0.22;
+        const bend = 1.05 + Math.abs(swingPulse) * 0.35;
+        const armColor = c.color || '#65a30d';
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.translate(r * 0.52, side * r * 0.42);
+          this.drawSerratedScytheArm(ctx, side, reach, r * 0.85, spread, bend, armColor);
+          ctx.restore();
+        }
       }
     } else if (instinctId === 'crocodile') {
       const jawOpen = c.swingAnim > 0 ? 0.05 : (c.skillCd <= 0 ? 0.42 : 0.16);
@@ -565,7 +698,7 @@ export class SphishRenderer {
     ctx.translate(0, walkBob);
     ctx.scale(sx, sy);
 
-    // 3. Animated Animal Features / Limbs behind body
+    // 3. Animated Animal Features / Limbs
     this.drawAnimalFeatures(ctx, c, activeInstinct, r, timeSec);
 
     // 4. Sprite Sheet Expression Frame OR Procedural Cartoon Fallback
@@ -576,10 +709,9 @@ export class SphishRenderer {
 
       ctx.save();
       if (facingLeft) ctx.scale(-1, 1);
-      ctx.drawImage(frame, -r * 1.12, -r * 1.12, r * 2.24, r * 2.24);
+      ctx.drawImage(frame, -r * 1.15, -r * 1.24, r * 2.30, r * 2.30);
       ctx.restore();
 
-      // Hit-flash tint overlay
       if (c.hitFlash > 0) {
         ctx.beginPath();
         ctx.arc(0, 0, r * 1.04, 0, Math.PI * 2);
@@ -587,14 +719,12 @@ export class SphishRenderer {
         ctx.fill();
       }
 
-      // Team ring around bubble
       ctx.beginPath();
       ctx.arc(0, 0, r + 2.2, 0, Math.PI * 2);
       ctx.lineWidth = 2.6;
       ctx.strokeStyle = teamColor;
       ctx.stroke();
     } else {
-      // Procedural Cartoon Fallback
       const bodyGrad = ctx.createRadialGradient(-r * 0.28, -r * 0.30, r * 0.12, 0, 0, r);
       if (c.hitFlash > 0) {
         bodyGrad.addColorStop(0, '#ffffff');
