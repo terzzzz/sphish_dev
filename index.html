@@ -82,6 +82,55 @@
   .btn-play-intro{padding:11px 36px;font-size:1.05rem;font-weight:900;letter-spacing:.8px;border-radius:12px;background:linear-gradient(180deg,#47cc75,#1f8a4c);border:2px solid #a7f3d0;color:#fff;box-shadow:0 6px 20px rgba(31,138,76,.45);transition:transform .12s ease,filter .12s ease}
   .btn-play-intro:hover{transform:translateY(-2px);filter:brightness(1.06)}
   .btn-play-intro:active{transform:translateY(1px)}
+
+  /* Sidebar Tabs (Animals vs. Tycoons Field Guide) */
+  .stabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+  .stab{padding:6px 8px;font-size:.78rem;font-weight:700;background:#121e18;border:1px solid var(--bd);color:var(--mu)}
+  .stab.on{background:#203b2c;border-color:var(--ac);color:#fff;outline:none}
+  .stab.hum.on{background:#3b2420;border-color:var(--wn);color:#fef08a}
+  .hguide{display:flex;flex-direction:column;gap:7px;max-height:520px;overflow-y:auto}
+  .hcard{text-align:left;padding:8px 9px;background:#16221c;border:1px solid var(--bd);border-radius:9px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+  .hcard:hover{border-color:var(--wn)}
+  .hcard.sel{border-color:var(--wn);background:#261f18;box-shadow:0 0 0 1px var(--wn) inset}
+  .htop{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;font-weight:800}
+  .hstats{display:flex;flex-wrap:wrap;gap:4px;font-size:.69rem}
+  .hpill{background:#0e1712;border:1px solid #30473a;border-radius:999px;padding:1px 6px;color:#d6ebe0}
+  .hpill.warn{border-color:#7c4d18;color:#fcd34d;background:#261b0e}
+  .hdesc{font-size:.73rem;color:#c9ded2;line-height:1.38}
+  .hcounter{font-size:.71rem;color:#86efac;line-height:1.35}
+  .chip.clickable{cursor:pointer}
+  .chip.clickable:hover{border-color:var(--wn);color:#fef08a}
+
+  /* Puzzle Builder Module Panel */
+  .pb-panel{display:none;background:var(--panel);border:1px solid var(--wn);border-radius:12px;padding:12px;flex-direction:column;gap:10px}
+  .pb-panel.show{display:flex}
+  .pb-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--bd);padding-bottom:8px}
+  .pb-head h2{margin:0;font-size:.98rem;display:flex;align-items:center;gap:8px}
+  .pb-badge{font-size:.72rem;background:#2a2210;border:1px solid var(--wn);color:#fde68a;border-radius:999px;padding:2px 8px;font-weight:700}
+  .pb-grid{display:grid;grid-template-columns:1.05fr 1.25fr;gap:10px}
+  @media(max-width:960px){.pb-grid{grid-template-columns:1fr}}
+  .pb-box{background:var(--p2);border:1px solid var(--bd);border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:7px}
+  .pb-box h3{margin:0;font-size:.82rem;display:flex;justify-content:space-between;align-items:center;color:#d8efe1}
+  .pb-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .pb-panel input[type=text],.pb-panel input[type=number]{font:inherit;font-size:.8rem;color:var(--tx);background:#101b15;border:1px solid var(--bd);border-radius:7px;padding:5px 8px}
+  .pb-panel input[type=text]{flex:1;min-width:150px}
+  .pb-panel input[type=number]{width:66px}
+  .pb-label{font-size:.72rem;color:var(--mu);font-weight:600}
+  .pb-enemy-hint{font-size:.74rem;line-height:1.4;background:#131f19;border:1px solid #354c3f;border-radius:7px;padding:6px 8px;color:#d6e8de}
+  .pb-wlist{display:flex;flex-wrap:wrap;gap:5px;max-height:132px;overflow-y:auto;background:#101a15;border:1px solid var(--bd);border-radius:8px;padding:6px}
+  .pb-wave-chip{display:inline-flex;align-items:center;gap:6px;background:#1a2b22;border:1px solid #365243;border-radius:7px;padding:3px 7px;font-size:.74rem}
+  .pb-x{padding:0 5px;font-size:.7rem;background:#3a191c;border-color:#7f2a32;color:#fca5a5;border-radius:5px;line-height:1.4}
+  .pb-inv-grid{display:flex;flex-direction:column;gap:7px;max-height:225px;overflow-y:auto;padding-right:2px}
+  .pb-fam-title{font-size:.69rem;font-weight:800;text-transform:uppercase;letter-spacing:.7px;margin-bottom:3px}
+  .pb-inv-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:5px}
+  .pb-inv-item{display:flex;justify-content:space-between;align-items:center;gap:4px;background:#121e18;border:1px solid #2b4034;border-radius:7px;padding:4px 6px;font-size:.73rem}
+  .pb-inv-item.has{border-color:var(--ac);background:#1b3326}
+  .pb-inv-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pb-step{display:inline-flex;align-items:center;gap:4px}
+  .pb-step button{padding:1px 6px;font-size:.75rem;font-weight:800;border-radius:5px}
+  .pb-step span{min-width:16px;text-align:center;font-weight:800;color:var(--ac)}
+  .pb-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--bd);padding-top:8px}
+  .pb-status{font-size:.76rem;font-weight:600;color:var(--ac)}
 </style>
 </head>
 <body>
@@ -128,6 +177,7 @@
     <div class="bar">
       <button id="btnShowIntro" title="Return to Title Screen">🏠 Intro</button>
       <select id="stageSelect" aria-label="Stage"></select>
+      <button id="btnPuzzleBuilder" class="warn" title="Open 50-Stage Puzzle Builder">🛠️ Puzzle Builder</button>
       <button id="btnRun" class="run">▶ RUN</button>
       <button id="btnPause" disabled>⏸ Pause</button>
       <button id="btnSpeed">1× Speed</button>
@@ -136,6 +186,79 @@
       <button id="btnLog">📋 Log</button>
     </div>
   </header>
+
+  <!-- Self-Service 50-Stage Puzzle Builder Module -->
+  <section id="puzzleBuilderPanel" class="pb-panel" aria-label="Puzzle Builder">
+    <div class="pb-head">
+      <h2>🛠️ Puzzle Builder <span id="pbProgress" class="pb-badge">5 / 50 Stages Built</span></h2>
+      <div class="pb-row">
+        <span class="pb-label">Target Slot:</span>
+        <select id="pbSlotSelect" aria-label="Target Stage Slot (1 to 50)"></select>
+        <button id="pbBtnLoadSlot" type="button">📂 Load Slot</button>
+        <button id="pbBtnExport" type="button" title="Download all built stages as JSON">⬇ Export JSON</button>
+        <button id="pbBtnImport" type="button" title="Import stages from JSON">⬆ Import JSON</button>
+        <input id="pbImportFile" type="file" accept=".json,application/json" style="display:none" />
+        <button id="pbBtnCopyJs" type="button" title="Copy JS stage snippet for code">📋 Copy JS</button>
+        <button id="pbBtnClose" type="button" class="danger">✕ Close</button>
+      </div>
+    </div>
+
+    <div class="pb-row">
+      <span class="pb-label">Stage Name:</span>
+      <input id="pbTitleInput" type="text" placeholder="e.g. Crossfire Ambush" />
+      <span class="pb-label">Puzzle Hint:</span>
+      <input id="pbHintInput" type="text" placeholder="Tactical hint shown to the player..." />
+    </div>
+
+    <div class="pb-grid">
+      <!-- Left: Human Wave Composer -->
+      <div class="pb-box">
+        <h3><span>👷 Human (Tycoon) Wave Composer</span><span id="pbWaveSummary" style="color:var(--wn);font-weight:700">0 enemies</span></h3>
+        <div class="pb-row">
+          <span class="pb-label">Time(s)</span>
+          <input id="pbWaveTime" type="number" min="0.5" max="180" step="0.5" value="1.0" />
+          <span class="pb-label">Lane</span>
+          <select id="pbWaveLane">
+            <option value="0">L1</option><option value="1">L2</option><option value="2" selected>L3</option><option value="3">L4</option><option value="4">L5</option>
+          </select>
+          <select id="pbWaveEnemy"></select>
+        </div>
+        <div class="pb-row">
+          <span class="pb-label">Qty</span>
+          <input id="pbWaveQty" type="number" min="1" max="8" step="1" value="1" />
+          <span class="pb-label">Gap(s)</span>
+          <input id="pbWaveGap" type="number" min="0.5" max="20" step="0.5" value="1.5" />
+          <button id="pbBtnAddWave" type="button" class="run">+ Add Wave</button>
+          <button id="pbBtnClearWaves" type="button" class="danger">Clear Waves</button>
+        </div>
+        <div id="pbEnemyHint" class="pb-enemy-hint"></div>
+        <div id="pbWaveList" class="pb-wlist"></div>
+      </div>
+
+      <!-- Right: Allowed Animal Inventory Budget -->
+      <div class="pb-box">
+        <h3>
+          <span>🐾 Allowed Animal Budget</span>
+          <span class="pb-row">
+            <span id="pbInvSummary" style="color:var(--ac);font-weight:700">0 animals</span>
+            <button id="pbBtnInvStarter" type="button" style="padding:2px 7px;font-size:.72rem">Starter Set</button>
+            <button id="pbBtnInvAll1" type="button" style="padding:2px 7px;font-size:.72rem">All ×1</button>
+            <button id="pbBtnInvClear" type="button" class="danger" style="padding:2px 7px;font-size:.72rem">Zero All</button>
+          </span>
+        </h3>
+        <div id="pbInvGrid" class="pb-inv-grid"></div>
+      </div>
+    </div>
+
+    <div class="pb-foot">
+      <div id="pbStatus" class="pb-status">Design your human waves &amp; animal budget, test live, then save as Stage 1–50!</div>
+      <div class="pb-row">
+        <button id="pbBtnDeleteSlot" type="button" class="danger">🗑️ Reset/Clear Slot</button>
+        <button id="pbBtnTest" type="button" class="warn">▶ Test Puzzle Live</button>
+        <button id="pbBtnSave" type="button" class="run">💾 Save as Stage 6</button>
+      </div>
+    </div>
+  </section>
 
   <div class="hud">
     <div class="bar">
@@ -182,12 +305,21 @@
     </div>
 
     <aside class="side">
+      <div class="stabs" role="tablist">
+        <button id="tabAnimals" class="stab on" type="button">🐾 Animals (23)</button>
+        <button id="tabHumans" class="stab hum" type="button">👷 Tycoons (5)</button>
+      </div>
       <div id="inspectorBox" class="insp"></div>
-      <button id="btnEraser" style="width:100%;margin-bottom:8px">🧹 Eraser Tool</button>
-      <div id="deckContainer" class="deck"></div>
+      <div id="animalPanel">
+        <button id="btnEraser" style="width:100%;margin-bottom:8px">🧹 Eraser Tool</button>
+        <div id="deckContainer" class="deck"></div>
+      </div>
+      <div id="humanPanel" class="hguide" style="display:none"></div>
     </aside>
   </div>
 </div>
+
+<script src="./js/puzzle_builder.js"></script>
 
 <script>
 window.onerror = function(msg, src, line) {
@@ -236,14 +368,44 @@ window.onerror = function(msg, src, line) {
   };
 
   const EN = {
-    surveyor:{name:'Surveyor',ic:'👷',col:'#facc15',coat:'#eab308',hp:3,spd:.56,rng:.72,dmg:1,cd:1.25,r:0,tox:0,im:1,lit:0},
-    contractor:{name:'Contractor',ic:'🏃',col:'#ef4444',coat:'#334155',hp:6,spd:.82,rng:.72,dmg:1.5,cd:1.05,r:0,tox:0,im:1,lit:0},
-    dumper:{name:'Litter Dumper',ic:'🗑️',col:'#c084fc',coat:'#6b21a8',hp:5,spd:.50,rng:.72,dmg:1,cd:1.25,r:0,tox:0,im:1,lit:1},
-    sprayer:{name:'Sprayer',ic:'🧴',col:'#a3e635',coat:'#4d7c0f',hp:4,spd:.48,rng:2.35,dmg:1,cd:1.5,r:1,tox:1,im:2,lit:0},
-    boss:{name:'Foreman',ic:'🚜',col:'#fb923c',coat:'#9a3412',hp:10,spd:.38,rng:.78,dmg:2,cd:1.15,r:0,tox:0,im:1,lit:0}
+    surveyor:{
+      name:'Surveyor',ic:'👷',role:'Scout Trespasser',col:'#facc15',coat:'#eab308',
+      hp:3,spd:.56,rng:.72,dmg:1,cd:1.25,r:0,tox:0,im:1,lit:0,
+      speedLabel:'Normal (0.56)',attackStyle:'Melee · 1 dmg / 1.25s',
+      behavior:'Marches steadily down its lane with blueprints to claim territory. Low HP and basic melee swings.',
+      counter:'Easily stopped by a single Mantis grab, Meller’s Chameleon (3 dmg one-shot), or Japanese Honeybee.'
+    },
+    contractor:{
+      name:'Contractor',ic:'🏃',role:'Fast Bruiser',col:'#ef4444',coat:'#334155',
+      hp:6,spd:.82,rng:.72,dmg:1.5,cd:1.05,r:0,tox:0,im:1,lit:0,
+      speedLabel:'Fast (0.82)',attackStyle:'Melee · 1.5 dmg / 1.05s',
+      behavior:'Sprints ahead in a high-vis vest swinging a crowbar. Rapid speed and heavy swings quickly shred unprotected animals.',
+      counter:'Slow with Greater Moonrat, stun with Bee Hives, or redirect & loop back using Chameleons and Hedgehogs.'
+    },
+    dumper:{
+      name:'Litter Dumper',ic:'🗑️',role:'Habitat Polluter',col:'#c084fc',coat:'#6b21a8',
+      hp:5,spd:.50,rng:.72,dmg:1,cd:1.25,r:0,tox:0,im:1,lit:1,
+      speedLabel:'Steady (0.50)',attackStyle:'Melee · 1 dmg + Plants SOLD Signs',
+      behavior:'Hauls a trash sack and plants "SOLD" signs on the meadow every 2.2 tiles as it walks, marking land for development.',
+      counter:'Intercept early with Mantises or let a charging Ox stampede straight through its lane to smash every sign!'
+    },
+    sprayer:{
+      name:'Sprayer',ic:'🧴',role:'Ranged Exterminator',col:'#a3e635',coat:'#4d7c0f',
+      hp:4,spd:.48,rng:2.35,dmg:1,cd:1.5,r:1,tox:1,im:2,lit:0,
+      speedLabel:'Slow (0.48)',attackStyle:'Ranged (2.35 tiles) · 1 dmg (2× Insects) + Toxin',
+      behavior:'Halts 2.35 tiles ahead to fire toxic chemical mist. Deals 2× damage to Insects (Mantis & Bee) and applies poison damage over time.',
+      counter:'Orchid Mantis stays hidden in flower stealth from sprays; Desert Hedgehog and all Pangolins completely ignore toxin.'
+    },
+    boss:{
+      name:'Foreman',ic:'🚜',role:'Heavy Boss',col:'#fb923c',coat:'#9a3412',
+      hp:10,spd:.38,rng:.78,dmg:2,cd:1.15,r:0,tox:0,im:1,lit:0,
+      speedLabel:'Slow Tank (0.38)',attackStyle:'Melee · 2 dmg / 1.15s',
+      behavior:'Armored site boss carrying a bulldozer bumper shield. Slow march, huge 10 HP pool, and crushing 2-damage swings that break weak walls.',
+      counter:'Layer Bee stuns with high-DPS Giant/Orchid Mantis, Gaur/Ox charges, or tank with Giant/Ground Pangolin.'
+    }
   };
 
-  const STAGES = [
+  const DEFAULT_STAGES = [
     {name:'Stage 1: Canopy Ambush',hint:'Panther Chameleon funnels L2 & L4 into L3 for your Ox; Meller’s one-shots 3HP trespassers!',sb:0,
      inv:{common_chameleon:1,parsons_chameleon:1,panther_chameleon:1,mellers_chameleon:1,common_ox:1,common_mantis:1},
      waves:[[1,1,'surveyor'],[1.8,3,'surveyor'],[3,2,'contractor'],[4.5,1,'sprayer'],[6,3,'dumper'],[7.5,2,'surveyor'],[9.5,2,'contractor']]},
@@ -258,11 +420,22 @@ window.onerror = function(msg, src, line) {
      waves:[[1,0,'sprayer'],[2.5,2,'contractor'],[4.5,4,'sprayer'],[6.5,2,'sprayer'],[9,1,'contractor'],[11,4,'surveyor']]},
     {name:'Stage 5: Apex Defense',hint:'Combine Musk Ox (2+), Gaur (5 dmg), Jap. Bee, Panther Chameleon & Ground Pango!',sb:0,
      inv:{panther_chameleon:1,mellers_chameleon:1,giant_mantis:1,orchid_mantis:1,brandts_hedgehog:1,greater_moonrat:1,japanese_bee:1,giant_bee:1,gaur:1,musk_ox:1,water_buffalo:1,giant_pangolin:1,ground_pangolin:1},
-     waves:[[1,1,'boss'],[2,3,'contractor'],[3,3,'dumper'],[4.5,0,'sprayer'],[5.5,2,'surveyor'],[6.5,2,'contractor'],[7.5,2,'surveyor'],[9.5,4,'sprayer'],[11,1,'contractor'],[13,3,'boss']]},
-    {name:'Stage 6: Sandbox Lab (All 23 ∞)',hint:'Unlimited units! Place any team, hit RUN, and spawn developers live.',sb:1,
-     inv:Object.fromEntries(Object.keys(SP).map(k=>[k,99])),
-     waves:[[1.5,2,'surveyor'],[4,1,'sprayer'],[6.5,3,'contractor']]}
+     waves:[[1,1,'boss'],[2,3,'contractor'],[3,3,'dumper'],[4.5,0,'sprayer'],[5.5,2,'surveyor'],[6.5,2,'contractor'],[7.5,2,'surveyor'],[9.5,4,'sprayer'],[11,1,'contractor'],[13,3,'boss']]}
   ];
+
+  const SANDBOX_STAGE = {
+    name:'Sandbox Lab (All 23 ∞)',
+    hint:'Unlimited units! Place any team, hit RUN, and spawn developers live.',
+    sb:1,
+    inv:Object.fromEntries(Object.keys(SP).map(k=>[k,99])),
+    waves:[[1.5,2,'surveyor'],[4,1,'sprayer'],[6.5,3,'contractor']]
+  };
+
+  const stageMgr = window.PuzzleBuilder.createStageManager(DEFAULT_STAGES, SANDBOX_STAGE);
+  let STAGES = stageMgr.getAllStages();
+  let activeDraft = null;
+  let sideTab = 'animals';
+  let selHuman = 'surveyor';
 
   const $ = id => document.getElementById(id);
   const cv = $('gameCanvas'), ctx = cv.getContext('2d');
@@ -294,7 +467,7 @@ window.onerror = function(msg, src, line) {
     return (r>=0 && r<ROWS && c>=0 && c<COLS) ? {r,c} : null;
   }
 
-  const st = () => STAGES[stIdx];
+  const st = () => activeDraft || STAGES[stIdx];
   const activeEn = e => !e.ret && e.heldBy === null;
   const rem = id => st().sb ? 99 : Math.max(0, (st().inv[id]||0) - bp.filter(b=>b.id===id).length);
   const log = (m, c='') => {
@@ -473,9 +646,21 @@ window.onerror = function(msg, src, line) {
   }
 
   function loadStage(i) {
-    stIdx = i; bp = []; erase = false; $('btnEraser').classList.remove('on');
+    activeDraft = null;
+    stIdx = Math.max(0, Math.min(STAGES.length - 1, i));
+    bp = []; erase = false; $('btnEraser').classList.remove('on');
     selId = Object.keys(st().inv).find(k=>st().inv[k]>0) || 'common_chameleon';
+    if ($('stageSelect')) $('stageSelect').value = String(stIdx);
     resetPlan(true);
+  }
+
+  function loadDraftStage(draftObj) {
+    activeDraft = draftObj;
+    bp = []; erase = false; $('btnEraser').classList.remove('on');
+    selId = Object.keys(draftObj.inv).find(k=>draftObj.inv[k]>0) || 'common_chameleon';
+    switchSideTab('animals');
+    resetPlan(true);
+    log(`Loaded draft "${draftObj.name}" for live testing!`, 'lg-w');
   }
 
   function spawnEn(tp, r) {
@@ -764,7 +949,7 @@ window.onerror = function(msg, src, line) {
     signs = signs.filter(s=>!s.sm);
     enemies = enemies.filter(e=>!(e.ret && e.x>COLS+1.4));
 
-    if (!st().sb && wq.every(w=>w.sp) && !enemies.some(e=>!e.ret) && retC>=totW) {
+    if (!st().sb && totW > 0 && wq.every(w=>w.sp) && !enemies.some(e=>!e.ret) && retC>=totW) {
       phase='victory';
       showRes(true, `Habitat Defended! All ${totW} developers retreated in ${simT.toFixed(1)}s!`);
     }
@@ -1545,7 +1730,44 @@ window.onerror = function(msg, src, line) {
     }
   }
 
+  function switchSideTab(tab) {
+    sideTab = tab;
+    $('tabAnimals').classList.toggle('on', tab === 'animals');
+    $('tabHumans').classList.toggle('on', tab === 'humans');
+    $('animalPanel').style.display = tab === 'animals' ? 'block' : 'none';
+    $('humanPanel').style.display = tab === 'humans' ? 'flex' : 'none';
+    if (tab === 'humans') drawHumanGuide();
+    updInsp();
+  }
+
+  function drawHumanGuide() {
+    const el = $('humanPanel');
+    el.innerHTML = '';
+    for (const [key, e] of Object.entries(EN)) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'hcard' + (selHuman === key ? ' sel' : '');
+      const special = e.r ? '☣️ Ranged + 2× vs Insects + Toxin' : (e.lit ? '🪧 Plants SOLD Signs' : (key === 'boss' ? '🛡️ Heavy Bumper Boss' : '🥾 Melee Rusher'));
+      card.innerHTML =
+        `<div class="htop"><span>${e.ic} ${e.name}</span><span class="tag" style="background:${e.col}">${e.role}</span></div>` +
+        `<div class="hstats"><span class="hpill">❤️ ${e.hp} HP</span><span class="hpill">⚡ ${e.speedLabel}</span><span class="hpill warn">${special}</span></div>` +
+        `<div class="hdesc"><strong>Behavior:</strong> ${e.behavior}</div>` +
+        `<div class="hcounter"><strong>Counter:</strong> ${e.counter}</div>`;
+      card.onclick = () => { selHuman = key; drawHumanGuide(); updInsp(); };
+      el.appendChild(card);
+    }
+  }
+
   function updInsp() {
+    if (sideTab === 'humans') {
+      const e = EN[selHuman] || EN.surveyor;
+      $('inspectorBox').innerHTML =
+        `<h3><span>${e.ic} ${e.name}</span><span class="tag" style="background:${e.col}">${e.role}</span></h3>` +
+        `<div style="color:var(--wn);font-weight:600;margin-bottom:4px">HP ${e.hp} · ${e.speedLabel} · ${e.attackStyle}</div>` +
+        `<div style="margin-bottom:4px"><strong>Behavior:</strong> ${e.behavior}</div>` +
+        `<div style="color:#86efac"><strong>Counter:</strong> ${e.counter}</div>`;
+      return;
+    }
     if (erase) {
       $('inspectorBox').innerHTML = `<h3>🧹 Eraser <span class="tag" style="background:#ef5b5b">PLAN</span></h3><div>Tap any placed animal to remove it back to inventory.</div>`;
       return;
@@ -1558,10 +1780,17 @@ window.onerror = function(msg, src, line) {
 
   function drawTL() {
     const el = $('timelineItems'); el.innerHTML = '';
+    if (!wq.length) {
+      el.innerHTML = '<span style="color:var(--mu);font-size:.75rem">No incoming waves scheduled — open 🛠️ Puzzle Builder to add humans!</span>';
+      return;
+    }
     for (const w of wq) {
+      const e = EN[w.tp];
       const sp = document.createElement('span');
-      sp.className = 'chip'+(w.sp?' done':'');
-      sp.textContent = `${w.t.toFixed(1)}s L${w.r+1} ${EN[w.tp].ic}`;
+      sp.className = 'chip clickable'+(w.sp?' done':'');
+      sp.title = `${e.name} (${e.hp}HP) — ${e.behavior} (Click to inspect)`;
+      sp.textContent = `${w.t.toFixed(1)}s L${w.r+1} ${e.ic}`;
+      sp.onclick = () => { selHuman = w.tp; switchSideTab('humans'); };
       el.appendChild(sp);
     }
   }
@@ -1610,10 +1839,66 @@ window.onerror = function(msg, src, line) {
     units = bp.map(mkUnit); drawDeck(); updHud();
   };
 
-  STAGES.forEach((s,i)=>{ const o=document.createElement('option'); o.value=i; o.textContent=s.name; $('stageSelect').appendChild(o); });
+  function populateStageSelect() {
+    STAGES = stageMgr.getAllStages();
+    const sel = $('stageSelect');
+    sel.innerHTML = '';
+    const builtGrp = document.createElement('optgroup');
+    builtGrp.label = `Built Stages (${stageMgr.countBuilt()} / ${stageMgr.MAX_STAGES})`;
+    const emptyGrp = document.createElement('optgroup');
+    emptyGrp.label = 'Empty Stage Slots (Build in 🛠️ Puzzle Builder)';
+    const sbGrp = document.createElement('optgroup');
+    sbGrp.label = 'Free Play';
+
+    STAGES.forEach((s, i) => {
+      const o = document.createElement('option');
+      o.value = i;
+      if (s.isSandbox) {
+        o.textContent = '🧪 ' + s.name;
+        sbGrp.appendChild(o);
+      } else if (s.isEmpty) {
+        o.textContent = s.name;
+        emptyGrp.appendChild(o);
+      } else {
+        o.textContent = s.name + (s.isCustom ? ' ★' : '');
+        builtGrp.appendChild(o);
+      }
+    });
+    sel.appendChild(builtGrp);
+    if (emptyGrp.children.length) sel.appendChild(emptyGrp);
+    sel.appendChild(sbGrp);
+    sel.value = String(stIdx);
+  }
+
+  populateStageSelect();
   $('stageSelect').onchange = e => loadStage(+e.target.value);
+  $('tabAnimals').onclick = () => switchSideTab('animals');
+  $('tabHumans').onclick = () => switchSideTab('humans');
+
+  const pbApi = window.PuzzleBuilder.initPuzzleBuilder({
+    SP, EN, FAMS, FCOL,
+    stageManager: stageMgr,
+    onStagesChanged: populateStageSelect,
+    onTestDraft: loadDraftStage,
+    onSelectStageIndex: (idx) => { loadStage(idx); },
+    getCurrentStageIndex: () => stIdx
+  });
+  $('btnPuzzleBuilder').onclick = () => {
+    const open = pbApi && pbApi.toggle();
+    $('btnPuzzleBuilder').classList.toggle('on', !!open);
+  };
+  $('pbBtnClose').onclick = () => {
+    if (pbApi) pbApi.close();
+    $('btnPuzzleBuilder').classList.remove('on');
+  };
+
   $('btnRun').onclick = () => {
     if (phase==='paused') { phase='running'; updHud(); return; }
+    if (!st().sb && !st().waves.length) {
+      if (pbApi) { pbApi.open(stIdx); $('btnPuzzleBuilder').classList.add('on'); }
+      log('This stage slot is empty! Add human waves in Puzzle Builder first.', 'lg-w');
+      return;
+    }
     resetPlan(true); phase='running'; log(`Started ${st().name} (${units.length} animals)`, 'lg-g'); updHud();
   };
   $('btnPause').onclick = () => { if (phase==='running'){ phase='paused'; updHud(); } };
