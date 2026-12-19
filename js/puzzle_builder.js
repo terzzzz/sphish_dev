@@ -30,9 +30,9 @@
     }
   }
 
-  function cloneStageData(src) {
+  function cloneStageData(src, stageNum = null) {
     return {
-      name: src.name || 'Untitled Stage',
+      name: stageNum ? `Stage ${stageNum}` : (src.name || 'Stage'),
       hint: src.hint || '',
       sb: src.sb ? 1 : 0,
       inv: Object.assign({}, src.inv || {}),
@@ -44,19 +44,19 @@
     const customMap = loadCustomMap();
     const defaultsByNum = {};
     defaultStages.forEach((s, idx) => {
-      defaultsByNum[idx + 1] = cloneStageData(s);
+      defaultsByNum[idx + 1] = cloneStageData(s, idx + 1);
     });
 
     function getSlot(num) {
       if (customMap[num]) {
-        const d = cloneStageData(customMap[num]);
+        const d = cloneStageData(customMap[num], num);
         d.stageNum = num;
         d.isCustom = true;
         d.isEmpty = false;
         return d;
       }
       if (defaultsByNum[num]) {
-        const d = cloneStageData(defaultsByNum[num]);
+        const d = cloneStageData(defaultsByNum[num], num);
         d.stageNum = num;
         d.isCustom = false;
         d.isEmpty = false;
@@ -64,7 +64,7 @@
       }
       return {
         stageNum: num,
-        name: `Stage ${num}: (Empty Slot)`,
+        name: `Stage ${num}`,
         hint: 'Unbuilt stage slot — open 🛠️ Puzzle Builder to design waves & animal budget, then save as Stage ' + num + '!',
         sb: 0,
         inv: { common_mantis: 1, common_hedgehog: 1, common_bee: 1 },
@@ -87,9 +87,8 @@
 
     function saveSlot(num, data) {
       if (num < 1 || num > MAX_STAGES) return false;
-      const clean = cloneStageData(data);
-      const baseTitle = clean.name.replace(/^Stage\s+\d+\s*:\s*/i, '').trim() || 'Custom Puzzle';
-      clean.name = `Stage ${num}: ${baseTitle}`;
+      const clean = cloneStageData(data, num);
+      clean.name = `Stage ${num}`;
       clean.sb = 0;
       clean.waves.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
       // Strip zero-count inventory entries
@@ -185,7 +184,6 @@
     // Builder draft state
     let draft = {
       slot: 6,
-      title: 'My Custom Habitat Puzzle',
       hint: 'Plan your placements carefully and counter each incoming tycoon wave!',
       inv: { common_mantis: 2, common_hedgehog: 1, common_bee: 1, common_ox: 1 },
       waves: [
@@ -197,10 +195,6 @@
 
     const $b = id => document.getElementById(id);
 
-    function stripStagePrefix(name) {
-      return String(name || '').replace(/^Stage\s+\d+\s*:\s*/i, '').replace(/^\(Empty Slot\)$/i, '').trim();
-    }
-
     function populateSlotDropdown() {
       const sel = $b('pbSlotSelect');
       if (!sel) return;
@@ -211,8 +205,7 @@
         const opt = document.createElement('option');
         opt.value = n;
         const badge = s.isCustom ? ' ★' : (!s.isEmpty ? ' ✓' : ' (Empty)');
-        const title = s.isEmpty ? '' : ' — ' + stripStagePrefix(s.name);
-        opt.textContent = `Stage ${n}${title}${badge}`;
+        opt.textContent = `Stage ${n}${badge}`;
         sel.appendChild(opt);
       }
       sel.value = String(Math.max(1, Math.min(stageManager.MAX_STAGES, prev)));
@@ -317,27 +310,23 @@
     function loadSlotIntoDraft(num) {
       const slot = stageManager.getSlot(num);
       draft.slot = num;
-      draft.title = slot.isEmpty ? `Custom Puzzle ${num}` : stripStagePrefix(slot.name);
       draft.hint = slot.isEmpty ? 'Place your animals strategically to repel every wave!' : slot.hint;
       draft.inv = Object.assign({}, slot.inv || {});
       draft.waves = (slot.waves || []).map(w => [Number(w[0]), Number(w[1]), String(w[2])]);
 
       if ($b('pbSlotSelect')) $b('pbSlotSelect').value = String(num);
-      if ($b('pbTitleInput')) $b('pbTitleInput').value = draft.title;
       if ($b('pbHintInput')) $b('pbHintInput').value = draft.hint;
       if ($b('pbBtnSave')) $b('pbBtnSave').textContent = `💾 Save as Stage ${num}`;
       renderWaveList();
       renderInvGrid();
-      setStatus(slot.isEmpty ? `Loaded empty slot Stage ${num} — ready to build!` : `Loaded Stage ${num} (${draft.title}) into editor.`, 'ok');
+      setStatus(slot.isEmpty ? `Loaded empty slot Stage ${num} — ready to build!` : `Loaded Stage ${num} into editor.`, 'ok');
     }
 
     function buildDraftObject() {
-      const title = ($b('pbTitleInput')?.value || '').trim() || `Custom Puzzle ${draft.slot}`;
       const hint = ($b('pbHintInput')?.value || '').trim() || 'Defend the habitat from every incoming developer!';
-      draft.title = title;
       draft.hint = hint;
       return {
-        name: `Stage ${draft.slot}: ${title}`,
+        name: `Stage ${draft.slot}`,
         hint,
         sb: 0,
         inv: Object.assign({}, draft.inv),
@@ -415,7 +404,7 @@
         return;
       }
       onTestDraft(obj);
-      setStatus(`Testing draft "${draft.title}" on the lawn! Place your animals and press ▶ RUN.`, 'ok');
+      setStatus(`Testing Stage ${draft.slot} draft on the lawn! Place your animals and press ▶ RUN.`, 'ok');
     };
 
     $b('pbBtnSave').onclick = () => {
@@ -504,7 +493,6 @@
     // Initial render
     populateSlotDropdown();
     updateEnemyPreview();
-    if ($b('pbTitleInput')) $b('pbTitleInput').value = draft.title;
     if ($b('pbHintInput')) $b('pbHintInput').value = draft.hint;
     renderWaveList();
     renderInvGrid();

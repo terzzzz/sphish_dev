@@ -184,8 +184,10 @@
       <button id="btnReset" class="warn">↺ Reset Blueprint</button>
       <button id="btnClear" class="danger">✕ Clear</button>
       <button id="btnLog">📋 Log</button>
+      <button id="btnMusic" class="on" title="Toggle Background Music">🔊 Music</button>
     </div>
   </header>
+  <audio id="simMusic" src="./music/duringplay.mp3" loop preload="auto"></audio>
 
   <!-- Self-Service 50-Stage Puzzle Builder Module -->
   <section id="puzzleBuilderPanel" class="pb-panel" aria-label="Puzzle Builder">
@@ -204,8 +206,6 @@
     </div>
 
     <div class="pb-row">
-      <span class="pb-label">Stage Name:</span>
-      <input id="pbTitleInput" type="text" placeholder="e.g. Crossfire Ambush" />
       <span class="pb-label">Puzzle Hint:</span>
       <input id="pbHintInput" type="text" placeholder="Tactical hint shown to the player..." />
     </div>
@@ -406,19 +406,19 @@ window.onerror = function(msg, src, line) {
   };
 
   const DEFAULT_STAGES = [
-    {name:'Stage 1: Canopy Ambush',hint:'Panther Chameleon funnels L2 & L4 into L3 for your Ox; Meller’s one-shots 3HP trespassers!',sb:0,
+    {name:'Stage 1',hint:'Panther Chameleon funnels L2 & L4 into L3 for your Ox; Meller’s one-shots 3HP trespassers!',sb:0,
      inv:{common_chameleon:1,parsons_chameleon:1,panther_chameleon:1,mellers_chameleon:1,common_ox:1,common_mantis:1},
      waves:[[1,1,'surveyor'],[1.8,3,'surveyor'],[3,2,'contractor'],[4.5,1,'sprayer'],[6,3,'dumper'],[7.5,2,'surveyor'],[9.5,2,'contractor']]},
-    {name:'Stage 2: First Trespassers',hint:'Mantis locks 3HP Surveyors. Hedgehog pushes R/U/D. Bee Hive (Col 1) stuns.',sb:0,
+    {name:'Stage 2',hint:'Mantis locks 3HP Surveyors. Hedgehog pushes R/U/D. Bee Hive (Col 1) stuns.',sb:0,
      inv:{common_mantis:2,common_hedgehog:2,common_bee:1,common_pangolin:1},
      waves:[[1,1,'surveyor'],[2.5,3,'surveyor'],[5,2,'surveyor'],[6.5,1,'surveyor'],[8.5,2,'surveyor'],[10.5,3,'surveyor']]},
-    {name:'Stage 3: Funnel the Stampede',hint:'Stack 3+ enemies on one row so Ox charges & smashes litter signs!',sb:0,
+    {name:'Stage 3',hint:'Stack 3+ enemies on one row so Ox charges & smashes litter signs!',sb:0,
      inv:{common_ox:1,common_pangolin:1,common_hedgehog:2,common_mantis:1,common_bee:1},
      waves:[[1,2,'dumper'],[2,1,'surveyor'],[3,2,'surveyor'],[4,3,'surveyor'],[6,2,'dumper'],[8,2,'surveyor'],[10,1,'surveyor']]},
-    {name:'Stage 4: Toxic Sprayers',hint:'Orchid Mantis hides from sprays; Desert Hedgehog & Pangolin ignore toxin.',sb:0,
+    {name:'Stage 4',hint:'Orchid Mantis hides from sprays; Desert Hedgehog & Pangolin ignore toxin.',sb:0,
      inv:{orchid_mantis:2,desert_hedgehog:2,carpenter_bee:1,sunda_pangolin:1,giant_mantis:1},
      waves:[[1,0,'sprayer'],[2.5,2,'contractor'],[4.5,4,'sprayer'],[6.5,2,'sprayer'],[9,1,'contractor'],[11,4,'surveyor']]},
-    {name:'Stage 5: Apex Defense',hint:'Combine Musk Ox (2+), Gaur (5 dmg), Jap. Bee, Panther Chameleon & Ground Pango!',sb:0,
+    {name:'Stage 5',hint:'Combine Musk Ox (2+), Gaur (5 dmg), Jap. Bee, Panther Chameleon & Ground Pango!',sb:0,
      inv:{panther_chameleon:1,mellers_chameleon:1,giant_mantis:1,orchid_mantis:1,brandts_hedgehog:1,greater_moonrat:1,japanese_bee:1,giant_bee:1,gaur:1,musk_ox:1,water_buffalo:1,giant_pangolin:1,ground_pangolin:1},
      waves:[[1,1,'boss'],[2,3,'contractor'],[3,3,'dumper'],[4.5,0,'sprayer'],[5.5,2,'surveyor'],[6.5,2,'contractor'],[7.5,2,'surveyor'],[9.5,4,'sprayer'],[11,1,'contractor'],[13,3,'boss']]}
   ];
@@ -642,6 +642,7 @@ window.onerror = function(msg, src, line) {
     $('resultBanner').className = 'banner';
     $('sandboxBar').className = st().sb ? 'sb show' : 'sb';
     $('stageHint').textContent = st().hint;
+    syncMusic(true);
     updInsp(); drawDeck(); drawTL(); updHud();
   }
 
@@ -1795,6 +1796,28 @@ window.onerror = function(msg, src, line) {
     }
   }
 
+  // --- Background Music (plays during active puzzle simulation) ---
+  const simMusic = $('simMusic');
+  let musicEnabled = true;
+  if (simMusic) simMusic.volume = 0.55;
+  function syncMusic(resetTime = false) {
+    if (!simMusic) return;
+    if (resetTime) {
+      try { simMusic.currentTime = 0; } catch {}
+    }
+    if (phase === 'running' && musicEnabled) {
+      if (simMusic.paused) {
+        const p = simMusic.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    } else {
+      if (!simMusic.paused) simMusic.pause();
+      if (phase === 'planning' && simMusic.currentTime > 0) {
+        try { simMusic.currentTime = 0; } catch {}
+      }
+    }
+  }
+
   function updHud() {
     $('clockVal').textContent = `${simT.toFixed(1)}s`;
     $('retreatedVal').textContent = st().sb ? `${retC}` : `${retC} / ${totW}`;
@@ -1810,6 +1833,7 @@ window.onerror = function(msg, src, line) {
     $('resultBanner').className = 'banner show '+(win?'win':'lose');
     $('resultText').textContent = (win?'🏆 ':'⚠️ ')+msg;
     $('btnNext').style.display = (win && stIdx<STAGES.length-1)?'inline-block':'none';
+    syncMusic();
     updHud();
   }
 
@@ -1857,10 +1881,10 @@ window.onerror = function(msg, src, line) {
         o.textContent = '🧪 ' + s.name;
         sbGrp.appendChild(o);
       } else if (s.isEmpty) {
-        o.textContent = s.name;
+        o.textContent = `Stage ${s.stageNum} (Empty)`;
         emptyGrp.appendChild(o);
       } else {
-        o.textContent = s.name + (s.isCustom ? ' ★' : '');
+        o.textContent = `Stage ${s.stageNum}` + (s.isCustom ? ' ★' : '');
         builtGrp.appendChild(o);
       }
     });
@@ -1893,24 +1917,30 @@ window.onerror = function(msg, src, line) {
   };
 
   $('btnRun').onclick = () => {
-    if (phase==='paused') { phase='running'; updHud(); return; }
+    if (phase==='paused') { phase='running'; syncMusic(); updHud(); return; }
     if (!st().sb && !st().waves.length) {
       if (pbApi) { pbApi.open(stIdx); $('btnPuzzleBuilder').classList.add('on'); }
       log('This stage slot is empty! Add human waves in Puzzle Builder first.', 'lg-w');
       return;
     }
-    resetPlan(true); phase='running'; log(`Started ${st().name} (${units.length} animals)`, 'lg-g'); updHud();
+    resetPlan(true); phase='running'; syncMusic(true); log(`Started ${st().name} (${units.length} animals)`, 'lg-g'); updHud();
   };
-  $('btnPause').onclick = () => { if (phase==='running'){ phase='paused'; updHud(); } };
+  $('btnPause').onclick = () => { if (phase==='running'){ phase='paused'; syncMusic(); updHud(); } };
   $('btnSpeed').onclick = () => { spdM=spdM===1?2:1; $('btnSpeed').textContent=spdM+'× Speed'; $('btnSpeed').classList.toggle('on',spdM===2); };
   $('btnReset').onclick = () => resetPlan(false);
   $('btnClear').onclick = () => { bp=[]; resetPlan(true); };
   $('btnLog').onclick = () => { $('logBox').classList.toggle('show'); $('btnLog').classList.toggle('on', $('logBox').classList.contains('show')); };
+  $('btnMusic').onclick = () => {
+    musicEnabled = !musicEnabled;
+    $('btnMusic').textContent = musicEnabled ? '🔊 Music' : '🔇 Muted';
+    $('btnMusic').classList.toggle('on', musicEnabled);
+    syncMusic();
+  };
   $('btnEraser').onclick = () => { erase=!erase; $('btnEraser').classList.toggle('on',erase); updInsp(); drawDeck(); };
   $('btnRetry').onclick = () => resetPlan(false);
   $('btnNext').onclick = () => { if (stIdx<STAGES.length-1){ $('stageSelect').value=stIdx+1; loadStage(stIdx+1); } };
   $('sandboxBar').querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{
-    if (phase==='planning'){ phase='running'; updHud(); }
+    if (phase==='planning'){ phase='running'; syncMusic(true); updHud(); }
     spawnEn(b.getAttribute('data-sp'), +$('sbRow').value);
   });
   $('sbClear').onclick = () => { enemies=[]; swarms=[]; projs=[]; signs=[]; };
@@ -1980,7 +2010,7 @@ window.onerror = function(msg, src, line) {
     introEl.classList.add('hidden');
   };
   $('btnShowIntro').onclick = () => {
-    if (phase === 'running') { phase = 'paused'; updHud(); }
+    if (phase === 'running') { phase = 'paused'; syncMusic(); updHud(); }
     introEl.classList.remove('hidden');
   };
 })();
