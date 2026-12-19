@@ -3,18 +3,18 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Wild Turf Defense — Blueprint Trial</title>
+<title>Wild Turf Defense — 2.5D Blueprint Trial</title>
 <style>
-  :root{--bg:#0f1713;--panel:#17231d;--p2:#1e2e26;--bd:#2e4538;--tx:#ebf5ef;--mu:#9ab3a4;--ac:#52d17c;--wn:#f5b942;--dg:#ef5b5b}
+  :root{--bg:#0d1612;--panel:#16231c;--p2:#1d2e25;--bd:#2e4638;--tx:#edf7f1;--mu:#98b3a3;--ac:#52d17c;--wn:#f5b942;--dg:#ef5b5b}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,sans-serif}
-  .app{max-width:1240px;margin:0 auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+  .app{max-width:1260px;margin:0 auto;padding:10px;display:flex;flex-direction:column;gap:8px}
   header,.hud,.board,.side{background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:10px}
   header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
-  h1{margin:0;font-size:1.1rem}
-  small{color:var(--mu);font-size:.76rem}
+  h1{margin:0;font-size:1.08rem}
+  small{color:var(--mu);font-size:.75rem}
   .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-  select,button{font:inherit;font-size:.84rem;color:var(--tx);background:var(--p2);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;cursor:pointer}
+  select,button{font:inherit;font-size:.83rem;color:var(--tx);background:var(--p2);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;cursor:pointer}
   select{max-width:250px}
   button:disabled{opacity:.45;cursor:not-allowed}
   .run{background:#1f6f43;border-color:var(--ac);font-weight:700}
@@ -26,9 +26,9 @@
   .pill strong{color:var(--ac)}.pill.plan strong{color:var(--wn)}.pill.lose strong{color:var(--dg)}
   .grid{display:grid;grid-template-columns:1fr 300px;gap:10px;align-items:start}
   @media(max-width:920px){.grid{grid-template-columns:1fr}}
-  .wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--bd);border-radius:10px;background:#122017}
-  canvas{display:block;width:100%;max-width:860px;height:auto;touch-action:manipulation}
-  @media(max-width:700px){canvas{width:760px;max-width:none}}
+  .wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--bd);border-radius:10px;background:#0e1b13}
+  canvas{display:block;width:100%;max-width:920px;height:auto;touch-action:manipulation}
+  @media(max-width:720px){canvas{width:820px;max-width:none}}
   .banner,.err{display:none;padding:9px 12px;border-radius:10px;font-size:.86rem;font-weight:600;align-items:center;justify-content:space-between;gap:8px}
   .banner.show,.err.show{display:flex}
   .banner.win{background:rgba(34,139,78,.28);border:1px solid var(--ac);color:#c8f7d9}
@@ -43,7 +43,7 @@
   .insp{background:var(--p2);border:1px solid var(--bd);border-radius:9px;padding:9px;font-size:.8rem;line-height:1.4;margin-bottom:8px}
   .insp h3{margin:0 0 4px;font-size:.92rem;display:flex;justify-content:space-between;align-items:center;gap:6px}
   .tag{font-size:.68rem;padding:2px 6px;border-radius:999px;font-weight:700;color:#0b130f}
-  .deck{display:flex;flex-direction:column;gap:7px;max-height:480px;overflow-y:auto}
+  .deck{display:flex;flex-direction:column;gap:7px;max-height:490px;overflow-y:auto}
   .flbl{font-size:.7rem;text-transform:uppercase;letter-spacing:.7px;border-bottom:1px solid var(--bd);padding-bottom:2px}
   .ugrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
   .ubtn{text-align:left;padding:6px 7px;background:#14201a;display:flex;flex-direction:column;gap:2px}
@@ -63,8 +63,8 @@
   <div id="errBox" class="err"></div>
   <header>
     <div>
-      <h1>🌿 Wild Turf Defense <span style="color:var(--ac);font-size:.76rem">Blueprint Trial v2</span></h1>
-      <small>23 Species · Invincible Chameleon Trees · 0 HP = Retreat · Deterministic 60Hz</small>
+      <h1>🌿 Wild Turf Defense <span style="color:var(--ac);font-size:.76rem">2.5D Diorama</span></h1>
+      <small>23 Species · Perspective Lawn · Y-Sorted Silhouettes · Deterministic 60Hz</small>
     </div>
     <div class="bar">
       <select id="stageSelect" aria-label="Stage"></select>
@@ -109,8 +109,8 @@
         <button data-sp="boss">+🚜10</button>
         <button id="sbClear" class="danger">Clear</button>
       </div>
-      <div class="wrap"><canvas id="gameCanvas" width="860" height="420"></canvas></div>
-      <div class="hint">Tap tile to place (tap same again to remove) · Teal dashed tiles = Chameleon 3-spot ambush zone · 😱 = Retreating</div>
+      <div class="wrap"><canvas id="gameCanvas" width="920" height="476"></canvas></div>
+      <div class="hint">Tap tile to place (tap same again to remove) · Teal tiles = Chameleon ambush zone · Swipe lawn ↔ on mobile</div>
       <div class="tl">
         <div class="tl-h">
           <strong>Incoming Developer Schedule</strong>
@@ -137,57 +137,54 @@ window.onerror = function(msg, src, line) {
 (() => {
   'use strict';
   const ROWS = 5, COLS = 9, DT = 1 / 60;
-  const GX = 48, GY = 28, TW = 80, TH = 74, BW = COLS * TW, BH = ROWS * TH;
-  const FCOL = { Mantis:'#4ade80', Hedgehog:'#fbbf24', Bee:'#fde047', Ox:'#f97316', Pangolin:'#38bdf8', Chameleon:'#2dd4bf' };
+  // 2.5D Perspective Board Geometry
+  const TOP_Y = 104, BOT_Y = 432, POW = 1.12;
+  const XL_TOP = 106, XL_BOT = 52, XR_TOP = 782, XR_BOT = 834;
+
+  const FCOL = { Chameleon:'#2dd4bf', Mantis:'#4ade80', Hedgehog:'#fbbf24', Bee:'#fde047', Ox:'#f97316', Pangolin:'#38bdf8' };
   const FAMS = ['Chameleon','Mantis','Hedgehog','Bee','Ox','Pangolin'];
 
   const SP = {
-    // --- CHAMELEON TREE FAMILY (Invincible, non-blocking, 3 rear ambush spots, 4s CD, 2s hold) ---
-    common_chameleon:{id:'common_chameleon',name:'Common Chameleon',short:'Chameleon',fam:'Chameleon',ic:'🦎',ins:0,inv:1,hp:0,minC:1,mc:8,cd:4,hold:2,chDmg:2,dropShift:1,dropMode:'spot',sum:'INV Tree · 2dmg · +1R',desc:'Invincible tree (developers walk past it). Targets 3 rear spots: (L2, same row) & (L1, up/down). 4s CD, holds 2s, 2 dmg, drops +1 Right of stab spot.'},
-    parsons_chameleon:{id:'parsons_chameleon',name:"Parson's Chameleon",short:"Parson's",fam:'Chameleon',ic:'🌳',ins:0,inv:1,hp:0,minC:1,mc:8,cd:4,hold:2,chDmg:2,dropShift:2,dropMode:'spot',sum:'INV Tree · 2dmg · +2R',desc:'Invincible tree (same 3 spots, 4s CD, 2s hold, 2 dmg). Drops target +2 Right of the stab spot — loops slow walkers right back through the trap!'},
-    panther_chameleon:{id:'panther_chameleon',name:'Panther Chameleon',short:'Panther',fam:'Chameleon',ic:'🎨',ins:0,inv:1,hp:0,minC:1,mc:8,cd:4,hold:2,chDmg:2,dropShift:1,dropMode:'lane',sum:'INV Tree · Funnel Lane',desc:'Invincible tree (same 3 spots, 4s CD, 2s hold, 2 dmg). Spits target onto the TREE’S OWN LANE (+1 Right) — funnels 3 lanes into 1 for Ox charges!'},
-    mellers_chameleon:{id:'mellers_chameleon',name:"Meller's Chameleon",short:"Meller's",fam:'Chameleon',ic:'👑',ins:0,inv:1,hp:0,minC:1,mc:8,cd:4,hold:2,chDmg:3,dropShift:1,dropMode:'spot',sum:'INV Tree · 3dmg · +1R',desc:'Invincible giant tree (same 3 spots, 4s CD, 2s hold, drops +1 Right). Deals 3 dmg — one-shots standard 3 HP trespassers from behind!'},
+    common_chameleon:{id:'common_chameleon',name:'Common Chameleon',short:'Chameleon',fam:'Chameleon',ic:'🦎',ins:0,inv:1,hp:0,minC:1,mc:8,cd:4,hold:2,chDmg:2,dropShift:1,dropMode:'spot',c1:'#2e8b57',c2:'#4ade80',sum:'INV Tree · 2dmg · +1R',desc:'Invincible tree (enemies walk past). Targets 3 rear spots: (L2 same) & (L1 up/down). 4s CD, 2s hold, 2 dmg, drops +1 Right.'},
+    parsons_chameleon:{id:'parsons_chameleon',name:"Parson's Chameleon",short:"Parson's",fam:'Chameleon',ic:'🌳',ins:0,inv:1,hp:0,minC:1,mc:8,cd:4,hold:2,chDmg:2,dropShift:2,dropMode:'spot',c1:'#1f7a68',c2:'#5eead4',sum:'INV Tree · 2dmg · +2R',desc:'Invincible tree (4s CD, 2s hold, 2 dmg). Drops target +2 Right of stab spot — loops trespassers back into traps!'},
+    panther_chameleon:{id:'panther_chameleon',name:'Panther Chameleon',short:'Panther',fam:'Chameleon',ic:'🎨',ins:0,inv:1,hp:0,minC:1,mc:8,cd:4,hold:2,chDmg:2,dropShift:1,dropMode:'lane',c1:'#0f766e',c2:'#f472b6',sum:'INV Tree · Funnel Lane',desc:'Invincible tree (4s CD, 2s hold, 2 dmg). Spits target onto the TREE’S OWN LANE (+1 Right) — funnels 3 lanes into 1 for Ox!'},
+    mellers_chameleon:{id:'mellers_chameleon',name:"Meller's Chameleon",short:"Meller's",fam:'Chameleon',ic:'👑',ins:0,inv:1,hp:0,minC:1,mc:8,cd:4,hold:2,chDmg:3,dropShift:1,dropMode:'spot',c1:'#365314',c2:'#facc15',sum:'INV Tree · 3dmg · +1R',desc:'Invincible giant tree (4s CD, 2s hold, drops +1 Right). Deals 3 dmg — one-shots standard 3 HP gang from behind!'},
 
-    // --- MANTIS FAMILY ---
-    common_mantis:{id:'common_mantis',name:'Common Mantis',short:'Mantis',fam:'Mantis',ic:'🦗',ins:1,hp:10,mc:8,dps:1,maxD:5,dur:5,sum:'10HP · 1/s (5 max)',desc:'Range 1 Right. Grabs enemy, deals 1 HP/s up to 5 HP over max 5s, then releases.'},
-    giant_mantis:{id:'giant_mantis',name:'Giant Asian Mantis',short:'Giant Mantis',fam:'Mantis',ic:'🪲',ins:1,hp:10,mc:8,dps:8/5,maxD:8,dur:5,sum:'10HP · 1.6/s (8 max)',desc:'Range 1 Right. Deals 8/5 HP/s (1.6/s) up to 8 HP over max 5s, then releases.'},
-    orchid_mantis:{id:'orchid_mantis',name:'Orchid Mantis',short:'Orchid',fam:'Mantis',ic:'🌸',ins:1,hp:10,mc:8,dps:2,maxD:10,dur:5,stl:1,sum:'10HP · Stealth · 2/s',desc:'Flower stealth: alerts NO ONE (even projectiles) until Range 1 Right, then 2 HP/s up to 10 HP (5s).'},
+    common_mantis:{id:'common_mantis',name:'Common Mantis',short:'Mantis',fam:'Mantis',ic:'🦗',ins:1,hp:10,mc:8,dps:1,maxD:5,dur:5,c1:'#22c55e',c2:'#86efac',sum:'10HP · 1/s (5 max)',desc:'Range 1 Right. Grabs enemy, deals 1 HP/s up to 5 HP over max 5s, then releases.'},
+    giant_mantis:{id:'giant_mantis',name:'Giant Asian Mantis',short:'Giant Mantis',fam:'Mantis',ic:'🪲',ins:1,hp:10,mc:8,dps:8/5,maxD:8,dur:5,c1:'#15803d',c2:'#bef264',sum:'10HP · 1.6/s (8 max)',desc:'Range 1 Right. Deals 8/5 HP/s (1.6/s) up to 8 HP over max 5s, then releases.'},
+    orchid_mantis:{id:'orchid_mantis',name:'Orchid Mantis',short:'Orchid',fam:'Mantis',ic:'🌸',ins:1,hp:10,mc:8,dps:2,maxD:10,dur:5,stl:1,c1:'#f472b6',c2:'#fbcfe8',sum:'10HP · Stealth · 2/s',desc:'Flower stealth: alerts NO ONE (even projectiles) until Range 1 Right, then 2 HP/s up to 10 HP (5s).'},
 
-    // --- HEDGEHOG FAMILY ---
-    common_hedgehog:{id:'common_hedgehog',name:'Common Hedgehog',short:'Hedgehog',fam:'Hedgehog',ic:'🦔',ins:0,hp:7,mc:8,rd:1,sum:'7HP · Hit: 1+push R/U/D',desc:'Static, faces Right. On hit (no CD), spins: 1 HP + 1-step push to Right, Up & Down (Range 1).'},
-    desert_hedgehog:{id:'desert_hedgehog',name:'Desert Hedgehog',short:'Desert Hog',fam:'Hedgehog',ic:'🏜️',ins:0,hp:7,mc:8,rd:1,toxImm:1,sum:'7HP · Toxin Immune',desc:'Same as Common Hedgehog + immune to poison/toxin.'},
-    brandts_hedgehog:{id:'brandts_hedgehog',name:"Brandt's Hedgehog",short:"Brandt's",fam:'Hedgehog',ic:'✴️',ins:0,hp:7,mc:8,rd:2,sum:'7HP · Hit: 2+push R/U/D',desc:'Same as Common Hedgehog, deals 2 HP instead of 1 + 1-step push (R/U/D, no CD).'},
-    greater_moonrat:{id:'greater_moonrat',name:'Greater Moonrat',short:'Moonrat',fam:'Hedgehog',ic:'🦡',ins:0,hp:7,mc:8,rd:2,slow:2,sum:'7HP · 2+push+50% slow',desc:"Same as Brandt's (2 HP + 1-step push R/U/D) + pushed targets move 50% slower for 2s."},
+    common_hedgehog:{id:'common_hedgehog',name:'Common Hedgehog',short:'Hedgehog',fam:'Hedgehog',ic:'🦔',ins:0,hp:7,mc:8,rd:1,c1:'#785334',c2:'#d6b08c',sum:'7HP · Hit: 1+push R/U/D',desc:'Static, faces Right. On hit (no CD), spins: 1 HP + 1-step push to Right, Up & Down (Range 1).'},
+    desert_hedgehog:{id:'desert_hedgehog',name:'Desert Hedgehog',short:'Desert Hog',fam:'Hedgehog',ic:'🏜️',ins:0,hp:7,mc:8,rd:1,toxImm:1,c1:'#b47d3b',c2:'#fde68a',sum:'7HP · Toxin Immune',desc:'Same as Common Hedgehog + immune to poison/toxin.'},
+    brandts_hedgehog:{id:'brandts_hedgehog',name:"Brandt's Hedgehog",short:"Brandt's",fam:'Hedgehog',ic:'✴️',ins:0,hp:7,mc:8,rd:2,c1:'#374151',c2:'#9ca3af',sum:'7HP · Hit: 2+push R/U/D',desc:'Same as Common Hedgehog, deals 2 HP instead of 1 + 1-step push (R/U/D, no CD).'},
+    greater_moonrat:{id:'greater_moonrat',name:'Greater Moonrat',short:'Moonrat',fam:'Hedgehog',ic:'🦡',ins:0,hp:7,mc:8,rd:2,slow:2,c1:'#1f2937',c2:'#f3f4f6',sum:'7HP · 2+push+50% slow',desc:"Same as Brandt's (2 HP + 1-step push R/U/D) + pushed targets move 50% slower for 2s."},
 
-    // --- BEE HIVE FAMILY ---
-    common_bee:{id:'common_bee',name:'Common Bee Hive',short:'Bee Hive',fam:'Bee',ic:'🐝',ins:1,hp:5,mc:0,cd:5,bd:2,st:3,bp:0,sum:'5HP · Col 1 · 2+3s stun',desc:'Col 1 only. Every 5s spawns slow homing bees to nearest enemy: 2 HP + 3s stun.'},
-    carpenter_bee:{id:'carpenter_bee',name:'Eastern Carpenter Bee',short:'Carpenter',fam:'Bee',ic:'🪵',ins:1,hp:5,mc:2,cd:5,bd:2,st:3,bp:0,sum:'5HP · Col 1–3 · 2+stun',desc:'Cols 1–3! Faster bee arrival: 2 HP + 3s stun every 5s.'},
-    japanese_bee:{id:'japanese_bee',name:'Japanese Honeybee',short:'Jap. Bee',fam:'Bee',ic:'🔥',ins:1,hp:5,mc:0,cd:5,bd:3,st:3,bp:0,sum:'5HP · Col 1 · 3+3s stun',desc:'Col 1 only. Deals +1 HP (3 HP total — one-shots 3HP gang) + 3s stun every 5s.'},
-    giant_bee:{id:'giant_bee',name:'Giant Honeybee',short:'Giant Bee',fam:'Bee',ic:'💨',ins:1,hp:5,mc:0,cd:5,bd:2,st:3,bp:1,sum:'5HP · Col 1 · 2+push',desc:'Col 1 only. 2 HP + 3s stun + 1-step pushback every 5s.'},
+    common_bee:{id:'common_bee',name:'Common Bee Hive',short:'Bee Hive',fam:'Bee',ic:'🐝',ins:1,hp:5,mc:0,cd:5,bd:2,st:3,bp:0,c1:'#eab308',c2:'#fef08a',sum:'5HP · Col 1 · 2+3s stun',desc:'Col 1 only. Every 5s spawns slow homing bees to nearest enemy: 2 HP + 3s stun.'},
+    carpenter_bee:{id:'carpenter_bee',name:'Eastern Carpenter Bee',short:'Carpenter',fam:'Bee',ic:'🪵',ins:1,hp:5,mc:2,cd:5,bd:2,st:3,bp:0,c1:'#92400e',c2:'#fcd34d',sum:'5HP · Col 1–3 · 2+stun',desc:'Cols 1–3! Faster bee arrival: 2 HP + 3s stun every 5s.'},
+    japanese_bee:{id:'japanese_bee',name:'Japanese Honeybee',short:'Jap. Bee',fam:'Bee',ic:'🔥',ins:1,hp:5,mc:0,cd:5,bd:3,st:3,bp:0,c1:'#ea580c',c2:'#fed7aa',sum:'5HP · Col 1 · 3+3s stun',desc:'Col 1 only. Deals +1 HP (3 HP total — one-shots 3HP gang) + 3s stun every 5s.'},
+    giant_bee:{id:'giant_bee',name:'Giant Honeybee',short:'Giant Bee',fam:'Bee',ic:'💨',ins:1,hp:5,mc:0,cd:5,bd:2,st:3,bp:1,c1:'#ca8a04',c2:'#a5f3fc',sum:'5HP · Col 1 · 2+push',desc:'Col 1 only. 2 HP + 3s stun + 1-step pushback every 5s.'},
 
-    // --- OX FAMILY ---
-    common_ox:{id:'common_ox',name:'Common Ox',short:'Common Ox',fam:'Ox',ic:'🐂',ins:0,hp:12,mc:8,tr:3,cdmg:3,ps:2,rcd:10,sum:'12HP · 3+row: 3+2push',desc:'Triggers on 3+ enemies in row: unstoppable charge Right (3 dmg + 2-step push, smashes signs). Respawns at start (10s CD).'},
-    water_buffalo:{id:'water_buffalo',name:'Water Buffalo',short:'Buffalo',fam:'Ox',ic:'🐃',ins:0,hp:15,mc:8,tr:3,cdmg:3,ps:3,rcd:10,sum:'15HP · 3+row: 3+3push',desc:'Same unstoppable charge (3 dmg, smashes signs, 10s CD respawn) with 3-step pushback.'},
-    gaur:{id:'gaur',name:'Gaur',short:'Gaur',fam:'Ox',ic:'🦬',ins:0,hp:15,mc:8,tr:3,cdmg:5,ps:2,rcd:10,sum:'15HP · 3+row: 5+2push',desc:'Same unstoppable charge (2-step push, smashes signs, 10s CD respawn) dealing 5 HP dmg.'},
-    musk_ox:{id:'musk_ox',name:'Musk Ox',short:'Musk Ox',fam:'Ox',ic:'🐏',ins:0,hp:14,mc:8,tr:2,cdmg:3,ps:2,rcd:10,sum:'14HP · 2+row: 3+2push',desc:'Triggers on 2+ enemies in row instead of 3! 3 dmg + 2-step push, smashes signs, 10s CD respawn.'},
+    common_ox:{id:'common_ox',name:'Common Ox',short:'Common Ox',fam:'Ox',ic:'🐂',ins:0,hp:12,mc:8,tr:3,cdmg:3,ps:2,rcd:10,c1:'#9a4d22',c2:'#e5c39c',sum:'12HP · 3+row: 3+2push',desc:'Triggers on 3+ enemies in row: unstoppable charge Right (3 dmg + 2-step push, smashes signs). Respawns at start (10s CD).'},
+    water_buffalo:{id:'water_buffalo',name:'Water Buffalo',short:'Buffalo',fam:'Ox',ic:'🐃',ins:0,hp:15,mc:8,tr:3,cdmg:3,ps:3,rcd:10,c1:'#334155',c2:'#cbd5e1',sum:'15HP · 3+row: 3+3push',desc:'Same unstoppable charge (3 dmg, smashes signs, 10s CD respawn) with 3-step pushback.'},
+    gaur:{id:'gaur',name:'Gaur',short:'Gaur',fam:'Ox',ic:'🦬',ins:0,hp:15,mc:8,tr:3,cdmg:5,ps:2,rcd:10,c1:'#1c1917',c2:'#fbbf24',sum:'15HP · 3+row: 5+2push',desc:'Same unstoppable charge (2-step push, smashes signs, 10s CD respawn) dealing 5 HP dmg.'},
+    musk_ox:{id:'musk_ox',name:'Musk Ox',short:'Musk Ox',fam:'Ox',ic:'🐏',ins:0,hp:14,mc:8,tr:2,cdmg:3,ps:2,rcd:10,c1:'#573b2c',c2:'#f5deb3',sum:'14HP · 2+row: 3+2push',desc:'Triggers on 2+ enemies in row instead of 3! 3 dmg + 2-step push, smashes signs, 10s CD respawn.'},
 
-    // --- PANGOLIN FAMILY ---
-    common_pangolin:{id:'common_pangolin',name:'Common Pangolin',short:'Pangolin',fam:'Pangolin',ic:'🛡️',ins:0,hp:15,mc:8,sim:1,mr:0,sq:0,sum:'15HP · Status Immune',desc:'Static wall (15 HP), immune to status changes. Retreats at 0 HP.'},
-    giant_pangolin:{id:'giant_pangolin',name:'Giant Pangolin',short:'Giant Pango',fam:'Pangolin',ic:'🪨',ins:0,hp:23,mc:8,sim:1,mr:0,sq:0,sum:'23HP · Heavy Wall',desc:'Static armored wall (23 HP), immune to status changes.'},
-    sunda_pangolin:{id:'sunda_pangolin',name:'Sunda Pangolin',short:'Sunda',fam:'Pangolin',ic:'⚔️',ins:0,hp:15,mc:8,sim:1,mr:1,sq:0,sum:'15HP · +1 Melee Recoil',desc:'Status immune (15 HP) + Sharp Scales: deals 1 HP recoil to melee attackers (no push).'},
-    ground_pangolin:{id:'ground_pangolin',name:'Ground Pangolin',short:'Ground P.',fam:'Pangolin',ic:'🌋',ins:0,hp:25,mc:8,sim:1,mr:0,sq:10,sum:'25HP · <10: Push ALL',desc:'25 HP, status immune. When HP < 10, pushes ALL enemies on the board back 1 step (once).'}
+    common_pangolin:{id:'common_pangolin',name:'Common Pangolin',short:'Pangolin',fam:'Pangolin',ic:'🛡️',ins:0,hp:15,mc:8,sim:1,mr:0,sq:0,c1:'#8c6239',c2:'#d4a373',sum:'15HP · Status Immune',desc:'Static wall (15 HP), immune to status changes. Retreats at 0 HP.'},
+    giant_pangolin:{id:'giant_pangolin',name:'Giant Pangolin',short:'Giant Pango',fam:'Pangolin',ic:'🪨',ins:0,hp:23,mc:8,sim:1,mr:0,sq:0,c1:'#475569',c2:'#94a3b8',sum:'23HP · Heavy Wall',desc:'Static armored wall (23 HP), immune to status changes.'},
+    sunda_pangolin:{id:'sunda_pangolin',name:'Sunda Pangolin',short:'Sunda',fam:'Pangolin',ic:'⚔️',ins:0,hp:15,mc:8,sim:1,mr:1,sq:0,c1:'#0369a1',c2:'#7dd3fc',sum:'15HP · +1 Melee Recoil',desc:'Status immune (15 HP) + Sharp Scales: deals 1 HP recoil to melee attackers (no push).'},
+    ground_pangolin:{id:'ground_pangolin',name:'Ground Pangolin',short:'Ground P.',fam:'Pangolin',ic:'🌋',ins:0,hp:25,mc:8,sim:1,mr:0,sq:10,c1:'#9a3412',c2:'#fb923c',sum:'25HP · <10: Push ALL',desc:'25 HP, status immune. When HP < 10, pushes ALL enemies on the board back 1 step (once).'}
   };
 
   const EN = {
-    surveyor:{name:'Surveyor',ic:'👷',col:'#94a3b8',hp:3,spd:.56,rng:.72,dmg:1,cd:1.25,r:0,tox:0,im:1,lit:0},
-    contractor:{name:'Contractor',ic:'🏃',col:'#f87171',hp:6,spd:.82,rng:.72,dmg:1.5,cd:1.05,r:0,tox:0,im:1,lit:0},
-    dumper:{name:'Litter Dumper',ic:'🗑️',col:'#c084fc',hp:5,spd:.50,rng:.72,dmg:1,cd:1.25,r:0,tox:0,im:1,lit:1},
-    sprayer:{name:'Sprayer',ic:'🧴',col:'#a3e635',hp:4,spd:.48,rng:2.35,dmg:1,cd:1.5,r:1,tox:1,im:2,lit:0},
-    boss:{name:'Foreman',ic:'🚜',col:'#fb923c',hp:10,spd:.38,rng:.78,dmg:2,cd:1.15,r:0,tox:0,im:1,lit:0}
+    surveyor:{name:'Surveyor',ic:'👷',col:'#facc15',coat:'#eab308',hp:3,spd:.56,rng:.72,dmg:1,cd:1.25,r:0,tox:0,im:1,lit:0},
+    contractor:{name:'Contractor',ic:'🏃',col:'#ef4444',coat:'#334155',hp:6,spd:.82,rng:.72,dmg:1.5,cd:1.05,r:0,tox:0,im:1,lit:0},
+    dumper:{name:'Litter Dumper',ic:'🗑️',col:'#c084fc',coat:'#6b21a8',hp:5,spd:.50,rng:.72,dmg:1,cd:1.25,r:0,tox:0,im:1,lit:1},
+    sprayer:{name:'Sprayer',ic:'🧴',col:'#a3e635',coat:'#4d7c0f',hp:4,spd:.48,rng:2.35,dmg:1,cd:1.5,r:1,tox:1,im:2,lit:0},
+    boss:{name:'Foreman',ic:'🚜',col:'#fb923c',coat:'#9a3412',hp:10,spd:.38,rng:.78,dmg:2,cd:1.15,r:0,tox:0,im:1,lit:0}
   };
 
   const STAGES = [
-    {name:'Stage 1: Canopy Ambush (NEW!)',hint:'Try the invincible Chameleon Trees! Panther funnels L2 & L4 into L3 for your Ox; Meller’s one-shots 3HP trespassers.',sb:0,
+    {name:'Stage 1: Canopy Ambush',hint:'Panther Chameleon funnels L2 & L4 into L3 for your Ox; Meller’s one-shots 3HP trespassers!',sb:0,
      inv:{common_chameleon:1,parsons_chameleon:1,panther_chameleon:1,mellers_chameleon:1,common_ox:1,common_mantis:1},
      waves:[[1,1,'surveyor'],[1.8,3,'surveyor'],[3,2,'contractor'],[4.5,1,'sprayer'],[6,3,'dumper'],[7.5,2,'surveyor'],[9.5,2,'contractor']]},
     {name:'Stage 2: First Trespassers',hint:'Mantis locks 3HP Surveyors. Hedgehog pushes R/U/D. Bee Hive (Col 1) stuns.',sb:0,
@@ -199,10 +196,10 @@ window.onerror = function(msg, src, line) {
     {name:'Stage 4: Toxic Sprayers',hint:'Orchid Mantis hides from sprays; Desert Hedgehog & Pangolin ignore toxin.',sb:0,
      inv:{orchid_mantis:2,desert_hedgehog:2,carpenter_bee:1,sunda_pangolin:1,giant_mantis:1},
      waves:[[1,0,'sprayer'],[2.5,2,'contractor'],[4.5,4,'sprayer'],[6.5,2,'sprayer'],[9,1,'contractor'],[11,4,'surveyor']]},
-    {name:'Stage 5: Apex Defense',hint:'Combine rare subspecies: Musk Ox (2+), Gaur (5 dmg), Jap. Bee, Panther Chameleon & Ground Pango!',sb:0,
+    {name:'Stage 5: Apex Defense',hint:'Combine Musk Ox (2+), Gaur (5 dmg), Jap. Bee, Panther Chameleon & Ground Pango!',sb:0,
      inv:{panther_chameleon:1,mellers_chameleon:1,giant_mantis:1,orchid_mantis:1,brandts_hedgehog:1,greater_moonrat:1,japanese_bee:1,giant_bee:1,gaur:1,musk_ox:1,water_buffalo:1,giant_pangolin:1,ground_pangolin:1},
      waves:[[1,1,'boss'],[2,3,'contractor'],[3,3,'dumper'],[4.5,0,'sprayer'],[5.5,2,'surveyor'],[6.5,2,'contractor'],[7.5,2,'surveyor'],[9.5,4,'sprayer'],[11,1,'contractor'],[13,3,'boss']]},
-    {name:'Stage 6: Sandbox Lab (All 23 ∞)',hint:'Unlimited units! Test all 23 species including the 4 Chameleon Trees.',sb:1,
+    {name:'Stage 6: Sandbox Lab (All 23 ∞)',hint:'Unlimited units! Place any team, hit RUN, and spawn developers live.',sb:1,
      inv:Object.fromEntries(Object.keys(SP).map(k=>[k,99])),
      waves:[[1.5,2,'surveyor'],[4,1,'sprayer'],[6.5,3,'contractor']]}
   ];
@@ -210,8 +207,32 @@ window.onerror = function(msg, src, line) {
   const $ = id => document.getElementById(id);
   const cv = $('gameCanvas'), ctx = cv.getContext('2d');
   let stIdx = 0, phase = 'planning', spdM = 1, selId = 'common_chameleon', erase = false, hov = null;
-  let simT = 0, nid = 1, bp = [], units = [], enemies = [], swarms = [], projs = [], signs = [], pts = [], wq = [];
+  let simT = 0, visT = 0, nid = 1, bp = [], units = [], enemies = [], swarms = [], projs = [], signs = [], pts = [], wq = [];
   let totW = 0, retC = 0, lastMs = 0, acc = 0;
+
+  // --- 2.5D PERSPECTIVE PROJECTION ---
+  function g2s(rf, cf) {
+    const t = rf / ROWS;
+    const tc = Math.max(0, Math.min(1.15, t));
+    const y = t < 0 ? TOP_Y + t * (BOT_Y - TOP_Y) : TOP_Y + (BOT_Y - TOP_Y) * Math.pow(tc, POW);
+    const xL = XL_TOP + (XL_BOT - XL_TOP) * t;
+    const xR = XR_TOP + (XR_BOT - XR_TOP) * t;
+    return { x: xL + (cf / COLS) * (xR - xL), y, sc: 0.80 + 0.30 * tc };
+  }
+
+  function cellAt(ev) {
+    const rc = cv.getBoundingClientRect();
+    const px = (ev.clientX - rc.left) * (cv.width / rc.width);
+    const py = (ev.clientY - rc.top) * (cv.height / rc.height);
+    if (py < TOP_Y || py > BOT_Y) return null;
+    const t = Math.pow((py - TOP_Y) / (BOT_Y - TOP_Y), 1 / POW);
+    const r = Math.floor(t * ROWS);
+    const xL = XL_TOP + (XL_BOT - XL_TOP) * t;
+    const xR = XR_TOP + (XR_BOT - XR_TOP) * t;
+    if (px < xL || px > xR) return null;
+    const c = Math.floor(((px - xL) / (xR - xL)) * COLS);
+    return (r>=0 && r<ROWS && c>=0 && c<COLS) ? {r,c} : null;
+  }
 
   const st = () => STAGES[stIdx];
   const activeEn = e => !e.ret && e.heldBy === null;
@@ -222,8 +243,15 @@ window.onerror = function(msg, src, line) {
     if ($('logBox').children.length > 120) $('logBox').removeChild($('logBox').firstChild);
     $('logBox').scrollTop = $('logBox').scrollHeight;
   };
-  const ftxt = (gx, gy, t, col='#fff', sz=13) => pts.push({k:'t',x:GX+(gx+.5)*TW,y:GY+(gy+.35)*TH,t,col,sz,l:.9,ml:.9});
-  const ring = (gx, gy, mr, col, lw=3) => pts.push({k:'r',x:GX+(gx+.5)*TW,y:GY+(gy+.5)*TH,r:8,mr,col,lw,l:.42,ml:.42});
+  const ftxt = (gx, gy, t, col='#fff', sz=13) => {
+    const p = g2s(gy + .4, gx + .5);
+    pts.push({k:'t',x:p.x,y:p.y-26*p.sc,t,col,sz,l:.95,ml:.95});
+  };
+  const ring = (gx, gy, mr, col, lw=3) => pts.push({k:'r',gx:gx+.5,gy:gy+.72,r:6,mr,col,lw,l:.45,ml:.45});
+  const dust = (gx, gy, col='rgba(214,190,150,.65)') => {
+    const p = g2s(gy + .78, gx + .5);
+    pts.push({k:'d',x:p.x,y:p.y,vx:-22,vy:-12,r:6*p.sc,col,l:.38,ml:.38});
+  };
 
   function chamSpots(r, c) {
     const out = [];
@@ -239,7 +267,7 @@ window.onerror = function(msg, src, line) {
       uid:nid++, id:b.id, s, row:b.r, col:b.c, hr:b.r, hc:b.c, x:b.c, y:b.r, hp:s.hp, mhp:s.hp,
       ret:0, gt:null, gtm:0, gd:0, mcd:0, stl:!!s.stl, spin:0, btm:s.fam==='Bee'?s.cd:0,
       ox:'idle', ocd:0, ohit:new Set(), sqd:0, tox:0, ttk:0, fl:0,
-      cCd:0, cHold:0, cTarget:null, gSpot:null, tAnim:0, tPt:null
+      cCd:0, cHold:0, cTarget:null, gSpot:null, tAnim:0, tPt:null, dustT:0
     };
   }
 
@@ -263,7 +291,7 @@ window.onerror = function(msg, src, line) {
 
   function spawnEn(tp, r) {
     const d = EN[tp];
-    enemies.push({uid:nid++,tp,d,r,x:COLS-.15,y:r,hp:d.hp,mhp:d.hp,ret:0,heldBy:null,at:.35,st:0,sl:0,pin:null,gi:{},ld:0,fl:0});
+    enemies.push({uid:nid++,tp,d,r,x:COLS-.15,y:r,hp:d.hp,mhp:d.hp,ret:0,heldBy:null,at:.35,st:0,sl:0,pin:null,gi:{},ld:0,fl:0,hop:0});
     log(`${d.name} (${d.hp}HP) -> Lane ${r+1}`);
   }
 
@@ -273,15 +301,12 @@ window.onerror = function(msg, src, line) {
     if (u.s.stl) u.stl=true;
   }
 
-  // Deterministic tie-breaker: closest dist -> leftmost x -> top row -> lowest uid
   function nearestEn(x, y) {
     let b=null, bd=1e9;
     for (const e of enemies) {
       if (!activeEn(e)) continue;
       const d = Math.hypot(e.x-x, e.y-y);
-      if (d < bd - 1e-6 || (Math.abs(d-bd)<=1e-6 && b && (e.x<b.x || (e.x===b.x && (e.r<b.r || e.uid<b.uid))))) {
-        bd=d; b=e;
-      }
+      if (d < bd - 1e-6 || (Math.abs(d-bd)<=1e-6 && b && (e.x<b.x || (e.x===b.x && (e.r<b.r || e.uid<b.uid))))) { bd=d; b=e; }
     }
     return b;
   }
@@ -290,7 +315,7 @@ window.onerror = function(msg, src, line) {
     if (e.ret || amt<=0) return;
     e.hp -= amt; e.fl = .14;
     if (e.hp <= 0) {
-      e.hp = 0; e.ret = 1;
+      e.hp = 0; e.ret = 1; e.hop = 1;
       if (e.pin!==null) { const h=units.find(u=>u.uid===e.pin); if (h) relMantis(h,e,0); }
       retC++; ftxt(e.x, e.r, '😱 RETREAT!', '#6ee7b7', 13);
       log(`${e.d.name} retreated (${src})`, 'lg-g');
@@ -306,7 +331,7 @@ window.onerror = function(msg, src, line) {
       else { u.tox = 3; u.ttk = 0; }
     }
     if (u.s.fam==='Hedgehog' && (o.mel || o.rng)) {
-      u.spin = .35; ring(u.x, u.row, 62, '#fbbf24', 2.5);
+      u.spin = .35; ring(u.x, u.row, 58, '#fbbf24', 2.5);
       let hits = 0;
       for (const e of enemies) {
         if (!activeEn(e)) continue;
@@ -321,6 +346,7 @@ window.onerror = function(msg, src, line) {
         if (dir==='R') e.x = Math.min(COLS-.15, e.x+1);
         else if (dir==='U') e.r = Math.max(0, e.r-1);
         else e.r = Math.min(ROWS-1, e.r+1);
+        e.hop = .9;
         if (u.s.slow) e.sl = Math.max(e.sl, u.s.slow);
         dmgEn(e, u.s.rd, u.s.short);
         ftxt(e.x, e.r, `-${u.s.rd}${dir==='R'?'→':dir==='U'?'↑':'↓'}`, '#fbbf24', 12);
@@ -332,10 +358,10 @@ window.onerror = function(msg, src, line) {
       ftxt(o.atk.x, o.atk.r, '-1 SCALES', '#38bdf8', 11);
     }
     if (u.s.fam==='Pangolin' && u.s.sq>0 && !u.sqd && u.hp<u.s.sq && u.hp>0) {
-      u.sqd = 1; ring(u.x, u.row, 340, '#38bdf8', 4); ftxt(u.x, u.row, 'QUAKE PUSH ALL!', '#38bdf8', 14);
+      u.sqd = 1; ring(u.x, u.row, 320, '#38bdf8', 4); ftxt(u.x, u.row, 'QUAKE PUSH ALL!', '#38bdf8', 14);
       for (const e of enemies) if (activeEn(e)) {
         if (e.pin!==null) { const h=units.find(m=>m.uid===e.pin); if (h) relMantis(h,e,0); }
-        e.x = Math.min(COLS-.15, e.x+1);
+        e.x = Math.min(COLS-.15, e.x+1); e.hop = .8;
       }
       log(`Ground Pangolin <10HP -> pushed ALL enemies back 1!`, 'lg-w');
     }
@@ -364,27 +390,18 @@ window.onerror = function(msg, src, line) {
       }
       const f = u.s.fam;
 
-      // --- CHAMELEON TREE ---
       if (f==='Chameleon') {
         if (u.cTarget !== null) {
           u.cHold -= dt;
           if (u.cHold <= 0) {
             const t = enemies.find(e=>e.uid===u.cTarget);
             if (t) {
-              let dropR, dropC;
-              if (u.s.dropMode === 'lane') {
-                dropR = u.row;
-                dropC = Math.min(COLS - 1, u.col + 1);
-              } else {
-                dropR = u.gSpot.r;
-                dropC = Math.min(COLS - 1, u.gSpot.c + u.s.dropShift);
-              }
-              t.heldBy = null;
-              t.r = dropR; t.y = dropR; t.x = dropC;
-              t.st = 0;
+              const dropR = u.s.dropMode==='lane' ? u.row : u.gSpot.r;
+              const dropC = Math.min(COLS - 1, u.s.dropMode==='lane' ? u.col + 1 : u.gSpot.c + u.s.dropShift);
+              t.heldBy = null; t.r = dropR; t.y = dropR; t.x = dropC; t.st = 0; t.hop = 1;
               dmgEn(t, u.s.chDmg, u.s.short);
               ftxt(dropC, dropR, `${u.s.dropMode==='lane'?'FUNNEL':'SPIT'} -${u.s.chDmg}`, '#2dd4bf', 12);
-              ring(dropC, dropR, 30, '#2dd4bf', 2);
+              ring(dropC, dropR, 28, '#2dd4bf', 2);
               log(`${u.s.short} released ${t.d.name} at L${dropR+1}C${dropC+1} (-${u.s.chDmg}HP).`, 'lg-g');
             }
             u.cTarget = null; u.gSpot = null; u.cHold = 0; u.cCd = u.s.cd;
@@ -392,7 +409,6 @@ window.onerror = function(msg, src, line) {
         } else if (u.cCd > 0) {
           u.cCd = Math.max(0, u.cCd - dt);
         } else {
-          // Check 3 rear ambush spots; deterministic tie-break: leftmost x -> top row -> lowest uid
           const spots = chamSpots(u.row, u.col);
           let best = null, bestSpot = null;
           for (const e of enemies) {
@@ -406,24 +422,14 @@ window.onerror = function(msg, src, line) {
             }
           }
           if (best) {
-            if (best.pin !== null) {
-              const holder = units.find(m => m.uid === best.pin);
-              if (holder) relMantis(holder, best, 0);
-            }
-            best.heldBy = u.uid;
-            u.cTarget = best.uid;
-            u.gSpot = bestSpot;
-            u.cHold = u.s.hold;
-            u.tAnim = 0.28;
-            u.tPt = { x: best.x, y: best.y };
+            if (best.pin !== null) { const h = units.find(m=>m.uid===best.pin); if (h) relMantis(h, best, 0); }
+            best.heldBy = u.uid; u.cTarget = best.uid; u.gSpot = bestSpot; u.cHold = u.s.hold;
+            u.tAnim = 0.28; u.tPt = { x: best.x, y: best.y };
             ftxt(u.col, u.row, '👅 ZAPPED!', '#f472b6', 12);
-            log(`${u.s.short} (L${u.row+1}C${u.col+1}) stabbed ${best.d.name} at L${bestSpot.r+1}C${bestSpot.c+1} (2s hold).`, 'lg-w');
+            log(`${u.s.short} stabbed ${best.d.name} at L${bestSpot.r+1}C${bestSpot.c+1} (2s hold).`, 'lg-w');
           }
         }
-      }
-
-      // --- MANTIS ---
-      else if (f==='Mantis') {
+      } else if (f==='Mantis') {
         if (u.mcd>0) u.mcd=Math.max(0,u.mcd-dt);
         if (u.gt!==null) {
           const t = enemies.find(e=>e.uid===u.gt);
@@ -447,41 +453,36 @@ window.onerror = function(msg, src, line) {
             if (b) { u.gt=b.uid; u.gtm=0; u.gd=0; u.stl=false; b.pin=u.uid; ftxt(u.x,u.row,u.s.stl?'AMBUSH!':'GRAB!','#86efac',11); }
           }
         }
-      }
-
-      // --- BEE HIVE ---
-      else if (f==='Bee') {
+      } else if (f==='Bee') {
         u.btm -= dt;
         if (u.btm<=0) {
           const t = nearestEn(u.x, u.row);
           if (t) {
             u.btm = u.s.cd;
-            swarms.push({id:nid++,x:u.x+.3,y:u.row,spd:2.15,tid:t.uid,dmg:u.s.bd,st:u.s.st,ps:u.s.bp,src:u.s.short,col:u.id==='japanese_bee'?'#fb923c':'#fde047'});
+            swarms.push({id:nid++,x:u.x+.2,y:u.row,spd:2.15,tid:t.uid,dmg:u.s.bd,st:u.s.st,ps:u.s.bp,src:u.s.short,col:u.id==='japanese_bee'?'#fb923c':'#fde047'});
             ftxt(u.x,u.row,'🐝 SWARM','#fde047',10);
           } else u.btm = 0;
         }
-      }
-
-      // --- OX ---
-      else if (f==='Ox') {
+      } else if (f==='Ox') {
         if (u.ox==='cd') {
           u.ocd -= dt; if (u.ocd<=0) { u.ocd=0; u.ox='idle'; ftxt(u.x,u.row,'READY!','#fdba74',11); }
         } else if (u.ox==='idle') {
           const cnt = enemies.filter(e=>activeEn(e) && e.r===u.row && e.x>=u.x-.35).length;
           if (cnt >= u.s.tr) {
             u.ox='chg'; u.ohit.clear();
-            ftxt(u.x,u.row,'STAMPEDE!!','#fb923c',14); ring(u.x,u.row,44,'#fb923c',3);
+            ftxt(u.x,u.row,'STAMPEDE!!','#fb923c',14); ring(u.x,u.row,46,'#fb923c',3);
             log(`${u.s.short} L${u.row+1} (${cnt} enemies) -> CHARGE!`, 'lg-g');
           }
         } else {
-          u.x += 5*dt;
+          u.x += 5*dt; u.dustT += dt;
+          if (u.dustT >= .07) { u.dustT = 0; dust(u.x - .2, u.row); }
           for (const s of signs) if (!s.sm && s.r===u.row && Math.abs(s.x-u.x)<.55) { s.sm=1; ftxt(s.x,s.r,'SMASH!','#fde68a',12); }
           for (const e of enemies) {
             if (!activeEn(e) || e.r!==u.row || u.ohit.has(e.uid)) continue;
             if (Math.abs(e.x-u.x)<.62) {
               u.ohit.add(e.uid);
               if (e.pin!==null) { const h=units.find(m=>m.uid===e.pin); if (h) relMantis(h,e,0); }
-              e.x = Math.min(COLS-.15, e.x+u.s.ps);
+              e.x = Math.min(COLS-.15, e.x+u.s.ps); e.hop = 1;
               dmgEn(e, u.s.cdmg, u.s.short);
               ftxt(e.x, e.r, `-${u.s.cdmg}💨`, '#fb923c', 13);
             }
@@ -499,9 +500,9 @@ window.onerror = function(msg, src, line) {
       const dx=t.x-b.x, dy=t.y-b.y, d=Math.hypot(dx,dy);
       if (d<=.32) {
         t.st = Math.max(t.st, b.st);
-        if (b.ps) t.x = Math.min(COLS-.15, t.x+b.ps);
+        if (b.ps) { t.x = Math.min(COLS-.15, t.x+b.ps); t.hop = .7; }
         dmgEn(t, b.dmg, b.src);
-        ftxt(t.x, t.r, `-${b.dmg} STUN`, '#fde047', 12); ring(t.x, t.r, 30, '#fde047', 2);
+        ftxt(t.x, t.r, `-${b.dmg} STUN`, '#fde047', 12); ring(t.x, t.r, 28, '#fde047', 2);
         swarms.splice(i,1);
       } else { b.x += dx/d*b.spd*dt; b.y += dy/d*b.spd*dt; }
     }
@@ -519,6 +520,7 @@ window.onerror = function(msg, src, line) {
     for (const e of enemies) {
       if (e.heldBy !== null) continue;
       if (e.fl>0) e.fl=Math.max(0,e.fl-dt);
+      if (e.hop>0) e.hop=Math.max(0,e.hop-dt*3.2);
       e.y += (e.r - e.y) * Math.min(1, dt*14);
       if (e.ret) { e.x += 4.2*dt; continue; }
       for (const k in e.gi) { e.gi[k]-=dt; if (e.gi[k]<=0) delete e.gi[k]; }
@@ -547,18 +549,17 @@ window.onerror = function(msg, src, line) {
           if (e.ld>=2.2 && e.x<COLS-1 && e.x>.8) { e.ld=0; signs.push({r:e.r,x:e.x+.25,sm:0}); }
         }
         if (e.x<-.35) {
-          if (!st().sb) {
-            phase='defeat';
-            showRes(false, `Breached on Lane ${e.r+1} by ${e.d.name}! Adjust blueprint & retry.`);
-            return;
-          } else e.ret=1;
+          if (!st().sb) { phase='defeat'; showRes(false, `Breached on Lane ${e.r+1} by ${e.d.name}! Adjust blueprint & retry.`); return; }
+          else e.ret=1;
         }
       }
     }
 
     for (let i=pts.length-1; i>=0; i--) {
       const p = pts[i]; p.l -= dt;
-      if (p.k==='t') p.y -= 24*dt; else p.r += (p.mr-p.r)*Math.min(1,dt*10);
+      if (p.k==='t') p.y -= 26*dt;
+      else if (p.k==='d') { p.x += p.vx*dt; p.y += p.vy*dt; p.r += 10*dt; }
+      else p.r += (p.mr-p.r)*Math.min(1,dt*10);
       if (p.l<=0) pts.splice(i,1);
     }
     signs = signs.filter(s=>!s.sm);
@@ -570,187 +571,437 @@ window.onerror = function(msg, src, line) {
     }
   }
 
-  function rrect(x,y,w,h,r){
-    ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r);
-    ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
-  }
-  function hpBar(cx,y,w,hp,mhp,col){
-    ctx.fillStyle='#0b120e'; ctx.fillRect(cx-w/2,y,w,5);
-    ctx.fillStyle=col; ctx.fillRect(cx-w/2,y,w*Math.max(0,Math.min(1,hp/mhp)),5);
-  }
-  function drawSpots(r, c, strong) {
+  // =========================================================================
+  // 2.5D RENDERING HELPERS (BACKDROP, QUADS, SILHOUETTES, Y-SORT)
+  // =========================================================================
+  function polyQuad(r, c, fill, stroke, lw=1, dash=null) {
+    const a=g2s(r,c), b=g2s(r,c+1), d=g2s(r+1,c+1), e=g2s(r+1,c);
     ctx.save();
-    ctx.setLineDash([4,3]);
-    for (const sp of chamSpots(r, c)) {
-      const tx = GX + sp.c * TW, ty = GY + sp.r * TH;
-      ctx.fillStyle = strong ? 'rgba(45,212,191,.18)' : 'rgba(45,212,191,.07)';
-      ctx.fillRect(tx+2, ty+2, TW-4, TH-4);
-      ctx.strokeStyle = strong ? '#2dd4bf' : 'rgba(45,212,191,.42)';
-      ctx.lineWidth = strong ? 2 : 1.2;
-      ctx.strokeRect(tx+3, ty+3, TW-6, TH-6);
-      if (strong) {
-        ctx.fillStyle = '#5eead4'; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center';
-        ctx.fillText('🎯', tx + TW/2, ty + 16);
-      }
-    }
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.lineTo(d.x,d.y); ctx.lineTo(e.x,e.y); ctx.closePath();
+    if (fill) { ctx.fillStyle=fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle=stroke; ctx.lineWidth=lw; ctx.stroke(); }
     ctx.restore();
   }
 
-  function render() {
-    ctx.fillStyle='#122017'; ctx.fillRect(0,0,cv.width,cv.height);
-    ctx.fillStyle='#193524'; ctx.fillRect(0,GY,GX-4,BH);
-    ctx.save(); ctx.translate(18,GY+BH/2); ctx.rotate(-Math.PI/2);
-    ctx.fillStyle='#52d17c'; ctx.font='bold 12px system-ui'; ctx.textAlign='center';
-    ctx.fillText('🌿 SANCTUARY 🌿',0,4); ctx.restore();
+  function hpBar(cx, y, w, hp, mhp, col) {
+    ctx.fillStyle='rgba(8,14,10,.85)'; ctx.fillRect(cx-w/2-1,y-1,w+2,7);
+    ctx.fillStyle='#1f2937'; ctx.fillRect(cx-w/2,y,w,5);
+    ctx.fillStyle=col; ctx.fillRect(cx-w/2,y,w*Math.max(0,Math.min(1,hp/mhp)),5);
+  }
 
-    ctx.fillStyle='#8aa896'; ctx.font='600 11px system-ui'; ctx.textAlign='center';
-    for (let c=0;c<COLS;c++) ctx.fillText(`C${c+1}`,GX+c*TW+TW/2,18);
-    ctx.fillText('Next',GX+BW+44,18);
+  function drawBackdrop() {
+    // Sky gradient (lush forest morning -> smoggy construction east)
+    const sg = ctx.createLinearGradient(0, 0, cv.width, TOP_Y);
+    sg.addColorStop(0, '#1e4d3b');
+    sg.addColorStop(0.55, '#2b5f49');
+    sg.addColorStop(1, '#4c4637');
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, cv.width, TOP_Y + 8);
 
+    // Distant forest hills (Left & Center)
+    ctx.fillStyle = '#173c2b';
+    for (let i=0; i<9; i++) {
+      ctx.beginPath(); ctx.arc(30 + i*72, TOP_Y + 6, 46 + (i%3)*12, Math.PI, 0); ctx.fill();
+    }
+    // Distant construction skyline & crane (Right)
+    ctx.fillStyle = '#33302b';
+    ctx.fillRect(720, 44, 34, 62); ctx.fillRect(762, 56, 44, 50); ctx.fillRect(820, 34, 38, 72);
+    ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(790, 102); ctx.lineTo(790, 22); ctx.lineTo(862, 22); ctx.moveTo(790, 36); ctx.lineTo(754, 22); ctx.stroke();
+
+    // Underground backdrop below diorama
+    ctx.fillStyle = '#0c1510'; ctx.fillRect(0, TOP_Y, cv.width, cv.height - TOP_Y);
+
+    // Left Sanctuary Moss Bank (perspective side)
+    const sTL = g2s(0, 0), sBL = g2s(ROWS, 0);
+    ctx.fillStyle = '#183c26';
+    ctx.beginPath(); ctx.moveTo(0, TOP_Y); ctx.lineTo(sTL.x, sTL.y); ctx.lineTo(sBL.x, sBL.y); ctx.lineTo(0, BOT_Y); ctx.closePath(); ctx.fill();
+
+    // Right Construction Mud/Road Strip
+    const sTR = g2s(0, COLS), sBR = g2s(ROWS, COLS);
+    ctx.fillStyle = '#383028';
+    ctx.beginPath(); ctx.moveTo(sTR.x, sTR.y); ctx.lineTo(cv.width, TOP_Y); ctx.lineTo(cv.width, BOT_Y); ctx.lineTo(sBR.x, sBR.y); ctx.closePath(); ctx.fill();
+    // Yellow construction road stripe
+    ctx.strokeStyle = 'rgba(250,204,21,.45)'; ctx.lineWidth = 2; ctx.setLineDash([8,8]);
+    ctx.beginPath(); ctx.moveTo(sTR.x+6, sTR.y); ctx.lineTo(sBR.x+6, sBR.y); ctx.stroke(); ctx.setLineDash([]);
+
+    // 5x9 Perspective Grass Tiles
     const ss = !erase && selId ? SP[selId] : null;
-    for (let r=0;r<ROWS;r++) {
-      for (let c=0;c<COLS;c++) {
-        const tx=GX+c*TW, ty=GY+r*TH;
-        ctx.fillStyle=(r+c)%2===0?'#1c3024':'#18291f'; ctx.fillRect(tx,ty,TW,TH);
+    for (let r=0; r<ROWS; r++) {
+      for (let c=0; c<COLS; c++) {
+        const even = (r + c) % 2 === 0;
+        const dry = c >= 7; // subtle transition near construction edge
+        const base = dry
+          ? (even ? '#3f5f35' : '#35522d')
+          : (even ? (r%2===0 ? '#327242' : '#2d683c') : (r%2===0 ? '#295e36' : '#255531'));
+        polyQuad(r, c, base, 'rgba(15,35,20,.28)', 1);
+
         if (phase==='planning' && ss) {
-          const mn = ss.minC||0;
-          if (ss.mc<COLS-1 || mn>0) {
-            ctx.fillStyle = (c>=mn && c<=ss.mc) ? (ss.fam==='Bee'?'rgba(253,224,71,.12)':'rgba(45,212,191,.05)') : 'rgba(0,0,0,.35)';
-            ctx.fillRect(tx,ty,TW,TH);
+          const mn = ss.minC || 0;
+          if (ss.mc < COLS-1 || mn > 0) {
+            const ok = c>=mn && c<=ss.mc;
+            polyQuad(r, c, ok ? (ss.fam==='Bee'?'rgba(253,224,71,.18)':'rgba(45,212,191,.06)') : 'rgba(5,12,8,.38)');
           }
         }
-        ctx.strokeStyle='#274032'; ctx.lineWidth=1; ctx.strokeRect(tx,ty,TW,TH);
       }
-      ctx.fillStyle='#7ea08c'; ctx.font='bold 11px system-ui'; ctx.textAlign='right';
-      ctx.fillText(`L${r+1}`,GX-7,GY+r*TH+TH/2+4);
+      // Sanctuary fence posts & lane number on left edge
+      const lp = g2s(r + 0.55, 0);
+      ctx.fillStyle = '#5c3d24'; ctx.fillRect(lp.x - 18*lp.sc, lp.y - 22*lp.sc, 6*lp.sc, 24*lp.sc);
+      ctx.fillStyle = '#86efac'; ctx.font = `bold ${Math.round(11*lp.sc)}px system-ui`; ctx.textAlign = 'right';
+      ctx.fillText(`L${r+1}`, lp.x - 24*lp.sc, lp.y - 4*lp.sc);
     }
 
-    // Show placed Chameleon ambush zones subtly
-    for (const u of units) if (u.s.fam==='Chameleon') drawSpots(u.row, u.col, phase==='planning');
+    // Column Numbers across top edge
+    ctx.fillStyle = '#cfe8d8'; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center';
+    for (let c=0; c<COLS; c++) {
+      const p = g2s(0, c + 0.5);
+      ctx.fillText(`C${c+1}`, p.x, p.y - 8);
+    }
 
-    // Hover preview + Chameleon 3-spot highlight
+    // 3D Dirt Cliff Lip below Lane 5 (gives instant PvZ diorama thickness!)
+    const bl = g2s(ROWS, 0), br = g2s(ROWS, COLS);
+    const dg = ctx.createLinearGradient(0, BOT_Y, 0, BOT_Y + 38);
+    dg.addColorStop(0, '#5a3a22'); dg.addColorStop(1, '#2f1d10');
+    ctx.fillStyle = dg;
+    ctx.beginPath(); ctx.moveTo(bl.x, bl.y); ctx.lineTo(br.x, br.y); ctx.lineTo(br.x - 10, BOT_Y + 36); ctx.lineTo(bl.x + 10, BOT_Y + 36); ctx.closePath(); ctx.fill();
+    // Overhanging bright grass lip
+    ctx.fillStyle = '#479457';
+    ctx.fillRect(bl.x, BOT_Y - 3, br.x - bl.x, 8);
+    ctx.fillStyle = '#2d693a';
+    ctx.fillRect(bl.x, BOT_Y + 4, br.x - bl.x, 4);
+
+    // Chameleon 3-spot highlights
+    for (const u of units) if (u.s.fam==='Chameleon') {
+      for (const sp of chamSpots(u.row, u.col)) {
+        polyQuad(sp.r, sp.c, phase==='planning'?'rgba(45,212,191,.16)':'rgba(45,212,191,.07)', 'rgba(45,212,191,.65)', 1.5, [5,3]);
+      }
+    }
+
+    // Hover Tile Preview
     if (phase==='planning' && hov) {
       const mn = ss ? (ss.minC||0) : 0;
       const ok = erase || (ss && hov.c>=mn && hov.c<=ss.mc && rem(ss.id)>0);
-      if (!erase && ss && ss.fam==='Chameleon' && ok) drawSpots(hov.r, hov.c, true);
-      ctx.strokeStyle = erase ? '#ef5b5b' : (ok ? '#52d17c' : '#ef5b5b');
-      ctx.lineWidth=2.5; ctx.strokeRect(GX+hov.c*TW+2,GY+hov.r*TH+2,TW-4,TH-4);
-    }
-
-    const px0 = GX+BW+6;
-    for (let r=0;r<ROWS;r++) {
-      const ty=GY+r*TH;
-      ctx.fillStyle='#15221b'; ctx.fillRect(px0,ty+2,78,TH-4);
-      ctx.strokeStyle='#294033'; ctx.lineWidth=1; ctx.strokeRect(px0,ty+2,78,TH-4);
-      const up = wq.filter(w=>w.r===r && !w.sp).slice(0,3);
-      ctx.textAlign='left'; ctx.font='11px system-ui';
-      up.forEach((w,i)=>{ ctx.fillStyle='#d7e8dd'; ctx.fillText(`${w.t.toFixed(0)}s ${EN[w.tp].ic}`,px0+5,ty+20+i*19); });
-      if (!up.length){ ctx.fillStyle='#4a6555'; ctx.fillText('Clear',px0+22,ty+TH/2+4); }
-    }
-
-    for (const s of signs) {
-      const x=GX+(s.x+.5)*TW, y=GY+(s.r+.65)*TH;
-      ctx.fillStyle='#78350f'; ctx.fillRect(x-2,y-9,4,16);
-      ctx.fillStyle='#fef08a'; ctx.fillRect(x-14,y-22,28,14);
-      ctx.fillStyle='#713f12'; ctx.font='bold 8px system-ui'; ctx.textAlign='center'; ctx.fillText('SOLD',x,y-12);
-    }
-
-    for (const u of units) {
-      if (u.ret && u.x<-1.2) continue;
-      const cx=GX+(u.x+.5)*TW, cy=GY+(u.y+.5)*TH, fc=FCOL[u.s.fam];
-
-      // Chameleon tongue snap beam
-      if (u.s.fam==='Chameleon' && u.tAnim>0 && u.tPt) {
-        ctx.strokeStyle='#f472b6'; ctx.lineWidth=4;
-        ctx.beginPath(); ctx.moveTo(cx-10,cy); ctx.lineTo(GX+(u.tPt.x+.5)*TW, GY+(u.tPt.y+.5)*TH); ctx.stroke();
-      }
-
-      if (u.gt!==null) {
-        const t = enemies.find(e=>e.uid===u.gt);
-        if (t) {
-          ctx.strokeStyle='#4ade80'; ctx.lineWidth=3; ctx.setLineDash([5,4]);
-          ctx.beginPath(); ctx.moveTo(cx+16,cy); ctx.lineTo(GX+(t.x+.5)*TW-14,GY+(t.y+.5)*TH); ctx.stroke(); ctx.setLineDash([]);
+      if (!erase && ss && ss.fam==='Chameleon' && ok) {
+        for (const sp of chamSpots(hov.r, hov.c)) {
+          polyQuad(sp.r, sp.c, 'rgba(45,212,191,.28)', '#5eead4', 2.2, [5,3]);
+          const cp = g2s(sp.r + 0.5, sp.c + 0.5);
+          ctx.font = '14px system-ui'; ctx.textAlign = 'center'; ctx.fillText('🎯', cp.x, cp.y + 4);
         }
       }
+      polyQuad(hov.r, hov.c, erase?'rgba(239,91,91,.22)':'rgba(82,209,124,.22)', erase?'#ef5b5b':(ok?'#52d17c':'#ef5b5b'), 2.5);
+    }
 
-      ctx.save(); ctx.translate(cx,cy);
-      if (u.spin>0) ctx.rotate(u.spin*18);
-      if (u.ret) ctx.globalAlpha=.5;
-      ctx.beginPath(); ctx.arc(0,0,22,0,Math.PI*2);
-      ctx.fillStyle = u.fl>0 ? '#fff' : (u.s.inv ? '#13312b' : (u.stl ? 'rgba(244,114,182,.24)' : '#111d16')); ctx.fill();
-      ctx.lineWidth = (u.ox==='chg' || u.cTarget!==null) ? 3.5 : 2;
-      ctx.strokeStyle = u.cTarget!==null ? '#f472b6' : (u.stl ? '#f472b6' : fc); ctx.stroke();
-      if (!u.ret && !u.s.inv) { ctx.fillStyle=fc; ctx.beginPath(); ctx.moveTo(25,0); ctx.lineTo(20,-4); ctx.lineTo(20,4); ctx.fill(); }
-      if (u.s.inv) { ctx.fillStyle=fc; ctx.beginPath(); ctx.moveTo(-25,0); ctx.lineTo(-20,-4); ctx.lineTo(-20,4); ctx.fill(); }
-      ctx.font='21px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.fillText(u.stl?'🌺':u.s.ic,0,1); ctx.restore();
+    // Right-Edge Wave Preview Badges
+    for (let r=0; r<ROWS; r++) {
+      const rp = g2s(r + 0.55, COLS);
+      const bx = rp.x + 12, by = rp.y - 26;
+      ctx.fillStyle = 'rgba(18,28,22,.82)'; ctx.fillRect(bx, by, 72, 48);
+      ctx.strokeStyle = '#334d3e'; ctx.lineWidth = 1; ctx.strokeRect(bx, by, 72, 48);
+      const up = wq.filter(w=>w.r===r && !w.sp).slice(0, 3);
+      ctx.textAlign = 'left'; ctx.font = '11px system-ui';
+      up.forEach((w,i)=>{ ctx.fillStyle='#e2f2e8'; ctx.fillText(`${w.t.toFixed(0)}s ${EN[w.tp].ic}`, bx+5, by+14+i*15); });
+      if (!up.length) { ctx.fillStyle='#648270'; ctx.fillText('Clear', bx+20, by+28); }
+    }
+  }
 
-      ctx.fillStyle='#dbece2'; ctx.font='600 9px system-ui'; ctx.textAlign='center'; ctx.fillText(u.s.short,cx,cy+30);
+  // --- 2.5D ANIMAL SILHOUETTES ---
+  function drawAnimal(u) {
+    if (u.ret && u.x < -1.2) return;
+    const p = g2s(u.y + 0.78, u.x + 0.5);
+    const s = p.sc, c1 = u.s.c1, c2 = u.s.c2, fam = u.s.fam;
+    const bob = Math.sin(visT * 4.5 + u.uid) * 0.04;
 
-      if (u.s.fam==='Chameleon') {
-        if (u.cTarget!==null) {
-          const held = enemies.find(e=>e.uid===u.cTarget);
-          ctx.fillStyle='rgba(244,114,182,.9)'; ctx.fillRect(cx-24,cy-31,48,13);
-          ctx.fillStyle='#111'; ctx.font='bold 9.5px system-ui';
-          ctx.fillText(`${held?held.d.ic:''} ${u.cHold.toFixed(1)}s`,cx,cy-21);
-        } else if (u.cCd>0) {
-          ctx.fillStyle='rgba(0,0,0,.75)'; ctx.fillRect(cx-20,cy-31,40,13);
-          ctx.fillStyle='#5eead4'; ctx.font='bold 9.5px system-ui';
-          ctx.fillText(`CD ${u.cCd.toFixed(1)}s`,cx,cy-21);
-        } else {
-          ctx.fillStyle='#2dd4bf'; ctx.font='bold 9px system-ui'; ctx.fillText('INV · READY',cx,cy-24);
+    // Tongue snap beam (Chameleon)
+    if (fam==='Chameleon' && u.tAnim>0 && u.tPt) {
+      const tp = g2s(u.tPt.y + 0.55, u.tPt.x + 0.5);
+      ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 5 * s; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(p.x - 4*s, p.y - 44*s); ctx.lineTo(tp.x, tp.y - 16*tp.sc); ctx.stroke();
+    }
+
+    // Grapple energy beam (Mantis)
+    if (u.gt!==null) {
+      const t = enemies.find(e=>e.uid===u.gt);
+      if (t) {
+        const tp = g2s(t.y + 0.65, t.x + 0.5);
+        ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 3.5*s; ctx.setLineDash([5,4]);
+        ctx.beginPath(); ctx.moveTo(p.x + 14*s, p.y - 24*s); ctx.lineTo(tp.x - 10*tp.sc, tp.y - 20*tp.sc); ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
+
+    // Ground Contact Shadow
+    ctx.fillStyle = 'rgba(0,0,0,.35)';
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + 2*s, (fam==='Ox'?28:22)*s, 8.5*s, 0, 0, Math.PI*2); ctx.fill();
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    if (u.ret) ctx.globalAlpha = 0.5;
+    const sx = s * (1 - bob * 0.6), sy = s * (1 + bob);
+    ctx.scale(sx, sy);
+    if (u.spin > 0) ctx.rotate(Math.sin(u.spin * 40) * 0.45);
+    const fl = u.fl > 0;
+
+    if (fam === 'Chameleon') {
+      // Tall 3D Tree Trunk + Layered Canopy (pokes into lane behind!)
+      ctx.fillStyle = '#5c3a21';
+      ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(-5, -36); ctx.lineTo(5, -36); ctx.lineTo(8, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#3f2614'; ctx.fillRect(1, -34, 4, 34);
+      const puff = u.cTarget !== null ? 1.12 : 1;
+      ctx.fillStyle = c1;
+      ctx.beginPath(); ctx.arc(-13, -44, 15*puff, 0, Math.PI*2); ctx.arc(13, -43, 14*puff, 0, Math.PI*2); ctx.arc(0, -56, 18*puff, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = c2;
+      ctx.beginPath(); ctx.arc(-6, -54, 11*puff, 0, Math.PI*2); ctx.arc(8, -50, 9*puff, 0, Math.PI*2); ctx.fill();
+      // Perched Chameleon silhouette with swivel eye looking left!
+      ctx.fillStyle = u.cTarget!==null ? '#f472b6' : c2;
+      ctx.beginPath(); ctx.ellipse(-2, -40, 10, 5.5, -0.15, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-8, -42, 3.6, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(-9.5, -42, 1.6, 0, Math.PI*2); ctx.fill();
+    } else if (fam === 'Mantis') {
+      if (u.stl) {
+        // Orchid Mantis swaying pink flower disguise
+        ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(4, -14, 0, -28); ctx.stroke();
+        ctx.fillStyle = fl ? '#fff' : '#f472b6';
+        for (let a=0; a<5; a++) {
+          const ang = a * Math.PI * 2 / 5 + Math.sin(visT*2)*0.08;
+          ctx.beginPath(); ctx.ellipse(Math.cos(ang)*11, -30 + Math.sin(ang)*9, 8, 5, ang, 0, Math.PI*2); ctx.fill();
         }
-      } else if (u.s.fam==='Ox' && u.ox==='cd') {
-        ctx.fillStyle='rgba(0,0,0,.75)'; ctx.fillRect(cx-20,cy-9,40,16);
-        ctx.fillStyle='#fdba74'; ctx.font='bold 10px system-ui'; ctx.fillText(`${u.ocd.toFixed(1)}s`,cx,cy+3);
-      } else if (u.s.fam==='Bee' && phase==='running' && !u.ret) {
-        const p = 1 - Math.max(0,u.btm)/u.s.cd;
-        ctx.fillStyle='#2c3d32'; ctx.fillRect(cx-18,cy-31,36,3.5);
-        ctx.fillStyle='#fde047'; ctx.fillRect(cx-18,cy-31,36*p,3.5);
-      }
-      if (u.tox>0 && !u.ret && !u.s.inv) { ctx.font='10px system-ui'; ctx.fillText('☠️',cx+20,cy-16); }
-      if (!u.ret && !u.s.inv) hpBar(cx,cy-26,40,u.hp,u.mhp,'#52d17c');
-    }
-
-    for (const e of enemies) {
-      if (e.heldBy !== null) continue;
-      const cx=GX+(e.x+.5)*TW, cy=GY+(e.y+.5)*TH;
-      ctx.save(); ctx.translate(cx,cy); if (e.ret) ctx.globalAlpha=.72;
-      rrect(-18,-20,36,40,8);
-      ctx.fillStyle = e.fl>0 ? '#fff' : (e.ret?'#1e3a2f':'#2a1a1d'); ctx.fill();
-      ctx.lineWidth=2; ctx.strokeStyle = e.st>0?'#fde047':(e.sl>0?'#38bdf8':e.d.col); ctx.stroke();
-      ctx.font='20px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.fillText(e.ret?'😱':e.d.ic,0,-2);
-      if (!e.ret) { ctx.font='bold 9px system-ui'; ctx.fillStyle='#f8fafc'; ctx.fillText(`${Math.ceil(e.hp)}/${e.mhp}`,0,14); }
-      ctx.restore();
-      if (!e.ret) {
-        hpBar(cx,cy-26,36,e.hp,e.mhp,'#ef5b5b');
-        const tg = (e.st>0?'⚡':'')+(e.sl>0?'❄️':'')+(e.pin!==null?'🔒':'');
-        if (tg) { ctx.font='11px system-ui'; ctx.textAlign='center'; ctx.fillText(tg,cx,cy-31); }
-      }
-    }
-
-    for (const b of swarms) {
-      const x=GX+(b.x+.5)*TW, y=GY+(b.y+.5)*TH, wb=Math.sin(simT*24+b.id)*3.5;
-      ctx.fillStyle=b.col; ctx.beginPath(); ctx.arc(x-4,y+wb,3.5,0,Math.PI*2); ctx.arc(x+4,y-wb,3.5,0,Math.PI*2); ctx.fill();
-      ctx.font='12px system-ui'; ctx.textAlign='center'; ctx.fillText('🐝',x,y+4);
-    }
-    for (const p of projs) {
-      ctx.fillStyle='rgba(163,230,53,.88)'; ctx.beginPath(); ctx.arc(GX+(p.x+.5)*TW,GY+(p.r+.5)*TH,6,0,Math.PI*2); ctx.fill();
-    }
-    for (const p of pts) {
-      ctx.save(); ctx.globalAlpha=Math.max(0,p.l/p.ml);
-      if (p.k==='t') {
-        ctx.font=`bold ${p.sz}px system-ui`; ctx.textAlign='center';
-        ctx.fillStyle='#000'; ctx.fillText(p.t,p.x+1,p.y+1);
-        ctx.fillStyle=p.col; ctx.fillText(p.t,p.x,p.y);
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(0, -30, 5, 0, Math.PI*2); ctx.fill();
       } else {
-        ctx.strokeStyle=p.col; ctx.lineWidth=p.lw; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.stroke();
+        // Upright praying Mantis facing Right
+        ctx.fillStyle = fl ? '#fff' : c1;
+        ctx.beginPath(); ctx.ellipse(-6, -15, 13, 8, -0.35, 0, Math.PI*2); ctx.fill(); // abdomen
+        ctx.strokeStyle = fl ? '#fff' : c2; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-2, -16); ctx.lineTo(6, -38); ctx.stroke(); // thorax
+        // Raptorial scythe forearms
+        const strike = u.gt !== null ? Math.sin(visT * 24) * 5 : 0;
+        ctx.strokeStyle = fl ? '#fff' : c1; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(5, -34); ctx.lineTo(17, -28 + strike); ctx.lineTo(12, -18 + strike); ctx.stroke();
+        // Triangular head + big eyes
+        ctx.fillStyle = fl ? '#fff' : c2;
+        ctx.beginPath(); ctx.moveTo(2, -44); ctx.lineTo(14, -42); ctx.lineTo(8, -35); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(11, -42, 2.1, 0, Math.PI*2); ctx.fill();
+      }
+    } else if (fam === 'Hedgehog') {
+      // Spiky quill crown + cute snout facing Right
+      ctx.fillStyle = fl ? '#fff' : c1;
+      for (let i=0; i<7; i++) {
+        const ang = Math.PI + (i / 6) * Math.PI * 0.95;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang)*12 - 2, -14 + Math.sin(ang)*11);
+        ctx.lineTo(Math.cos(ang)*24 - 2, -14 + Math.sin(ang)*22);
+        ctx.lineTo(Math.cos(ang+0.25)*13 - 2, -14 + Math.sin(ang+0.25)*11);
+        ctx.fill();
+      }
+      ctx.beginPath(); ctx.ellipse(-2, -13, 16, 13, 0, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = fl ? '#fff' : c2;
+      ctx.beginPath(); ctx.ellipse(12, -11, 10, 7.5, 0.1, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(21, -11, 2.3, 0, Math.PI*2); ctx.arc(13, -14, 1.8, 0, Math.PI*2); ctx.fill();
+    } else if (fam === 'Bee') {
+      // Wooden post + ribbed hanging Hive + orbiting mini-bees
+      ctx.fillStyle = '#5c3a21'; ctx.fillRect(-4, -46, 7, 46); ctx.fillRect(-4, -46, 18, 5);
+      ctx.fillStyle = fl ? '#fff' : c1;
+      ctx.beginPath(); ctx.ellipse(8, -28, 13, 16, 0, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = c2; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-3, -33); ctx.lineTo(19, -33); ctx.moveTo(-4, -27); ctx.lineTo(20, -27); ctx.moveTo(-2, -21); ctx.lineTo(18, -21); ctx.stroke();
+      ctx.fillStyle = '#1c1917'; ctx.beginPath(); ctx.arc(10, -25, 3.8, 0, Math.PI*2); ctx.fill();
+      const bx = 8 + Math.cos(visT*5+u.uid)*17, by = -32 + Math.sin(visT*7+u.uid)*8;
+      ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(bx, by, 3, 0, Math.PI*2); ctx.fill();
+    } else if (fam === 'Ox') {
+      // Muscular 2.5D Ox / Buffalo / Gaur / Musk Ox
+      const tilt = u.ox==='chg' ? 0.16 : 0;
+      ctx.rotate(tilt);
+      ctx.fillStyle = fl ? '#fff' : c1;
+      // Legs
+      ctx.fillRect(-16, -12, 6, 12); ctx.fillRect(8, -12, 6, 12);
+      // Heavy body & shoulder hump
+      ctx.beginPath(); ctx.ellipse(-2, -22, 22, 15, 0, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(8, -27, 13, 0, Math.PI*2); ctx.fill();
+      // Head
+      ctx.beginPath(); ctx.ellipse(21, -24, 9, 10, 0.2, 0, Math.PI*2); ctx.fill();
+      // Swept Horns
+      ctx.strokeStyle = fl ? '#fff' : c2; ctx.lineWidth = 3.8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(19, -31); ctx.quadraticCurveTo(28, -42, 31, -32); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(24, -26, 2.2, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(25, -26, 1.2, 0, Math.PI*2); ctx.fill();
+    } else if (fam === 'Pangolin') {
+      // Armored dome with layered overlapping scales
+      ctx.fillStyle = fl ? '#fff' : c1;
+      ctx.beginPath(); ctx.arc(0, -14, 19, Math.PI, 0); ctx.lineTo(19, -4); ctx.lineTo(-19, -4); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = fl ? '#fff' : c2; ctx.lineWidth = 2;
+      for (let row=0; row<2; row++) {
+        for (let k=-1; k<=1; k++) {
+          ctx.beginPath(); ctx.arc(k*9, -12 - row*9, 5.5, 0, Math.PI); ctx.stroke();
+        }
+      }
+      ctx.fillStyle = c2; ctx.beginPath(); ctx.ellipse(17, -9, 6, 4, 0.2, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(19, -10, 1.5, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+
+    // Overhead status / cooldown / HP bar
+    const topY = p.y - (fam==='Chameleon' ? 76 : fam==='Ox' ? 50 : 48) * s;
+    if (fam==='Chameleon') {
+      if (u.cTarget!==null) {
+        const held = enemies.find(e=>e.uid===u.cTarget);
+        ctx.fillStyle='rgba(244,114,182,.92)'; ctx.fillRect(p.x-25, topY-6, 50, 14);
+        ctx.fillStyle='#111'; ctx.font='bold 10px system-ui'; ctx.textAlign='center';
+        ctx.fillText(`${held?held.d.ic:''} ${u.cHold.toFixed(1)}s`, p.x, topY+4);
+      } else if (u.cCd>0) {
+        ctx.fillStyle='rgba(0,0,0,.78)'; ctx.fillRect(p.x-22, topY-6, 44, 14);
+        ctx.fillStyle='#5eead4'; ctx.font='bold 10px system-ui'; ctx.textAlign='center';
+        ctx.fillText(`CD ${u.cCd.toFixed(1)}s`, p.x, topY+4);
+      }
+    } else if (!u.ret) {
+      hpBar(p.x, topY, 38*s, u.hp, u.mhp, '#52d17c');
+      if (fam==='Ox' && u.ox==='cd') {
+        ctx.fillStyle='rgba(0,0,0,.8)'; ctx.fillRect(p.x-20, p.y-26*s, 40, 15);
+        ctx.fillStyle='#fdba74'; ctx.font='bold 10px system-ui'; ctx.textAlign='center';
+        ctx.fillText(`${u.ocd.toFixed(1)}s`, p.x, p.y-15*s);
+      } else if (fam==='Bee' && phase==='running') {
+        const pct = 1 - Math.max(0,u.btm)/u.s.cd;
+        ctx.fillStyle='#111'; ctx.fillRect(p.x-18*s, topY-6, 36*s, 4);
+        ctx.fillStyle='#fde047'; ctx.fillRect(p.x-18*s, topY-6, 36*s*pct, 4);
+      }
+      if (u.tox>0) { ctx.font='12px system-ui'; ctx.textAlign='center'; ctx.fillText('☠️', p.x+20*s, topY+4); }
+    }
+    ctx.fillStyle='rgba(235,245,239,.88)'; ctx.font=`600 ${Math.round(9.5*s)}px system-ui`; ctx.textAlign='center';
+    ctx.fillText(u.s.short, p.x, p.y + 13*s);
+  }
+
+  // --- 2.5D DEVELOPER SILHOUETTES ---
+  function drawEnemy(e) {
+    if (e.heldBy !== null) return;
+    const p = g2s(e.y + 0.78, e.x + 0.5);
+    const s = p.sc * (e.tp==='boss' ? 1.2 : 1);
+    const walk = (e.st>0 || e.pin!==null) ? 0 : Math.abs(Math.sin(visT * (e.ret ? 18 : 9) + e.uid)) * 5;
+    const jumpY = Math.sin(e.hop * Math.PI) * 18;
+
+    // Ground Contact Shadow (stays planted on the grass when hopping!)
+    ctx.fillStyle = 'rgba(0,0,0,.34)';
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + 2*p.sc, 16*s, 6.5*p.sc, 0, 0, Math.PI*2); ctx.fill();
+
+    ctx.save();
+    ctx.translate(p.x, p.y - (walk + jumpY) * p.sc);
+    ctx.scale(s, s);
+    if (e.ret) ctx.globalAlpha = 0.85;
+    const fl = e.fl > 0;
+
+    // Legs
+    const stride = (e.st>0 || e.pin!==null) ? 0 : Math.sin(visT * (e.ret ? 18 : 9) + e.uid) * 5;
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-4, -14); ctx.lineTo(-4 - stride, 0); ctx.moveTo(4, -14); ctx.lineTo(4 + stride, 0); ctx.stroke();
+
+    // Torso / Coat
+    ctx.fillStyle = fl ? '#fff' : e.d.coat;
+    ctx.beginPath(); ctx.ellipse(0, -23, 11, 12, 0, 0, Math.PI*2); ctx.fill();
+
+    // Class-specific gear
+    if (e.tp === 'sprayer') {
+      ctx.fillStyle = '#84cc16'; ctx.fillRect(6, -31, 8, 15); // green tank backpack
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-6, -22); ctx.lineTo(-18, -24); ctx.stroke(); // spray wand
+    } else if (e.tp === 'dumper') {
+      ctx.fillStyle = '#a855f7'; ctx.beginPath(); ctx.arc(9, -24, 9, 0, Math.PI*2); ctx.fill(); // trash bag
+    } else if (e.tp === 'boss') {
+      ctx.fillStyle = '#f97316'; ctx.fillRect(-16, -20, 6, 16); // mini bumper shield
+    }
+
+    // Head
+    ctx.fillStyle = fl ? '#fff' : '#fed7aa';
+    ctx.beginPath(); ctx.arc(0, -39, 9.5, 0, Math.PI*2); ctx.fill();
+
+    // Hardhat (pops up in panic when retreating!)
+    const hatLift = e.ret ? -9 : 0;
+    ctx.fillStyle = fl ? '#fff' : e.d.col;
+    ctx.beginPath(); ctx.arc(0, -42 + hatLift, 10.5, Math.PI, 0); ctx.fill();
+    ctx.fillRect(-12, -43 + hatLift, 24, 3);
+
+    // Expressive Face
+    ctx.fillStyle = '#111';
+    if (e.ret) {
+      ctx.beginPath(); ctx.arc(3, -39, 2, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#111'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(4, -34, 2.5, 3.2, 0, 0, Math.PI*2); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(-4, -39, 1.8, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-7, -42); ctx.lineTo(-1, -40); ctx.stroke();
+    }
+    ctx.restore();
+
+    if (!e.ret) {
+      const topY = p.y - (58 * s) - jumpY * p.sc;
+      hpBar(p.x, topY, 34*p.sc, e.hp, e.mhp, '#ef5b5b');
+      ctx.fillStyle = '#f8fafc'; ctx.font = `bold ${Math.round(9.5*p.sc)}px system-ui`; ctx.textAlign = 'center';
+      ctx.fillText(`${Math.ceil(e.hp)}/${e.mhp}`, p.x, topY - 3);
+      const tg = (e.st>0?'⚡':'')+(e.sl>0?'❄️':'')+(e.pin!==null?'🔒':'');
+      if (tg) { ctx.font = '12px system-ui'; ctx.fillText(tg, p.x, topY - 14); }
+    }
+  }
+
+  function drawSign(sn) {
+    const p = g2s(sn.r + 0.78, sn.x + 0.5), s = p.sc;
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(p.x, p.y+2*s, 11*s, 4*s, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#78350f'; ctx.fillRect(p.x - 2.5*s, p.y - 22*s, 5*s, 22*s);
+    ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#ca8a04'; ctx.lineWidth = 1.5;
+    ctx.fillRect(p.x - 16*s, p.y - 34*s, 32*s, 16*s); ctx.strokeRect(p.x - 16*s, p.y - 34*s, 32*s, 16*s);
+    ctx.fillStyle = '#713f12'; ctx.font = `bold ${Math.round(8.5*s)}px system-ui`; ctx.textAlign = 'center';
+    ctx.fillText('SOLD', p.x, p.y - 23*s);
+  }
+
+  function render() {
+    drawBackdrop();
+
+    // Ground-plane tilted shockwave rings (drawn on grass before units)
+    for (const pt of pts) if (pt.k==='r') {
+      const p = g2s(pt.gy, pt.gx);
+      ctx.save(); ctx.globalAlpha = Math.max(0, pt.l/pt.ml);
+      ctx.strokeStyle = pt.col; ctx.lineWidth = pt.lw;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, pt.r*p.sc, pt.r*0.36*p.sc, 0, 0, Math.PI*2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Strict Y-Sorting (Painter's Algorithm) for Animals, Enemies, Signs
+    const list = [];
+    for (const s of signs) list.push({ sy: s.r + 0.75, sx: s.x, fn: () => drawSign(s) });
+    for (const u of units) list.push({ sy: u.y + 0.78, sx: u.x, fn: () => drawAnimal(u) });
+    for (const e of enemies) if (e.heldBy===null) list.push({ sy: e.y + 0.79, sx: e.x, fn: () => drawEnemy(e) });
+    list.sort((a,b) => a.sy - b.sy || a.sx - b.sx);
+    for (const it of list) it.fn();
+
+    // Airborne Bee Swarms (with ground shadows!)
+    for (const b of swarms) {
+      const gp = g2s(b.y + 0.75, b.x + 0.5), s = gp.sc;
+      const z = 34 * s + Math.sin(visT * 18 + b.id) * 4;
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(gp.x, gp.y, 10*s, 4*s, 0, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = b.col;
+      ctx.beginPath(); ctx.arc(gp.x-5*s, gp.y-z, 4*s, 0, Math.PI*2); ctx.arc(gp.x+5*s, gp.y-z-3, 4*s, 0, Math.PI*2); ctx.fill();
+      ctx.font = `${Math.round(14*s)}px system-ui`; ctx.textAlign = 'center'; ctx.fillText('🐝', gp.x, gp.y - z + 4);
+    }
+
+    // Sprayer Mist Projectiles (with ground shadow)
+    for (const p of projs) {
+      const gp = g2s(p.r + 0.72, p.x + 0.5), s = gp.sc;
+      ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(gp.x, gp.y, 7*s, 3*s, 0, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = 'rgba(163,230,53,.9)'; ctx.beginPath(); ctx.arc(gp.x, gp.y - 24*s, 6.5*s, 0, Math.PI*2); ctx.fill();
+    }
+
+    // Dust puffs & Floating Combat Texts
+    for (const pt of pts) {
+      if (pt.k==='r') continue;
+      ctx.save(); ctx.globalAlpha = Math.max(0, pt.l/pt.ml);
+      if (pt.k==='d') {
+        ctx.fillStyle = pt.col; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI*2); ctx.fill();
+      } else {
+        ctx.font = `bold ${pt.sz}px system-ui`; ctx.textAlign = 'center';
+        ctx.fillStyle = '#000'; ctx.fillText(pt.t, pt.x+1, pt.y+1);
+        ctx.fillStyle = pt.col; ctx.fillText(pt.t, pt.x, pt.y);
       }
       ctx.restore();
     }
   }
 
+  // --- UI & EVENTS ---
   function drawDeck() {
     const d = $('deckContainer'); d.innerHTML = '';
     for (const f of FAMS) {
@@ -808,14 +1059,6 @@ window.onerror = function(msg, src, line) {
     updHud();
   }
 
-  function cellAt(ev) {
-    const rc = cv.getBoundingClientRect();
-    const x = (ev.clientX - rc.left) * (cv.width / rc.width);
-    const y = (ev.clientY - rc.top) * (cv.height / rc.height);
-    const c = Math.floor((x - GX) / TW), r = Math.floor((y - GY) / TH);
-    return (r>=0 && r<ROWS && c>=0 && c<COLS) ? {r,c} : null;
-  }
-
   cv.onmousemove = e => hov = cellAt(e);
   cv.onmouseleave = () => hov = null;
   cv.oncontextmenu = e => {
@@ -833,10 +1076,10 @@ window.onerror = function(msg, src, line) {
     if (i!==-1 && bp[i].id===selId) { bp.splice(i,1); units=bp.map(mkUnit); drawDeck(); updHud(); return; }
     const mn = s.minC || 0;
     if (cl.c < mn || cl.c > s.mc) {
-      ftxt(cl.c, cl.r, mn ? 'COLS 2–9 ONLY!' : (s.mc===0?'COL 1 ONLY!':'COLS 1–3 ONLY!'), '#fca5a5', 11);
+      ftxt(cl.c, cl.r, mn ? 'COLS 2–9 ONLY!' : (s.mc===0?'COL 1 ONLY!':'COLS 1–3 ONLY!'), '#fca5a5', 12);
       return;
     }
-    if (rem(selId)<=0) { ftxt(cl.c, cl.r, 'NONE LEFT!', '#fca5a5', 11); return; }
+    if (rem(selId)<=0) { ftxt(cl.c, cl.r, 'NONE LEFT!', '#fca5a5', 12); return; }
     if (i!==-1) bp.splice(i,1);
     bp.push({id:selId, r:cl.r, c:cl.c});
     units = bp.map(mkUnit); drawDeck(); updHud();
@@ -865,12 +1108,17 @@ window.onerror = function(msg, src, line) {
   function loop(ms) {
     if (!lastMs) lastMs = ms;
     const rdt = Math.min(.08, (ms - lastMs) / 1000); lastMs = ms;
+    visT += rdt;
     if (phase==='running') {
       acc += rdt * spdM;
       while (acc>=DT && phase==='running') { step(DT); acc -= DT; }
       updHud();
     } else {
-      for (let i=pts.length-1;i>=0;i--) { pts[i].l-=rdt; if (pts[i].k==='t') pts[i].y-=24*rdt; if (pts[i].l<=0) pts.splice(i,1); }
+      for (let i=pts.length-1;i>=0;i--) {
+        pts[i].l -= rdt;
+        if (pts[i].k==='t') pts[i].y -= 24*rdt;
+        if (pts[i].l<=0) pts.splice(i,1);
+      }
     }
     render();
     requestAnimationFrame(loop);
@@ -882,3 +1130,4 @@ window.onerror = function(msg, src, line) {
 </script>
 </body>
 </html>
+
