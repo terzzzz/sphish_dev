@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Wild Turf Defense — 2.5D Blueprint Trial</title>
+<title>Animals vs. Tycoons — Defend our Habitat</title>
 <style>
   :root{--bg:#0d1612;--panel:#16231c;--p2:#1d2e25;--bd:#2e4638;--tx:#edf7f1;--mu:#98b3a3;--ac:#52d17c;--wn:#f5b942;--dg:#ef5b5b}
   *{box-sizing:border-box}
@@ -56,17 +56,77 @@
   .log.show{display:block}
   .lg-g{color:#6ee7b7}.lg-w{color:#fcd34d}.lg-b{color:#fca5a5}
   .hint{font-size:.74rem;color:var(--mu);margin-top:6px}
+
+  /* Pre-Game Loading Screen & Game Intro Screen */
+  .screen-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;transition:opacity .45s ease,visibility .45s ease}
+  .screen-overlay.hidden{opacity:0;visibility:hidden;pointer-events:none}
+
+  #loadingScreen{background:radial-gradient(circle at 50% 35%,#1d3a2a 0%,#0d1612 72%);z-index:1100;padding:24px}
+  .load-card{width:min(440px,100%);text-align:center;background:rgba(16,29,22,.88);border:1px solid var(--bd);border-radius:18px;padding:28px 24px;box-shadow:0 20px 60px rgba(0,0,0,.55)}
+  .load-icon{font-size:2.4rem;margin-bottom:8px;filter:drop-shadow(0 4px 10px rgba(82,209,124,.35))}
+  .load-title{margin:0;font-size:1.65rem;font-weight:900;letter-spacing:.3px;color:#f4fbf6}
+  .load-sub{margin:4px 0 18px;font-size:.86rem;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--ac)}
+  .load-track{width:100%;height:14px;background:#0a120e;border:1px solid var(--bd);border-radius:999px;overflow:hidden;padding:2px}
+  .load-fill{width:0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#2fb364,#52d17c,#f5b942);transition:width .16s ease-out}
+  .load-meta{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:.76rem;color:var(--mu)}
+
+  #introScreen{background:#0b130f;z-index:1000;overflow:hidden}
+  .intro-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%}
+  .intro-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,18,14,.52) 0%,rgba(10,18,14,.06) 36%,rgba(10,18,14,.10) 68%,rgba(10,18,14,.84) 100%)}
+  .intro-content{position:relative;z-index:2;width:min(960px,94vw);height:100%;padding:clamp(22px,5vh,52px) 16px clamp(20px,4vh,38px);display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center}
+  .intro-title-wrap{margin-top:4px}
+  .intro-title{margin:0;font-size:clamp(2.1rem,5.6vw,4.1rem);font-weight:900;line-height:1.05;letter-spacing:.5px;color:#fffdf5;text-shadow:0 4px 0 #1f3d2b,0 8px 24px rgba(0,0,0,.55)}
+  .intro-subtitle{margin:8px auto 0;display:inline-block;padding:5px 16px;border-radius:999px;background:rgba(16,35,24,.78);border:1px solid rgba(110,231,183,.55);color:#bbf7d0;font-size:clamp(.85rem,1.8vw,1.12rem);font-weight:800;letter-spacing:1.8px;text-transform:uppercase;backdrop-filter:blur(4px)}
+  .intro-footer{max-width:620px;background:rgba(12,22,16,.78);border:1px solid rgba(152,179,163,.3);border-radius:16px;padding:14px 20px 16px;backdrop-filter:blur(6px);box-shadow:0 12px 36px rgba(0,0,0,.45)}
+  .intro-story{margin:0 0 14px;font-size:clamp(.84rem,1.5vw,.98rem);line-height:1.45;color:#e5f3ea}
+  .btn-play-intro{padding:11px 36px;font-size:1.05rem;font-weight:900;letter-spacing:.8px;border-radius:12px;background:linear-gradient(180deg,#47cc75,#1f8a4c);border:2px solid #a7f3d0;color:#fff;box-shadow:0 6px 20px rgba(31,138,76,.45);transition:transform .12s ease,filter .12s ease}
+  .btn-play-intro:hover{transform:translateY(-2px);filter:brightness(1.06)}
+  .btn-play-intro:active{transform:translateY(1px)}
 </style>
 </head>
 <body>
+<!-- Pre-Game Loading Bar Screen -->
+<div id="loadingScreen" class="screen-overlay" role="status" aria-live="polite">
+  <div class="load-card">
+    <div class="load-icon">🌿</div>
+    <h2 class="load-title">Animals vs. Tycoons</h2>
+    <div class="load-sub">Defend our Habitat</div>
+    <div class="load-track"><div id="loadFill" class="load-fill"></div></div>
+    <div class="load-meta">
+      <span id="loadStatus">Loading countryside diorama...</span>
+      <strong id="loadPct" style="color:var(--ac)">0%</strong>
+    </div>
+  </div>
+</div>
+
+<!-- Game Intro / Title Screen (Editable HTML text overlaid on text-free artwork) -->
+<div id="introScreen" class="screen-overlay hidden">
+  <img id="introBgImg" class="intro-bg" src="./assets/intro_bg.jpg" alt="Wild animals defending the countryside against tycoons" />
+  <div class="intro-scrim"></div>
+  <div class="intro-content">
+    <div class="intro-title-wrap">
+      <h1 class="intro-title">Animals vs. Tycoons</h1>
+      <div class="intro-subtitle">Defend our Habitat</div>
+    </div>
+    <div class="intro-footer">
+      <p class="intro-story">
+        Greedy land developers are rolling into the natural countryside with bulldozers and blueprints.
+        Rally the wild defenders, place your species wisely, and push the tycoons back!
+      </p>
+      <button id="btnPlayGame" class="btn-play-intro">▶ PLAY</button>
+    </div>
+  </div>
+</div>
+
 <div class="app">
   <div id="errBox" class="err"></div>
   <header>
     <div>
-      <h1>🌿 Wild Turf Defense <span style="color:var(--ac);font-size:.76rem">2.5D Diorama</span></h1>
+      <h1>🌿 Animals vs. Tycoons <span style="color:var(--ac);font-size:.76rem">Defend our Habitat</span></h1>
       <small>23 Species · Perspective Lawn · Y-Sorted Silhouettes · Deterministic 60Hz</small>
     </div>
     <div class="bar">
+      <button id="btnShowIntro" title="Return to Title Screen">🏠 Intro</button>
       <select id="stageSelect" aria-label="Stage"></select>
       <button id="btnRun" class="run">▶ RUN</button>
       <button id="btnPause" disabled>⏸ Pause</button>
@@ -1126,6 +1186,53 @@ window.onerror = function(msg, src, line) {
 
   loadStage(0);
   requestAnimationFrame(loop);
+
+  // Pre-Game Loading Bar -> Game Intro Screen flow
+  const loadEl = $('loadingScreen');
+  const introEl = $('introScreen');
+  const loadFill = $('loadFill');
+  const loadPct = $('loadPct');
+  const loadStatus = $('loadStatus');
+  const introBg = $('introBgImg');
+
+  const steps = [
+    [25, 'Gathering 23 wild species...'],
+    [55, 'Preparing 2.5D countryside meadow...'],
+    [82, 'Spotting incoming tycoons & bulldozers...'],
+    [100, 'Ready to defend the habitat!']
+  ];
+
+  let imgReady = !!(introBg && introBg.complete);
+  if (introBg && !imgReady) {
+    introBg.addEventListener('load', () => { imgReady = true; }, { once: true });
+    introBg.addEventListener('error', () => { imgReady = true; }, { once: true });
+  }
+
+  let pct = 0;
+  const loadTimer = setInterval(() => {
+    const cap = imgReady ? 100 : 88;
+    pct = Math.min(cap, pct + (imgReady ? 14 : 9));
+    loadFill.style.width = pct + '%';
+    loadPct.textContent = pct + '%';
+    for (const [threshold, label] of steps) {
+      if (pct <= threshold) { loadStatus.textContent = label; break; }
+    }
+    if (pct >= 100) {
+      clearInterval(loadTimer);
+      setTimeout(() => {
+        loadEl.classList.add('hidden');
+        introEl.classList.remove('hidden');
+      }, 260);
+    }
+  }, 110);
+
+  $('btnPlayGame').onclick = () => {
+    introEl.classList.add('hidden');
+  };
+  $('btnShowIntro').onclick = () => {
+    if (phase === 'running') { phase = 'paused'; updHud(); }
+    introEl.classList.remove('hidden');
+  };
 })();
 </script>
 </body>
