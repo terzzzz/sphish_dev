@@ -1,1636 +1,957 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Wild Arena: 7×7 Contraption Tactics</title>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-2: #0b1220;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --blue: #3b82f6;
-      --red: #f43f5e;
-      --amber: #f59e0b;
-      --green: #10b981;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      min-height: 100%;
-    }
-    .app {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 10px 12px 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 8px 12px;
-    }
-    .title-group h1 { margin: 0; font-size: 16px; letter-spacing: 0.3px; }
-    .title-group .sub { font-size: 11px; color: var(--muted); }
-    .hud-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .pill {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 4px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .pill.blue { border-color: rgba(59,130,246,0.6); color: #93c5fd; }
-    .pill.red { border-color: rgba(244,63,94,0.6); color: #fda4af; }
-    .pill.timer { border-color: rgba(245,158,11,0.6); color: #fde68a; font-variant-numeric: tabular-nums; }
-    .pill.danger { border-color: #ef4444; background: rgba(239,68,68,0.2); color: #fecaca; animation: pulse 0.6s infinite alternate; }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wild Turf Defense — Blueprint Trial</title>
+<style>
+  :root {
+    --bg: #0f1713;
+    --panel: #17231d;
+    --panel-2: #1e2e26;
+    --border: #2e4538;
+    --text: #ebf5ef;
+    --muted: #9ab3a4;
+    --accent: #52d17c;
+    --warn: #f5b942;
+    --danger: #ef5b5b;
+    --mantis: #4ade80;
+    --hedgehog: #fbbf24;
+    --bee: #fde047;
+    --ox: #f97316;
+    --pangolin: #38bdf8;
+  }
 
-    @keyframes pulse { from { opacity: 0.7; } to { opacity: 1; } }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
 
-    .shed-banner {
-      display: none;
-      text-align: center;
-      background: linear-gradient(90deg, #991b1b, #dc2626, #991b1b);
-      color: #fff;
-      font-weight: 800;
-      font-size: 13px;
-      padding: 7px 10px;
-      border-radius: 10px;
-      border: 1px solid #fca5a5;
-      letter-spacing: 0.4px;
-      animation: pulse 0.45s infinite alternate;
-    }
-    .shed-banner.show { display: block; }
+  .app {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
 
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 1.15rem;
+    letter-spacing: 0.3px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand small {
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+
+  .top-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  select, button {
+    font: inherit;
+    color: var(--text);
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 11px;
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  button:hover:not(:disabled) {
+    background: #273c31;
+    border-color: #466956;
+  }
+  button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-run {
+    background: #1f6f43;
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+  .btn-run:hover:not(:disabled) { background: #268752; }
+
+  .btn-warn {
+    background: #5c4314;
+    border-color: var(--warn);
+  }
+  .btn-danger {
+    background: #5c1f24;
+    border-color: var(--danger);
+  }
+  .btn-active {
+    outline: 2px solid var(--accent);
+    background: #224432;
+  }
+
+  .hud-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.86rem;
+  }
+  .hud-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+  }
+  .pill {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 0.8rem;
+  }
+  .pill strong { color: var(--accent); }
+  .pill.planning strong { color: var(--warn); }
+  .pill.defeat strong { color: var(--danger); }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 310px;
+    gap: 10px;
+    align-items: start;
+  }
+
+  @media (max-width: 980px) {
     .main-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 295px;
-      gap: 12px;
-      align-items: start;
+      grid-template-columns: 1fr;
     }
-    @media (max-width: 780px) {
-      .main-grid { grid-template-columns: 1fr; }
-    }
+  }
 
-    .board-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-    }
-    .board-wrap {
-      width: 100%;
-      max-width: 500px;
-      aspect-ratio: 1 / 1;
-      position: relative;
-      touch-action: none;
-    }
-    canvas#board {
-      width: 100%;
-      height: 100%;
-      display: block;
-      border-radius: 10px;
-      cursor: pointer;
-    }
+  .board-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
 
-    .side-panel { display: flex; flex-direction: column; gap: 10px; }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .card h2 {
-      margin: 0;
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.7px;
-      color: var(--muted);
-    }
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #142219;
+  }
 
-    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    button {
-      background: #334155;
-      color: #f8fafc;
-      border: 1px solid #475569;
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.06s ease, background 0.15s ease;
-      touch-action: manipulation;
-    }
-    button:active { transform: scale(0.97); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.primary { background: var(--green); border-color: #34d399; color: #052e16; }
-    button.blue { background: #1d4ed8; border-color: #60a5fa; }
-    button.amber { background: #b45309; border-color: #fbbf24; }
-    button.red { background: #be123c; border-color: #fb7185; }
-    button.full { flex: 1; }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: crosshair;
+    touch-action: manipulation;
+  }
 
-    .dpad {
-      display: grid;
-      grid-template-columns: repeat(3, 56px);
-      grid-template-rows: repeat(3, 48px);
-      gap: 6px;
-      justify-content: center;
-      margin: 2px auto;
-    }
-    .dpad button {
-      font-size: 18px;
-      padding: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #1e293b;
-      border: 1px solid #475569;
-      touch-action: none;
-    }
-    .dpad button.held {
-      background: #2563eb;
-      border-color: #93c5fd;
-    }
-    .dpad .center-btn {
-      font-size: 11px;
-      background: #78350f;
-      border-color: #f59e0b;
-      color: #fef3c7;
-    }
+  .banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+  .banner.show { display: flex; }
+  .banner.win {
+    background: rgba(34, 139, 78, 0.25);
+    border: 1px solid var(--accent);
+    color: #c8f7d9;
+  }
+  .banner.lose {
+    background: rgba(205, 58, 58, 0.25);
+    border: 1px solid var(--danger);
+    color: #ffd1d1;
+  }
 
-    .status-log {
-      font-size: 12px;
-      color: #cbd5e1;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px;
-      min-height: 52px;
-      line-height: 1.4;
-    }
-    .rules-mini {
-      font-size: 11px;
-      color: var(--muted);
-      line-height: 1.45;
-      margin: 0;
-      padding-left: 16px;
-    }
-    .rules-mini b { color: #e2e8f0; }
+  .timeline-box {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+  }
+  .timeline-header {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .timeline-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .wave-chip {
+    background: #132019;
+    border: 1px solid #30493c;
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 0.76rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .wave-chip.spawned {
+    opacity: 0.4;
+    text-decoration: line-through;
+  }
 
-    details.matrix-box {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 8px 10px;
-      font-size: 11px;
-      color: var(--muted);
-    }
-    details.matrix-box summary { cursor: pointer; font-weight: 700; color: #cbd5e1; }
-    pre#matrixOut {
-      margin: 8px 0 0;
-      padding: 8px;
-      background: var(--panel-2);
-      border-radius: 8px;
-      overflow-x: auto;
-      font-size: 10px;
-      color: #7dd3fc;
-      max-height: 150px;
-    }
-    .overlay-msg {
-      position: absolute;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.84);
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      border-radius: 10px;
-      text-align: center;
-      padding: 16px;
-    }
-    .overlay-msg.show { display: flex; }
-    .overlay-msg h3 { margin: 0; font-size: 24px; }
-    .overlay-msg p { margin: 0; font-size: 13px; color: #cbd5e1; }
-  </style>
+  .sandbox-bar {
+    display: none;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    background: #1c2b22;
+    border: 1px dashed var(--warn);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+  }
+  .sandbox-bar.show { display: flex; }
+
+  .side-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .inspector {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px;
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+  .inspector h3 {
+    margin: 0 0 4px 0;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .tag {
+    font-size: 0.7rem;
+    padding: 2px 6px;
+    border-radius: 999px;
+    font-weight: 700;
+    color: #0b130f;
+  }
+
+  .deck-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 510px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .family-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin-top: 2px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 2px;
+  }
+  .unit-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .unit-btn {
+    text-align: left;
+    padding: 7px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    position: relative;
+    background: #14201a;
+  }
+  .unit-btn.selected {
+    border-color: var(--accent);
+    background: #203b2c;
+    box-shadow: 0 0 0 1px var(--accent) inset;
+  }
+  .unit-btn.empty {
+    opacity: 0.35;
+  }
+  .unit-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .unit-count {
+    font-size: 0.72rem;
+    background: #0d1611;
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 999px;
+    color: var(--accent);
+  }
+  .unit-sub {
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  .log-box {
+    display: none;
+    background: #0b120e;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    height: 165px;
+    overflow-y: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.74rem;
+    line-height: 1.4;
+    color: #b7d4c2;
+  }
+  .log-box.show { display: block; }
+  .log-entry { border-bottom: 1px solid #16241c; padding: 2px 0; }
+  .log-entry.warn { color: #fcd34d; }
+  .log-entry.good { color: #6ee7b7; }
+  .log-entry.bad { color: #fca5a5; }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+</style>
 </head>
 <body>
-  <div class="app">
-    <div class="topbar">
-      <div class="title-group">
-        <h1>Wild Arena — 7×7 Contraption Tactics</h1>
-        <div class="sub">Zero-RNG · Deliberate Real-Time · Contraption-Only Damage</div>
-      </div>
-      <div class="hud-row">
-        <span class="pill blue" id="p1Hud">P1 HP: 4 | Pieces: 3</span>
-        <span class="pill timer" id="timerHud">02:00</span>
-        <span class="pill red" id="p2Hud">P2 HP: 4 | Pieces: 3</span>
-      </div>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>🌿 Wild Turf Defense <span style="font-size:0.75rem;color:var(--accent);font-weight:600;">Blueprint Trial</span></h1>
+      <small>Incredible Machine–style Habitat Puzzle · 0 HP = Retreat · Deterministic 60Hz Simulation</small>
     </div>
-
-    <div class="shed-banner" id="shedBanner">⚠️ OUTER RING SHEDDING IN 3…</div>
-
-    <div class="main-grid">
-      <div class="board-card">
-        <div class="board-wrap" id="boardWrap">
-          <canvas id="board"></canvas>
-          <div class="overlay-msg" id="endOverlay">
-            <h3 id="endTitle">BLUE WINS!</h3>
-            <p id="endReason">Opponent Player KO'd</p>
-            <button class="primary" id="btnPlayAgain">Play Again (Setup)</button>
-          </div>
-        </div>
-        <div style="width:100%; max-width:500px; font-size:11px; color:var(--muted);" id="phaseHint">
-          SETUP: Tap a Blue piece to select, tap any open tile to place, or Start Battle.
-        </div>
-      </div>
-
-      <div class="side-panel">
-        <div class="card">
-          <h2>Match Controls</h2>
-          <div class="btn-row">
-            <button class="primary full" id="btnStart">▶ Start Battle</button>
-            <button id="btnReset">↺ Reset</button>
-          </div>
-          <div class="btn-row">
-            <button class="blue full" id="btnAiToggle">P1: Human</button>
-            <button class="amber" id="btnSpeed">Speed: 1.0×</button>
-            <button class="red" id="btnTestShed" title="Trigger 3s ring-shed countdown">⚡ Test Shed</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>Selected Blue Piece</h2>
-          <div class="btn-row">
-            <button class="full" id="btnSwapType">Swap: Mantis / Hedgehog</button>
-            <button class="amber full" id="btnRotate">↻ Rotate (Ready)</button>
-          </div>
-          <div style="font-size:11px; color:var(--muted);" id="selInfo">
-            Tap a Blue contraption on the board to select it.
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>Real-Time Move (Hold WASD / D-Pad or Tap Tile)</h2>
-          <div class="dpad">
-            <div></div>
-            <button id="mvN" data-dir="0" aria-label="Up">▲</button>
-            <div></div>
-            <button id="mvW" data-dir="3" aria-label="Left">◀</button>
-            <button class="center-btn" id="mvRot">↻<br>ROT</button>
-            <button id="mvE" data-dir="1" aria-label="Right">▶</button>
-            <div></div>
-            <button id="mvS" data-dir="2" aria-label="Down">▼</button>
-            <div></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>Battle Feed</h2>
-          <div class="status-log" id="statusLog">
-            Ready in Setup Mode. Arrange your 3 Blue pieces or press Start Battle!
-          </div>
-          <ul class="rules-mini">
-            <li><b>Push Only:</b> Hold direction (or tap any open tile) to walk smoothly. Push 1–3 of your own pieces together. Players walk through each other and <b>cannot directly damage or push</b> enemy pieces.</li>
-            <li><b>Mantis (M):</b> Stationary. Watches 1–2 tiles ahead (nearest first). Locks &amp; ghosts both (walk-through, unpushable) until target HP hits 0.</li>
-            <li><b>Hedgehog (H):</b> Stationary. Green front is safe; 3 spiked sides deal 1 dmg + 1-tile bounce away (0 CD, ring-outs off edges!).</li>
-            <li><b>Rotate (↻ / R):</b> Tap a Blue piece to select, then press R or ↻ for a 3s public 🚨 alert → instant 90° snap → 15s cooldown.</li>
-            <li><b>Sudden Death:</b> After 120s, outer ring sheds every 30s.</li>
-          </ul>
-        </div>
-      </div>
+    <div class="top-controls">
+      <select id="stageSelect" aria-label="Select Stage"></select>
+      <button id="btnRun" class="btn-run">▶ RUN</button>
+      <button id="btnPause" disabled>⏸ Pause</button>
+      <button id="btnSpeed">1× Speed</button>
+      <button id="btnResetBlueprint" class="btn-warn">↺ Reset Blueprint</button>
+      <button id="btnClearBoard" class="btn-danger">✕ Clear</button>
+      <button id="btnToggleLog">📋 Log</button>
     </div>
+  </header>
 
-    <details class="matrix-box" id="matrixDetails">
-      <summary>🧠 AI State Matrix Encoder (7×7×14 = 686 floats) &amp; Live AI Plan</summary>
-      <div style="margin-top:6px;">
-        Channels per tile: P1, P2, P1-Mantis, P1-Hedgehog, P2-Mantis, P2-Hedgehog, DirN, DirE, DirS, DirW, Ghosted, Alerting, ActiveTile, HP/4.
-      </div>
-      <pre id="matrixOut">Open during battle to inspect live tensor &amp; AI goals...</pre>
-    </details>
+  <div class="hud-strip">
+    <div class="hud-metrics">
+      <span id="phasePill" class="pill planning">Phase: <strong>PLANNING</strong></span>
+      <span class="pill">Clock: <strong id="clockVal">0.0s</strong></span>
+      <span class="pill">Retreated: <strong id="retreatedVal">0 / 0</strong></span>
+      <span class="pill">Placed: <strong id="placedVal">0</strong></span>
+    </div>
+    <div id="stageHint" style="color:var(--muted);font-size:0.82rem;"></div>
   </div>
+
+  <div id="resultBanner" class="banner">
+    <span id="resultText"></span>
+    <div style="display:flex;gap:6px;">
+      <button id="btnRetryFromBanner" class="btn-warn">↺ Edit Blueprint</button>
+      <button id="btnNextStage" class="btn-run">Next Stage →</button>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="board-card">
+      <div class="sandbox-bar" id="sandboxBar">
+        <strong style="color:var(--warn);">🧪 Sandbox Spawner:</strong>
+        <label>Row
+          <select id="sbRow">
+            <option value="0">Lane 1</option>
+            <option value="1">Lane 2</option>
+            <option value="2" selected>Lane 3</option>
+            <option value="3">Lane 4</option>
+            <option value="4">Lane 5</option>
+          </select>
+        </label>
+        <button data-spawn="surveyor">+ 👷 Surveyor (3HP)</button>
+        <button data-spawn="contractor">+ 🏃 Contractor (6HP)</button>
+        <button data-spawn="dumper">+ 🗑️ Dumper (5HP)</button>
+        <button data-spawn="sprayer">+ 🧴 Sprayer (4HP)</button>
+        <button data-spawn="boss">+ 🚜 Foreman (10HP)</button>
+        <button id="sbClearEnemies" class="btn-danger">Clear Enemies</button>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="gameCanvas" width="940" height="460"></canvas>
+      </div>
+
+      <div class="legend">
+        <span>Left-click tile: Place selected animal</span> ·
+        <span>Right-click (or Eraser): Remove in Planning</span> ·
+        <span>Col 1 highlight = Bee Hive zone (Cols 1–3 for Carpenter)</span> ·
+        <span>😱 = Tolerance 0 (Retreating!)</span>
+      </div>
+
+      <div class="timeline-box">
+        <div class="timeline-header">
+          <span><strong>Incoming Developer Schedule</strong> (Preview lanes on right edge)</span>
+          <span id="enemyKey">👷Surveyor 3HP · 🏃Contractor 6HP · 🗑️Dumper 5HP · 🧴Sprayer 4HP (2× vs Insect) · 🚜Foreman 10HP</span>
+        </div>
+        <div class="timeline-items" id="timelineItems"></div>
+      </div>
+
+      <div class="log-box" id="logBox"></div>
+    </div>
+
+    <aside class="side-panel">
+      <div class="inspector" id="inspectorBox">
+        <h3>Select a Species</h3>
+        <div>Click any animal card below to inspect its exact stats, then click a grid tile to place it.</div>
+      </div>
+
+      <div style="display:flex;gap:6px;">
+        <button id="btnEraser" style="flex:1;">🧹 Eraser Tool</button>
+      </div>
+
+      <div class="deck-section" id="deckContainer"></div>
+    </aside>
+  </div>
+</div>
 
 <script>
 (() => {
+  'use strict';
+
   // =========================================================================
-  // 1. TUNING CONSTANTS (Deliberate slow-pace baseline; raise GAME_SPEED later)
+  // 1. CONSTANTS & SPECIES REGISTRY (ALL 19 LOCKED-IN SPECIES)
   // =========================================================================
-  const GRID = 7;
-  const TUNING = {
-    GAME_SPEED: 1.0,
-    PLAYER_SPEED: 0.78,      // 50% slower (~1.3s per tile)
-    LANE_SNAP_SPEED: 2.8,    // Smooth Bomberman-style lane centering
-    PUSH_SLIDE_SEC: 0.85,    // Weighty slide so pushing isn't faster than walking
-    KNOCKBACK_SEC: 0.22,     // Snappy Hedgehog quill bounce
-    BUMP_COOLDOWN_SEC: 0.85, // Cooldown between Hedgehog recoil / bumper triggers
-    ROTATE_COOLDOWN_SEC: 15.0,
-    ROTATE_ALERT_SEC: 3.0,
-    MANTIS_RANGE: 2,
-    MANTIS_BITE_SEC: 0.90,
-    HEDGEHOG_DMG: 1,
-    MATCH_TIME_SEC: 120.0,
-    SHED_INTERVAL_SEC: 30.0,
-    SHED_WARN_SEC: 3.0,
-    START_HP_PLAYER: 4,
-    START_HP_UNIT: 4
+  const ROWS = 5;
+  const COLS = 9;
+  const FIXED_DT = 1 / 60;
+
+  // Canvas layout metrics
+  const GRID_X = 56;
+  const GRID_Y = 34;
+  const TILE_W = 86;
+  const TILE_H = 78;
+  const BOARD_W = COLS * TILE_W;
+  const BOARD_H = ROWS * TILE_H;
+
+  const FAMILY_COLORS = {
+    Mantis: '#4ade80',
+    Hedgehog: '#fbbf24',
+    Bee: '#fde047',
+    Ox: '#f97316',
+    Pangolin: '#38bdf8'
   };
 
-  // Cardinal directions: 0=N, 1=E, 2=S, 3=W
-  const DIRS = [
-    { name: 'N', dx: 0, dy: -1, ang: -Math.PI / 2 },
-    { name: 'E', dx: 1, dy: 0,  ang: 0 },
-    { name: 'S', dx: 0, dy: 1,  ang: Math.PI / 2 },
-    { name: 'W', dx: -1, dy: 0, ang: Math.PI }
+  const SPECIES = {
+    // --- MANTIS FAMILY (All 10 HP, static, Range 1 Right) ---
+    common_mantis: {
+      id: 'common_mantis', name: 'Common Mantis', short: 'Mantis', family: 'Mantis',
+      icon: '🦗', isInsect: true, hp: 10, maxCol: 8,
+      dps: 1.0, maxDmg: 5, maxDur: 5.0, stealth: false,
+      summary: '10HP · 1/s up to 5 dmg (5s)',
+      desc: 'Static, faces Right (Range 1). Grabs enemy in front, deals 1 HP/sec up to 5 HP over max 5s, then releases.'
+    },
+    giant_mantis: {
+      id: 'giant_mantis', name: 'Giant Asian Mantis', short: 'Giant Mantis', family: 'Mantis',
+      icon: '🪲', isInsect: true, hp: 10, maxCol: 8,
+      dps: 8 / 5, maxDmg: 8, maxDur: 5.0, stealth: false,
+      summary: '10HP · 1.6/s up to 8 dmg (5s)',
+      desc: 'Static, faces Right (Range 1). Deals 8/5 HP/sec (1.6/s) up to 8 HP over max 5s, then releases.'
+    },
+    orchid_mantis: {
+      id: 'orchid_mantis', name: 'Orchid Mantis', short: 'Orchid Mantis', family: 'Mantis',
+      icon: '🌸', isInsect: true, hp: 10, maxCol: 8,
+      dps: 2.0, maxDmg: 10, maxDur: 5.0, stealth: true,
+      summary: '10HP · Flower Stealth · 2/s (10 max)',
+      desc: 'Looks like a flower — alerts NO ONE (even projectile/sprayer enemies) until Range 1 Right, then deals 2 HP/sec up to 10 HP (max 5s).'
+    },
+
+    // --- HEDGEHOG FAMILY (All 7 HP, static, facing Right, reactive 3-way push, no CD) ---
+    common_hedgehog: {
+      id: 'common_hedgehog', name: 'Common Hedgehog', short: 'Hedgehog', family: 'Hedgehog',
+      icon: '🦔', isInsect: false, hp: 7, maxCol: 8,
+      recoilDmg: 1, toxinImmune: false, slowDur: 0,
+      summary: '7HP · On hit: 1 dmg + push R/U/D',
+      desc: 'Static, faces Right. Every time it is hit (no CD), spins to deal 1 HP dmg to Right, Up & Down (Range 1) and pushes enemies 1 step in that direction.'
+    },
+    desert_hedgehog: {
+      id: 'desert_hedgehog', name: 'Desert Hedgehog', short: 'Desert Hog', family: 'Hedgehog',
+      icon: '🏜️', isInsect: false, hp: 7, maxCol: 8,
+      recoilDmg: 1, toxinImmune: true, slowDur: 0,
+      summary: '7HP · Toxin Immune · 1 dmg push',
+      desc: 'Same as Common Hedgehog (1 HP + 1-step push R/U/D, no CD), plus immune to poison/toxin.'
+    },
+    brandts_hedgehog: {
+      id: 'brandts_hedgehog', name: "Brandt's Hedgehog", short: "Brandt's Hog", family: 'Hedgehog',
+      icon: '✴️', isInsect: false, hp: 7, maxCol: 8,
+      recoilDmg: 2, toxinImmune: false, slowDur: 0,
+      summary: '7HP · On hit: 2 dmg + push R/U/D',
+      desc: 'Same as Common Hedgehog, but deals 2 HP dmg instead of 1 + 1-step push (Right/Up/Down, no CD).'
+    },
+    greater_moonrat: {
+      id: 'greater_moonrat', name: 'Greater Moonrat', short: 'Moonrat', family: 'Hedgehog',
+      icon: '🦡', isInsect: false, hp: 7, maxCol: 8,
+      recoilDmg: 2, toxinImmune: false, slowDur: 2.0,
+      summary: '7HP · 2 dmg push + 50% slow 2s',
+      desc: "Same as Brandt's Hedgehog (2 HP + 1-step push R/U/D, no CD), plus pushed targets move 50% slower for 2s."
+    },
+
+    // --- BEE HIVE FAMILY (All 5 HP, spawns slow homing swarm every 5s -> 3s stun) ---
+    common_bee: {
+      id: 'common_bee', name: 'Common Bee Hive', short: 'Bee Hive', family: 'Bee',
+      icon: '🐝', isInsect: true, hp: 5, maxCol: 0,
+      spawnCd: 5.0, beeDmg: 2, stunDur: 3.0, beePush: 0,
+      summary: '5HP · Col 1 · 5s: 2 dmg + 3s stun',
+      desc: 'Build on Col 1 only. Every 5s spawns slow homing bees toward nearest enemy: deals 2 HP dmg + 3s stun.'
+    },
+    carpenter_bee: {
+      id: 'carpenter_bee', name: 'Eastern Carpenter Bee', short: 'Carpenter Bee', family: 'Bee',
+      icon: '🪵', isInsect: true, hp: 5, maxCol: 2,
+      spawnCd: 5.0, beeDmg: 2, stunDur: 3.0, beePush: 0,
+      summary: '5HP · Cols 1–3 · 2 dmg + 3s stun',
+      desc: 'Can be built on the first 3 leftmost columns (Cols 1–3) for faster bee arrival. 2 HP dmg + 3s stun every 5s.'
+    },
+    japanese_bee: {
+      id: 'japanese_bee', name: 'Japanese Honeybee', short: 'Jap. Honeybee', family: 'Bee',
+      icon: '🔥', isInsect: true, hp: 5, maxCol: 0,
+      spawnCd: 5.0, beeDmg: 3, stunDur: 3.0, beePush: 0,
+      summary: '5HP · Col 1 · 3 dmg + 3s stun',
+      desc: 'Col 1 only. Thermal swarm deals +1 HP (3 HP dmg total — one-shots standard 3 HP gang!) + 3s stun every 5s.'
+    },
+    giant_bee: {
+      id: 'giant_bee', name: 'Giant Honeybee', short: 'Giant Bee', family: 'Bee',
+      icon: '💨', isInsect: true, hp: 5, maxCol: 0,
+      spawnCd: 5.0, beeDmg: 2, stunDur: 3.0, beePush: 1,
+      summary: '5HP · Col 1 · 2 dmg + 3s stun + push',
+      desc: 'Col 1 only. Same as Common Bee (2 HP + 3s stun), plus pushes the target back 1 step.'
+    },
+
+    // --- OX FAMILY (Triggers on N enemies in row, unstoppable charge, smashes signs, respawns w/ 10s CD) ---
+    common_ox: {
+      id: 'common_ox', name: 'Common Ox', short: 'Common Ox', family: 'Ox',
+      icon: '🐂', isInsect: false, hp: 12, maxCol: 8,
+      triggerCount: 3, chargeDmg: 3, pushSteps: 2, respawnCd: 10.0,
+      summary: '12HP · 3+ row -> 3 dmg + 2 push',
+      desc: 'Triggers when 3+ enemies are on its row. Unstoppable charge Right: 3 HP dmg + 2-step pushback, smashes litter/signs. Takes damage normally during charge. Respawns at start (10s CD).'
+    },
+    water_buffalo: {
+      id: 'water_buffalo', name: 'Water Buffalo', short: 'Buffalo', family: 'Ox',
+      icon: '🐃', isInsect: false, hp: 15, maxCol: 8,
+      triggerCount: 3, chargeDmg: 3, pushSteps: 3, respawnCd: 10.0,
+      summary: '15HP · 3+ row -> 3 dmg + 3 push',
+      desc: 'Same unstoppable charge as Common Ox (3 HP dmg, smashes signs, 10s CD respawn), with 3-step pushback.'
+    },
+    gaur: {
+      id: 'gaur', name: 'Gaur', short: 'Gaur', family: 'Ox',
+      icon: '🦬', isInsect: false, hp: 15, maxCol: 8,
+      triggerCount: 3, chargeDmg: 5, pushSteps: 2, respawnCd: 10.0,
+      summary: '15HP · 3+ row -> 5 dmg + 2 push',
+      desc: 'Heavy Indian Bison. Same as Common Ox, deals 5 HP dmg + 2-step pushback, smashes signs, 10s CD respawn.'
+    },
+    musk_ox: {
+      id: 'musk_ox', name: 'Musk Ox', short: 'Musk Ox', family: 'Ox',
+      icon: '🐏', isInsect: false, hp: 14, maxCol: 8,
+      triggerCount: 2, chargeDmg: 3, pushSteps: 2, respawnCd: 10.0,
+      summary: '14HP · 2+ row -> 3 dmg + 2 push',
+      desc: 'Starts charging when seeing 2 enemies on the row instead of 3! 3 HP dmg + 2-step pushback, smashes signs, 10s CD respawn.'
+    },
+
+    // --- PANGOLIN FAMILY (Static, status-immune walls) ---
+    common_pangolin: {
+      id: 'common_pangolin', name: 'Common Pangolin', short: 'Pangolin', family: 'Pangolin',
+      icon: '🛡️', isInsect: false, hp: 15, maxCol: 8,
+      statusImmune: true, meleeRecoil: 0, seismicThreshold: 0,
+      summary: '15HP · Static · Status Immune',
+      desc: 'Static blocker (15 HP). Completely immune to status changes (toxin/slow/stun). Holds enemies in place; retreats at 0 HP.'
+    },
+    giant_pangolin: {
+      id: 'giant_pangolin', name: 'Giant Pangolin', short: 'Giant Pango', family: 'Pangolin',
+      icon: '🪨', isInsect: false, hp: 23, maxCol: 8,
+      statusImmune: true, meleeRecoil: 0, seismicThreshold: 0,
+      summary: '23HP · Heavy Status-Immune Wall',
+      desc: 'Static armored fortress (23 HP). Immune to all status changes. Ideal for stacking enemies for an Ox charge.'
+    },
+    sunda_pangolin: {
+      id: 'sunda_pangolin', name: 'Sunda Pangolin', short: 'Sunda Pango', family: 'Pangolin',
+      icon: '⚔️', isInsect: false, hp: 15, maxCol: 8,
+      statusImmune: true, meleeRecoil: 1, seismicThreshold: 0,
+      summary: '15HP · Status Immune + 1 recoil',
+      desc: 'Same as Common Pangolin (15 HP, status immune), plus Sharp Scales: deals 1 HP recoil to melee attackers without pushing them away.'
+    },
+    ground_pangolin: {
+      id: 'ground_pangolin', name: 'Ground Pangolin', short: 'Ground Pango', family: 'Pangolin',
+      icon: '🌋', isInsect: false, hp: 25, maxCol: 8,
+      statusImmune: true, meleeRecoil: 0, seismicThreshold: 10,
+      summary: '25HP · <10HP: All enemies push 1',
+      desc: '25 HP, status immune. When HP drops below 10, triggers once to push ALL enemies on the board back 1 step.'
+    }
+  };
+
+  const FAMILY_ORDER = ['Mantis', 'Hedgehog', 'Bee', 'Ox', 'Pangolin'];
+
+  // =========================================================================
+  // 2. ENEMY REGISTRY (TOXIC-MIND DEVELOPERS)
+  // =========================================================================
+  const ENEMIES = {
+    surveyor: {
+      id: 'surveyor', name: 'Surveyor', icon: '👷', color: '#94a3b8',
+      hp: 3, speed: 0.56, range: 0.72, atkDmg: 1, atkCd: 1.25,
+      ranged: false, toxin: false, insectMult: 1, dropsLitter: false
+    },
+    contractor: {
+      id: 'contractor', name: 'Pushy Contractor', icon: '🏃', color: '#f87171',
+      hp: 6, speed: 0.82, range: 0.72, atkDmg: 1.5, atkCd: 1.05,
+      ranged: false, toxin: false, insectMult: 1, dropsLitter: false
+    },
+    dumper: {
+      id: 'dumper', name: 'Litter Dumper', icon: '🗑️', color: '#c084fc',
+      hp: 5, speed: 0.50, range: 0.72, atkDmg: 1, atkCd: 1.25,
+      ranged: false, toxin: false, insectMult: 1, dropsLitter: true
+    },
+    sprayer: {
+      id: 'sprayer', name: 'Insecticide Sprayer', icon: '🧴', color: '#a3e635',
+      hp: 4, speed: 0.48, range: 2.35, atkDmg: 1, atkCd: 1.5,
+      ranged: true, toxin: true, insectMult: 2, dropsLitter: false
+    },
+    boss: {
+      id: 'boss', name: 'Bulldozer Foreman', icon: '🚜', color: '#fb923c',
+      hp: 10, speed: 0.38, range: 0.78, atkDmg: 2, atkCd: 1.15,
+      ranged: false, toxin: false, insectMult: 1, dropsLitter: false
+    }
+  };
+
+  // =========================================================================
+  // 3. PUZZLE STAGES + SANDBOX TRIAL LAB
+  // =========================================================================
+  const STAGES = [
+    {
+      id: 'stage1',
+      name: 'Stage 1: First Trespassers',
+      hint: 'Mantis locks solo 3HP Surveyors. Hedgehog bounces enemies Up/Down/Right. Bee Hive (Col 1) stuns & chips.',
+      sandbox: false,
+      inventory: {
+        common_mantis: 2,
+        common_hedgehog: 2,
+        common_bee: 1,
+        common_pangolin: 1
+      },
+      waves: [
+        { time: 1.0, row: 1, type: 'surveyor' },
+        { time: 2.5, row: 3, type: 'surveyor' },
+        { time: 5.0, row: 2, type: 'surveyor' },
+        { time: 6.5, row: 1, type: 'surveyor' },
+        { time: 8.5, row: 2, type: 'surveyor' },
+        { time: 10.5, row: 3, type: 'surveyor' }
+      ]
+    },
+    {
+      id: 'stage2',
+      name: 'Stage 2: Funnel the Stampede',
+      hint: 'Stack 3+ enemies on one row with Pangolin or Hedgehog bounces so Common Ox triggers & smashes litter signs!',
+      sandbox: false,
+      inventory: {
+        common_ox: 1,
+        common_pangolin: 1,
+        common_hedgehog: 2,
+        common_mantis: 1,
+        common_bee: 1
+      },
+      waves: [
+        { time: 1.0, row: 2, type: 'dumper' },
+        { time: 2.0, row: 1, type: 'surveyor' },
+        { time: 3.0, row: 2, type: 'surveyor' },
+        { time: 4.0, row: 3, type: 'surveyor' },
+        { time: 6.0, row: 2, type: 'dumper' },
+        { time: 8.0, row: 2, type: 'surveyor' },
+        { time: 10.0, row: 1, type: 'surveyor' }
+      ]
+    },
+    {
+      id: 'stage3',
+      name: 'Stage 3: Toxic Sprayers',
+      hint: 'Sprayers deal 2× to insects & poison! Use Orchid Mantis (flower stealth), Desert Hedgehog (toxin immune) & Sunda Pangolin.',
+      sandbox: false,
+      inventory: {
+        orchid_mantis: 2,
+        desert_hedgehog: 2,
+        carpenter_bee: 1,
+        sunda_pangolin: 1,
+        giant_mantis: 1
+      },
+      waves: [
+        { time: 1.0, row: 0, type: 'sprayer' },
+        { time: 2.5, row: 2, type: 'contractor' },
+        { time: 4.5, row: 4, type: 'sprayer' },
+        { time: 6.5, row: 2, type: 'sprayer' },
+        { time: 9.0, row: 1, type: 'contractor' },
+        { time: 11.0, row: 4, type: 'surveyor' }
+      ]
+    },
+    {
+      id: 'stage4',
+      name: 'Stage 4: Apex Habitat Defense',
+      hint: 'Combine rare subspecies: Musk Ox (2+ trigger), Gaur (5 dmg), Japanese Honeybee (3 dmg), Greater Moonrat & Ground Pangolin!',
+      sandbox: false,
+      inventory: {
+        giant_mantis: 1,
+        orchid_mantis: 1,
+        brandts_hedgehog: 1,
+        greater_moonrat: 1,
+        japanese_bee: 1,
+        giant_bee: 1,
+        gaur: 1,
+        musk_ox: 1,
+        water_buffalo: 1,
+        giant_pangolin: 1,
+        ground_pangolin: 1
+      },
+      waves: [
+        { time: 1.0, row: 1, type: 'boss' },
+        { time: 2.0, row: 3, type: 'contractor' },
+        { time: 3.0, row: 3, type: 'dumper' },
+        { time: 4.5, row: 0, type: 'sprayer' },
+        { time: 5.5, row: 2, type: 'surveyor' },
+        { time: 6.5, row: 2, type: 'contractor' },
+        { time: 7.5, row: 2, type: 'surveyor' },
+        { time: 9.5, row: 4, type: 'sprayer' },
+        { time: 11.0, row: 1, type: 'contractor' },
+        { time: 13.0, row: 3, type: 'boss' }
+      ]
+    },
+    {
+      id: 'sandbox',
+      name: 'Stage 5: Sandbox Trial Lab (All 19 Species ∞)',
+      hint: 'Unlimited access to all 19 species! Place any layout, hit RUN, and spawn developers live to test every rule.',
+      sandbox: true,
+      inventory: Object.fromEntries(Object.keys(SPECIES).map(k => [k, 99])),
+      waves: [
+        { time: 1.5, row: 2, type: 'surveyor' },
+        { time: 4.0, row: 2, type: 'sprayer' },
+        { time: 7.0, row: 2, type: 'contractor' }
+      ]
+    }
   ];
 
   // =========================================================================
-  // 2. PROCEDURAL WEBAUDIO SFX
+  // 4. GAME STATE
   // =========================================================================
-  let audioCtx = null;
-  function beep(freq, dur = 0.08, type = 'triangle', vol = 0.07) {
-    try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + dur);
-    } catch (_) {}
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let currentStageIdx = 0;
+  let phase = 'planning'; // 'planning' | 'running' | 'paused' | 'victory' | 'defeat'
+  let speedMult = 1;
+  let selectedSpeciesId = 'common_mantis';
+  let eraserMode = false;
+  let hoverCell = null;
+
+  let simTime = 0;
+  let nextId = 1;
+  let blueprint = []; // [{ speciesId, row, col }]
+  let units = [];
+  let enemies = [];
+  let beeSwarms = [];
+  let projectiles = [];
+  let signs = [];
+  let particles = [];
+  let waveQueue = [];
+  let totalScheduled = 0;
+  let retreatedCount = 0;
+
+  let lastFrameMs = 0;
+  let accumulator = 0;
+
+  // DOM references
+  const stageSelect = document.getElementById('stageSelect');
+  const btnRun = document.getElementById('btnRun');
+  const btnPause = document.getElementById('btnPause');
+  const btnSpeed = document.getElementById('btnSpeed');
+  const btnResetBlueprint = document.getElementById('btnResetBlueprint');
+  const btnClearBoard = document.getElementById('btnClearBoard');
+  const btnToggleLog = document.getElementById('btnToggleLog');
+  const btnEraser = document.getElementById('btnEraser');
+  const phasePill = document.getElementById('phasePill');
+  const clockVal = document.getElementById('clockVal');
+  const retreatedVal = document.getElementById('retreatedVal');
+  const placedVal = document.getElementById('placedVal');
+  const stageHint = document.getElementById('stageHint');
+  const deckContainer = document.getElementById('deckContainer');
+  const inspectorBox = document.getElementById('inspectorBox');
+  const timelineItems = document.getElementById('timelineItems');
+  const sandboxBar = document.getElementById('sandboxBar');
+  const logBox = document.getElementById('logBox');
+  const resultBanner = document.getElementById('resultBanner');
+  const resultText = document.getElementById('resultText');
+  const btnRetryFromBanner = document.getElementById('btnRetryFromBanner');
+  const btnNextStage = document.getElementById('btnNextStage');
+
+  // =========================================================================
+  // 5. LOGGING & VISUAL EFFECTS
+  // =========================================================================
+  function addLog(msg, cls = '') {
+    const div = document.createElement('div');
+    div.className = 'log-entry ' + cls;
+    div.textContent = `[${simTime.toFixed(1)}s] ${msg}`;
+    logBox.appendChild(div);
+    if (logBox.children.length > 140) logBox.removeChild(logBox.firstChild);
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+
+  function clearLog() {
+    logBox.innerHTML = '';
+  }
+
+  function spawnFloatText(gridX, gridY, text, color = '#fff', size = 14) {
+    particles.push({
+      type: 'text',
+      x: GRID_X + (gridX + 0.5) * TILE_W,
+      y: GRID_Y + (gridY + 0.35) * TILE_H,
+      vy: -26,
+      text, color, size,
+      life: 0.95, maxLife: 0.95
+    });
+  }
+
+  function spawnRing(gridX, gridY, maxR, color, lineWidth = 3) {
+    particles.push({
+      type: 'ring',
+      x: GRID_X + (gridX + 0.5) * TILE_W,
+      y: GRID_Y + (gridY + 0.5) * TILE_H,
+      r: 8, maxR, color, lineWidth,
+      life: 0.45, maxLife: 0.45
+    });
   }
 
   // =========================================================================
-  // 3. STATE & HELPERS
+  // 6. STAGE & BLUEPRINT MANAGEMENT
   // =========================================================================
-  let nextId = 1;
-  function makeUnit(team, kind, gx, gy, dir = 1) {
+  function getStage() {
+    return STAGES[currentStageIdx];
+  }
+
+  function getRemainingCount(speciesId) {
+    const st = getStage();
+    const total = st.inventory[speciesId] || 0;
+    if (st.sandbox) return 99;
+    const used = blueprint.filter(b => b.speciesId === speciesId).length;
+    return Math.max(0, total - used);
+  }
+
+  function loadStage(idx) {
+    currentStageIdx = idx;
+    blueprint = [];
+    const st = getStage();
+    const firstAvail = Object.keys(st.inventory).find(k => st.inventory[k] > 0) || 'common_mantis';
+    selectedSpeciesId = firstAvail;
+    eraserMode = false;
+    resetToPlanning(true);
+  }
+
+  function createUnitFromBlueprint(entry) {
+    const spec = SPECIES[entry.speciesId];
     return {
       id: nextId++,
-      team,
-      kind,        // 'PLAYER' | 'MANTIS' | 'HEDGEHOG'
-      gx,          // Logical grid X
-      gy,          // Logical grid Y
-      x: gx,       // Continuous real-time X
-      y: gy,       // Continuous real-time Y
-      dir,
-      hp: kind === 'PLAYER' ? TUNING.START_HP_PLAYER : TUNING.START_HP_UNIT,
-      maxHp: kind === 'PLAYER' ? TUNING.START_HP_PLAYER : TUNING.START_HP_UNIT,
-      alive: true,
-      lockedBy: null,
-      lockedTarget: null,
-      biteTimer: 0,
-      bumpCd: 0,
-      slide: null, // { fromX, fromY, toX, toY, t, dur, dieAtEnd }
-      justMoved: false,
-      flashTimer: 0
+      speciesId: entry.speciesId,
+      spec,
+      row: entry.row,
+      col: entry.col,
+      homeRow: entry.row,
+      homeCol: entry.col,
+      x: entry.col,
+      y: entry.row,
+      hp: spec.hp,
+      maxHp: spec.hp,
+      retreating: false,
+      retreatX: entry.col,
+
+      // Mantis fields
+      grappleTargetId: null,
+      grappleTimer: 0,
+      grappleDmgDealt: 0,
+      mantisRecoverCd: 0,
+      isStealth: Boolean(spec.stealth),
+
+      // Hedgehog visual spin
+      spinAnim: 0,
+
+      // Bee Hive fields
+      spawnTimer: spec.family === 'Bee' ? spec.spawnCd : 0,
+
+      // Ox fields
+      oxState: 'idle', // 'idle' | 'charging' | 'cooldown'
+      oxCd: 0,
+      oxHitSet: new Set(),
+
+      // Pangolin fields
+      seismicTriggered: false,
+
+      // Status effects (Toxin DoT)
+      toxinTimer: 0,
+      toxinTick: 0,
+      hitFlash: 0
     };
   }
 
-  function createInitialState() {
+  function resetToPlanning(clearLogFlag = false) {
+    phase = 'planning';
+    simTime = 0;
     nextId = 1;
-    const units = [
-      makeUnit('A', 'PLAYER', 0, 0, 1),
-      makeUnit('B', 'PLAYER', 6, 6, 3),
-
-      // P1 (Blue) L-shaped cluster
-      makeUnit('A', 'MANTIS',   2, 1, 1),
-      makeUnit('A', 'HEDGEHOG', 1, 2, 0),
-      makeUnit('A', 'MANTIS',   2, 2, 2),
-
-      // P2 (Red) mirrored L-shaped cluster
-      makeUnit('B', 'MANTIS',   4, 5, 3),
-      makeUnit('B', 'HEDGEHOG', 5, 4, 2),
-      makeUnit('B', 'MANTIS',   4, 4, 0)
-    ];
-
-    return {
-      phase: 'SETUP',
-      winner: null,
-      winReason: '',
-      matchTimer: TUNING.MATCH_TIME_SEC,
-      suddenDeath: false,
-      shedRing: 0,
-      shedTimer: TUNING.SHED_INTERVAL_SEC,
-      lastWarnBeep: -1,
-      teams: {
-        A: { rotateCd: 0, pendingRotate: null, waypoint: null, aiPlan: 'Human' },
-        B: { rotateCd: 0, pendingRotate: null, waypoint: null, aiPlan: 'Init' }
-      },
-      units,
-      selectedId: units[2].id,
-      p1IsAi: false,
-      aiReplanA: 0,
-      aiReplanB: 0,
-      aiDirA: -1,
-      aiDirB: -1,
-      log: 'Setup Mode: Tap a Blue piece to move/swap/turn, then press Start Battle.'
-    };
-  }
-
-  let state = createInitialState();
-
-  function inActiveBounds(s, gx, gy) {
-    const r = s.shedRing;
-    return gx >= r && gx <= (GRID - 1 - r) && gy >= r && gy <= (GRID - 1 - r);
-  }
-
-  function isGhosted(u) {
-    return u.lockedBy !== null || u.lockedTarget !== null;
-  }
-
-  function getUnitById(s, id) {
-    return s.units.find(u => u.id === id) || null;
-  }
-
-  function getPlayer(s, team) {
-    return s.units.find(u => u.team === team && u.kind === 'PLAYER') || null;
-  }
-
-  function getContraptions(s, team) {
-    return s.units.filter(u => u.team === team && u.kind !== 'PLAYER' && u.alive);
-  }
-
-  function getSolidContraptionAt(s, gx, gy) {
-    return s.units.find(u =>
-      u.alive && u.kind !== 'PLAYER' && !isGhosted(u) && u.gx === gx && u.gy === gy
-    ) || null;
-  }
-
-  function unlockPair(s, u) {
-    if (u.lockedTarget !== null) {
-      const t = getUnitById(s, u.lockedTarget);
-      if (t) t.lockedBy = null;
-      u.lockedTarget = null;
-    }
-    if (u.lockedBy !== null) {
-      const m = getUnitById(s, u.lockedBy);
-      if (m) m.lockedTarget = null;
-      u.lockedBy = null;
-    }
-  }
-
-  function killUnit(s, u, reason) {
-    if (!u || !u.alive) return;
-    u.hp = 0;
-    u.alive = false;
-    u.slide = null;
-    unlockPair(s, u);
-    const tState = s.teams[u.team];
-    if (tState.pendingRotate && tState.pendingRotate.pieceId === u.id) {
-      tState.pendingRotate = null;
-    }
-    const side = u.team === 'A' ? 'Blue' : 'Red';
-    s.log = `${side} ${u.kind} eliminated (${reason})!`;
-    beep(160, 0.16, 'sawtooth', 0.09);
-  }
-
-  function damageUnit(s, u, dmg, reason) {
-    if (!u || !u.alive) return;
-    u.hp -= dmg;
-    u.flashTimer = 0.22;
-    if (u.hp <= 0) {
-      killUnit(s, u, reason);
-    } else {
-      beep(310, 0.06, 'square', 0.06);
-    }
-  }
-
-  function checkVictory(s) {
-    if (s.phase !== 'BATTLE') return;
-    const pA = getPlayer(s, 'A');
-    const pB = getPlayer(s, 'B');
-    const cA = getContraptions(s, 'A').length;
-    const cB = getContraptions(s, 'B').length;
-
-    const aLost = !pA.alive || cA === 0;
-    const bLost = !pB.alive || cB === 0;
-
-    if (aLost && bLost) {
-      s.phase = 'OVER';
-      s.winner = 'DRAW';
-      s.winReason = 'Simultaneous elimination!';
-    } else if (bLost) {
-      s.phase = 'OVER';
-      s.winner = 'A';
-      s.winReason = !pB.alive ? 'Red Player KO!' : 'All Red pieces eliminated!';
-    } else if (aLost) {
-      s.phase = 'OVER';
-      s.winner = 'B';
-      s.winReason = !pA.alive ? 'Blue Player KO!' : 'All Blue pieces eliminated!';
-    }
-    if (s.phase === 'OVER') {
-      s.log = `${s.winner === 'A' ? 'BLUE WINS' : s.winner === 'B' ? 'RED WINS' : 'DRAW'} — ${s.winReason}`;
-      beep(s.winner === 'A' ? 660 : 220, 0.28, 'triangle', 0.12);
-    }
-  }
-
-  function startSlide(u, toGx, toGy, dur, dieAtEnd = false) {
-    u.slide = {
-      fromX: u.x,
-      fromY: u.y,
-      toX: toGx,
-      toY: toGy,
-      t: 0,
-      dur,
-      dieAtEnd
-    };
-    u.gx = toGx;
-    u.gy = toGy;
-    u.justMoved = true;
-  }
-
-  function isHedgehogSpikedSide(hog, incomingDx, incomingDy) {
-    const f = DIRS[hog.dir];
-    return !(incomingDx === -f.dx && incomingDy === -f.dy);
-  }
-
-  function knockbackUnit(s, target, dx, dy) {
-    const nx = target.gx + dx;
-    const ny = target.gy + dy;
-    if (!inActiveBounds(s, nx, ny)) {
-      startSlide(target, nx, ny, TUNING.KNOCKBACK_SEC, true);
-      return;
-    }
-    const blocker = target.kind === 'PLAYER'
-      ? getSolidContraptionAt(s, nx, ny)
-      : s.units.find(u => u.alive && !isGhosted(u) && u.gx === nx && u.gy === ny);
-    if (!blocker) {
-      startSlide(target, nx, ny, TUNING.KNOCKBACK_SEC, false);
-    }
-  }
-
-  // =========================================================================
-  // 4. REAL-TIME CONTINUOUS MOVEMENT & SMOOTH CHAIN-PUSHING
-  // =========================================================================
-  function tryTriggerChainPush(s, player, firstPiece, dirIdx) {
-    const team = player.team;
-    const { dx, dy } = DIRS[dirIdx];
-
-    const chain = [];
-    let cx = firstPiece.gx;
-    let cy = firstPiece.gy;
-    while (true) {
-      const piece = getSolidContraptionAt(s, cx, cy);
-      if (piece && piece.team === team) {
-        if (piece.slide) return false;
-        chain.push(piece);
-        cx += dx;
-        cy += dy;
-      } else {
-        break;
-      }
-    }
-
-    const enemyAtEnd = inActiveBounds(s, cx, cy)
-      ? s.units.find(u => u.alive && !isGhosted(u) && u.team !== team && u.gx === cx && u.gy === cy)
-      : null;
-
-    if (enemyAtEnd) {
-      if (player.bumpCd > 0) return false;
-      const frontPiece = chain[chain.length - 1];
-      const frontIsSpikedHog = frontPiece.kind === 'HEDGEHOG' &&
-        (DIRS[frontPiece.dir].dx !== dx || DIRS[frontPiece.dir].dy !== dy);
-
-      if (frontIsSpikedHog) {
-        damageUnit(s, enemyAtEnd, TUNING.HEDGEHOG_DMG, 'Hedgehog Bumper');
-        if (enemyAtEnd.alive) knockbackUnit(s, enemyAtEnd, dx, dy);
-        s.log = `${team === 'A' ? 'Blue' : 'Red'} Hedgehog bounced enemy ${enemyAtEnd.kind}!`;
-        beep(520, 0.08, 'square', 0.08);
-        player.bumpCd = TUNING.BUMP_COOLDOWN_SEC;
-        return true;
-      }
-
-      if (enemyAtEnd.kind === 'HEDGEHOG' && isHedgehogSpikedSide(enemyAtEnd, dx, dy)) {
-        damageUnit(s, frontPiece, TUNING.HEDGEHOG_DMG, 'Enemy Hedgehog Quills');
-        s.log = `Push blocked by enemy Hedgehog quills!`;
-        beep(220, 0.08, 'sawtooth', 0.07);
-        player.bumpCd = TUNING.BUMP_COOLDOWN_SEC;
-        return true;
-      }
-
-      return false; // Blocked by solid enemy
-    }
-
-    const playerTargetX = firstPiece.gx;
-    const playerTargetY = firstPiece.gy;
-
-    for (let i = chain.length - 1; i >= 0; i--) {
-      const p = chain[i];
-      const nx = p.gx + dx;
-      const ny = p.gy + dy;
-      const fallsOff = !inActiveBounds(s, nx, ny);
-      startSlide(p, nx, ny, TUNING.PUSH_SLIDE_SEC, fallsOff);
-    }
-
-    startSlide(player, playerTargetX, playerTargetY, TUNING.PUSH_SLIDE_SEC, false);
-    beep(310, 0.05, 'triangle', 0.05);
-    return true;
-  }
-
-  function updateContinuousPlayer(s, player, moveDir, dt) {
-    if (!player || !player.alive || isGhosted(player) || player.slide) return;
-    if (moveDir < 0) return;
-
-    const { dx, dy } = DIRS[moveDir];
-    player.dir = moveDir;
-
-    const speed = TUNING.PLAYER_SPEED;
-    let nx = player.x + dx * speed * dt;
-    let ny = player.y + dy * speed * dt;
-
-    // Gentle lane centering on perpendicular axis
-    if (dx !== 0) {
-      const targetY = Math.round(player.y);
-      const diff = targetY - ny;
-      ny += Math.sign(diff) * Math.min(Math.abs(diff), TUNING.LANE_SNAP_SPEED * dt);
-    } else if (dy !== 0) {
-      const targetX = Math.round(player.x);
-      const diff = targetX - nx;
-      nx += Math.sign(diff) * Math.min(Math.abs(diff), TUNING.LANE_SNAP_SPEED * dt);
-    }
-
-    // Clamp to active arena bounds
-    const minB = s.shedRing;
-    const maxB = GRID - 1 - s.shedRing;
-    nx = Math.max(minB, Math.min(maxB, nx));
-    ny = Math.max(minB, Math.min(maxB, ny));
-
-    // Check collision against solid contraptions
-    const hitPiece = s.units.find(u => {
-      if (!u.alive || u.kind === 'PLAYER' || isGhosted(u)) return false;
-      return Math.abs(nx - u.x) < 0.78 && Math.abs(ny - u.y) < 0.78;
-    });
-
-    if (hitPiece) {
-      const toward = (dx * (hitPiece.x - player.x) + dy * (hitPiece.y - player.y)) > 0.05;
-      if (toward) {
-        const perpDist = dx !== 0 ? Math.abs(player.y - hitPiece.y) : Math.abs(player.x - hitPiece.x);
-        if (hitPiece.team === player.team) {
-          // Own contraption: trigger chain-push when lined up
-          if (perpDist < 0.36) {
-            tryTriggerChainPush(s, player, hitPiece, moveDir);
-          } else {
-            if (dx !== 0) player.y += Math.sign(hitPiece.y - player.y) * speed * dt;
-            else player.x += Math.sign(hitPiece.x - player.x) * speed * dt;
-          }
-        } else if (player.bumpCd <= 0 && perpDist < 0.45) {
-          // Enemy contraption: players CANNOT deal melee damage; only Hedgehog spiked sides react
-          if (hitPiece.kind === 'HEDGEHOG' && isHedgehogSpikedSide(hitPiece, dx, dy)) {
-            player.bumpCd = TUNING.BUMP_COOLDOWN_SEC;
-            damageUnit(s, player, TUNING.HEDGEHOG_DMG, 'Hedgehog Quills');
-            if (player.alive) knockbackUnit(s, player, -dx, -dy);
-            s.log = `${player.team === 'A' ? 'Blue' : 'Red'} bounced off Hedgehog quills!`;
-            beep(240, 0.09, 'sawtooth', 0.08);
-          }
-        }
-      }
-      return;
-    }
-
-    player.x = nx;
-    player.y = ny;
-    const newGx = Math.round(player.x);
-    const newGy = Math.round(player.y);
-    if (newGx !== player.gx || newGy !== player.gy) {
-      player.gx = newGx;
-      player.gy = newGy;
-      player.justMoved = true;
-    }
-  }
-
-  function tryQueueRotate(s, team, pieceId) {
-    if (s.phase !== 'BATTLE') return false;
-    const tState = s.teams[team];
-    if (tState.rotateCd > 0 || tState.pendingRotate) return false;
-    const piece = getUnitById(s, pieceId);
-    if (!piece || !piece.alive || piece.team !== team || piece.kind === 'PLAYER' || isGhosted(piece)) {
-      return false;
-    }
-    const targetDir = (piece.dir + 1) % 4;
-    tState.pendingRotate = {
-      pieceId: piece.id,
-      timer: TUNING.ROTATE_ALERT_SEC,
-      targetDir
-    };
-    s.log = `🚨 ${team === 'A' ? 'Blue' : 'Red'} ${piece.kind} rotating to ${DIRS[targetDir].name} in 3s!`;
-    beep(780, 0.08, 'square', 0.07);
-    return true;
-  }
-
-  function resolveMantises(s, dt) {
-    for (const u of s.units) {
-      if (!u.alive || u.kind !== 'MANTIS' || u.lockedTarget === null) continue;
-      const target = getUnitById(s, u.lockedTarget);
-      if (!target || !target.alive) {
-        u.lockedTarget = null;
-        continue;
-      }
-      u.biteTimer -= dt;
-      if (u.biteTimer <= 0) {
-        u.biteTimer = TUNING.MANTIS_BITE_SEC;
-        damageUnit(s, target, 1, 'Mantis Grapple');
-        if (!target.alive) u.lockedTarget = null;
-      }
-    }
-
-    const mantises = s.units
-      .filter(u => u.alive && u.kind === 'MANTIS' && !isGhosted(u) && !u.slide)
-      .sort((a, b) => Number(a.justMoved) - Number(b.justMoved));
-
-    for (const m of mantises) {
-      if (!m.alive || isGhosted(m)) continue;
-      const f = DIRS[m.dir];
-      let chosen = null;
-
-      for (let dist = 1; dist <= TUNING.MANTIS_RANGE; dist++) {
-        const tx = m.gx + f.dx * dist;
-        const ty = m.gy + f.dy * dist;
-        if (!inActiveBounds(s, tx, ty)) break;
-
-        const enemy = s.units.find(u =>
-          u.alive && !isGhosted(u) && u.team !== m.team && u.gx === tx && u.gy === ty
-        );
-        if (enemy) {
-          chosen = enemy;
-          break;
-        }
-        const friendlySolid = s.units.find(u =>
-          u.alive && !isGhosted(u) && u.team === m.team && u.kind !== 'PLAYER' && u.gx === tx && u.gy === ty
-        );
-        if (friendlySolid) break;
-      }
-
-      if (chosen) {
-        m.slide = null;
-        chosen.slide = null;
-        m.gx = chosen.gx;
-        m.gy = chosen.gy;
-        m.x = chosen.x;
-        m.y = chosen.y;
-        m.lockedTarget = chosen.id;
-        chosen.lockedBy = m.id;
-        m.biteTimer = TUNING.MANTIS_BITE_SEC;
-
-        for (const tm of ['A', 'B']) {
-          const pr = s.teams[tm].pendingRotate;
-          if (pr && (pr.pieceId === m.id || pr.pieceId === chosen.id)) {
-            s.teams[tm].pendingRotate = null;
-          }
-        }
-        s.log = `🦗 ${m.team === 'A' ? 'Blue' : 'Red'} Mantis locked onto enemy ${chosen.kind}!`;
-        beep(580, 0.11, 'sawtooth', 0.08);
-      }
-    }
-
-    for (const u of s.units) u.justMoved = false;
-  }
-
-  // =========================================================================
-  // 5. GOAL-DRIVEN DETERMINISTIC BFS AI (Pure Contraption Pushing & Rotates)
-  // =========================================================================
-  function isEnemyMantisTile(s, team, gx, gy) {
-    for (const m of s.units) {
-      if (!m.alive || m.team === team || m.kind !== 'MANTIS' || isGhosted(m)) continue;
-      const f = DIRS[m.dir];
-      for (let dist = 1; dist <= TUNING.MANTIS_RANGE; dist++) {
-        const tx = m.gx + f.dx * dist;
-        const ty = m.gy + f.dy * dist;
-        if (!inActiveBounds(s, tx, ty)) break;
-        if (tx === gx && ty === gy) return true;
-        const blk = s.units.find(o => o.alive && !isGhosted(o) && o.team === m.team && o.kind !== 'PLAYER' && o.gx === tx && o.gy === ty);
-        if (blk) break;
-      }
-    }
-    return false;
-  }
-
-  function bfsFromPlayer(s, team, startGx, startGy) {
-    const dist = Array.from({ length: GRID }, () => Array(GRID).fill(999));
-    const firstDir = Array.from({ length: GRID }, () => Array(GRID).fill(-1));
-    const queue = [{ x: startGx, y: startGy, d: 0, fd: -1 }];
-    dist[startGy][startGx] = 0;
-
-    while (queue.length > 0) {
-      const cur = queue.shift();
-      for (let d = 0; d < 4; d++) {
-        const nx = cur.x + DIRS[d].dx;
-        const ny = cur.y + DIRS[d].dy;
-        if (!inActiveBounds(s, nx, ny)) continue;
-        if (getSolidContraptionAt(s, nx, ny)) continue;
-
-        const hazardCost = isEnemyMantisTile(s, team, nx, ny) ? 12 : 1;
-        const nd = cur.d + hazardCost;
-        if (nd < dist[ny][nx]) {
-          dist[ny][nx] = nd;
-          firstDir[ny][nx] = cur.fd === -1 ? d : cur.fd;
-          queue.push({ x: nx, y: ny, d: nd, fd: firstDir[ny][nx] });
-        }
-      }
-    }
-    return { dist, firstDir };
-  }
-
-  function computeAiDirection(s, team) {
-    const myP = getPlayer(s, team);
-    const opp = team === 'A' ? 'B' : 'A';
-    const opP = getPlayer(s, opp);
-    if (!myP || !myP.alive || isGhosted(myP)) return -1;
-
-    const myUnits = getContraptions(s, team).filter(u => !isGhosted(u));
-    const enemies = s.units.filter(u => u.alive && !isGhosted(u) && u.team === opp);
-    const tState = s.teams[team];
-
-    // 1. Smart Rotate Check: Mantis sight-line trap or Hedgehog spike alignment
-    if (tState.rotateCd <= 0 && !tState.pendingRotate) {
-      for (const u of myUnits) {
-        const nextDir = (u.dir + 1) % 4;
-        const nf = DIRS[nextDir];
-        if (u.kind === 'MANTIS') {
-          let hitsEnemy = false;
-          for (let dist = 1; dist <= TUNING.MANTIS_RANGE; dist++) {
-            const tx = u.gx + nf.dx * dist;
-            const ty = u.gy + nf.dy * dist;
-            if (enemies.some(e => e.gx === tx && e.gy === ty)) {
-              hitsEnemy = true;
-              break;
-            }
-          }
-          if (hitsEnemy) {
-            tryQueueRotate(s, team, u.id);
-            break;
-          }
-        }
-      }
-    }
-
-    const { dist, firstDir } = bfsFromPlayer(s, team, myP.gx, myP.gy);
-    let bestScore = -1e9;
-    let bestDir = -1;
-    let bestLabel = 'Reposition';
-
-    const onDangerRing = (gx, gy) =>
-      s.suddenDeath && s.shedRing < 3 && s.shedTimer < 10 &&
-      (gx === s.shedRing || gx === GRID - 1 - s.shedRing || gy === s.shedRing || gy === GRID - 1 - s.shedRing);
-
-    // 2. Escape immediately if standing in enemy Mantis cone or imminent shed ring
-    if (isEnemyMantisTile(s, team, myP.gx, myP.gy) || onDangerRing(myP.gx, myP.gy)) {
-      for (let gy = s.shedRing; gy <= GRID - 1 - s.shedRing; gy++) {
-        for (let gx = s.shedRing; gx <= GRID - 1 - s.shedRing; gx++) {
-          if (dist[gy][gx] >= 999 || (gx === myP.gx && gy === myP.gy)) continue;
-          if (isEnemyMantisTile(s, team, gx, gy) || onDangerRing(gx, gy)) continue;
-          const sc = 400 - dist[gy][gx] * 25;
-          if (sc > bestScore) {
-            bestScore = sc;
-            bestDir = firstDir[gy][gx];
-            bestLabel = `Dodge -> (${gx},${gy})`;
-          }
-        }
-      }
-      if (bestDir !== -1) {
-        tState.aiPlan = bestLabel;
-        return bestDir;
-      }
-    }
-
-    // 3. Plan Contraption Pushes (Mantis traps, Hedgehog bounces, ring-shed rescues)
-    for (const u of myUnits) {
-      for (let d = 0; d < 4; d++) {
-        const { dx, dy } = DIRS[d];
-        const bx = u.gx - dx;
-        const by = u.gy - dy;
-        if (!inActiveBounds(s, bx, by)) continue;
-        const dBehind = dist[by][bx];
-        if (dBehind >= 999) continue;
-
-        // Trace push chain
-        let cx = u.gx, cy = u.gy;
-        let frontPiece = u;
-        while (true) {
-          const p = getSolidContraptionAt(s, cx, cy);
-          if (p && p.team === team) {
-            frontPiece = p;
-            cx += dx;
-            cy += dy;
-          } else break;
-        }
-
-        // Never push own piece off the board
-        if (!inActiveBounds(s, cx, cy)) continue;
-
-        const enemyAtEnd = enemies.find(e => e.gx === cx && e.gy === cy);
-        let score = 0;
-        let label = `Push ${u.kind} ${DIRS[d].name}`;
-
-        if (enemyAtEnd) {
-          const frontIsSpikedHog = frontPiece.kind === 'HEDGEHOG' &&
-            (DIRS[frontPiece.dir].dx !== dx || DIRS[frontPiece.dir].dy !== dy);
-          if (frontIsSpikedHog) {
-            const knockOut = !inActiveBounds(s, enemyAtEnd.gx + dx, enemyAtEnd.gy + dy);
-            score = (enemyAtEnd.kind === 'PLAYER' ? 380 : 230) + (knockOut ? 280 : 0);
-            label = `Hog Bounce ${enemyAtEnd.kind}!`;
-          } else {
-            continue;
-          }
-        } else {
-          const nx = u.gx + dx;
-          const ny = u.gy + dy;
-          if (isEnemyMantisTile(s, team, nx, ny)) score -= 180;
-          if (onDangerRing(nx, ny)) score -= 130;
-          if (onDangerRing(u.gx, u.gy) && !onDangerRing(nx, ny)) score += 150;
-
-          if (u.kind === 'MANTIS') {
-            const mf = DIRS[u.dir];
-            for (let range = 1; range <= TUNING.MANTIS_RANGE; range++) {
-              const vx = nx + mf.dx * range;
-              const vy = ny + mf.dy * range;
-              const prey = enemies.find(e => e.gx === vx && e.gy === vy);
-              if (prey) {
-                score += prey.kind === 'PLAYER' ? 440 : 260;
-                label = `Mantis Trap ${prey.kind}!`;
-                break;
-              }
-            }
-          }
-
-          // Advance contraption toward nearest enemy target (preferring enemy Player)
-          if (opP && opP.alive) {
-            const oldDist = Math.abs(u.gx - opP.gx) + Math.abs(u.gy - opP.gy);
-            const newDist = Math.abs(nx - opP.gx) + Math.abs(ny - opP.gy);
-            if (newDist < oldDist) score += 80;
-            else if (newDist > oldDist) score -= 25;
-          }
-        }
-
-        const total = score - dBehind * 18;
-        if (total > bestScore) {
-          bestScore = total;
-          bestDir = (myP.gx === bx && myP.gy === by) ? d : firstDir[by][bx];
-          bestLabel = label;
-        }
-      }
-    }
-
-    tState.aiPlan = bestLabel;
-    return bestDir;
-  }
-
-  // =========================================================================
-  // 6. SIMULATION TICK & WAYPOINT STEERING
-  // =========================================================================
-  function getWaypointDir(player, wp) {
-    if (!wp) return -1;
-    const dx = wp.gx - player.x;
-    const dy = wp.gy - player.y;
-    if (Math.hypot(dx, dy) < 0.14) return -1;
-    if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? 1 : 3;
-    return dy > 0 ? 2 : 0;
-  }
-
-  function stepSimulation(s, dt, humanDirA) {
-    if (s.phase !== 'BATTLE') return;
-
-    // 1. Update smooth slides
-    for (const u of s.units) {
-      if (!u.alive) continue;
-      if (u.bumpCd > 0) u.bumpCd = Math.max(0, u.bumpCd - dt);
-      if (u.flashTimer > 0) u.flashTimer = Math.max(0, u.flashTimer - dt);
-
-      if (u.slide) {
-        u.slide.t += dt;
-        const p = Math.min(1, u.slide.t / u.slide.dur);
-        const ease = 1 - Math.pow(1 - p, 2);
-        u.x = u.slide.fromX + (u.slide.toX - u.slide.fromX) * ease;
-        u.y = u.slide.fromY + (u.slide.toY - u.slide.fromY) * ease;
-        if (p >= 1) {
-          const die = u.slide.dieAtEnd;
-          u.x = u.slide.toX;
-          u.y = u.slide.toY;
-          u.slide = null;
-          if (die) killUnit(s, u, 'RING-OUT!');
-        }
-      }
-    }
-
-    // 2. Team Rotate timers
-    for (const tm of ['A', 'B']) {
-      const tState = s.teams[tm];
-      if (tState.rotateCd > 0) tState.rotateCd = Math.max(0, tState.rotateCd - dt);
-      if (tState.pendingRotate) {
-        tState.pendingRotate.timer -= dt;
-        if (tState.pendingRotate.timer <= 0) {
-          const piece = getUnitById(s, tState.pendingRotate.pieceId);
-          if (piece && piece.alive && !isGhosted(piece)) {
-            piece.dir = tState.pendingRotate.targetDir;
-            tState.rotateCd = TUNING.ROTATE_COOLDOWN_SEC;
-            s.log = `↻ ${tm === 'A' ? 'Blue' : 'Red'} ${piece.kind} snapped to ${DIRS[piece.dir].name}! (15s CD)`;
-            beep(920, 0.08, 'triangle', 0.09);
-          }
-          tState.pendingRotate = null;
-        }
-      }
-    }
-
-    // 3. Replan AI periodically
-    s.aiReplanB -= dt;
-    if (s.aiReplanB <= 0) {
-      s.aiReplanB = 0.28;
-      s.aiDirB = computeAiDirection(s, 'B');
-    }
-    if (s.p1IsAi) {
-      s.aiReplanA -= dt;
-      if (s.aiReplanA <= 0) {
-        s.aiReplanA = 0.28;
-        s.aiDirA = computeAiDirection(s, 'A');
-      }
-    }
-
-    // 4. Continuous real-time player movement
-    const pA = getPlayer(s, 'A');
-    const pB = getPlayer(s, 'B');
-
-    let dirA = -1;
-    if (s.p1IsAi) {
-      dirA = s.aiDirA;
-    } else if (humanDirA >= 0) {
-      s.teams.A.waypoint = null;
-      dirA = humanDirA;
-    } else if (s.teams.A.waypoint) {
-      dirA = getWaypointDir(pA, s.teams.A.waypoint);
-      if (dirA < 0) s.teams.A.waypoint = null;
-    }
-
-    updateContinuousPlayer(s, pA, dirA, dt);
-    updateContinuousPlayer(s, pB, s.aiDirB, dt);
-
-    // 5. Match timer (120s) & 30s Sudden Death outer-ring shed
-    if (!s.suddenDeath) {
-      s.matchTimer = Math.max(0, s.matchTimer - dt);
-      if (s.matchTimer <= 0) {
-        s.suddenDeath = true;
-        s.shedTimer = TUNING.SHED_INTERVAL_SEC;
-        s.log = '⚠️ SUDDEN DEATH! Outer ring sheds every 30s!';
-      }
-    } else if (s.shedRing < 3) {
-      s.shedTimer -= dt;
-      if (s.shedTimer <= TUNING.SHED_WARN_SEC && s.shedTimer > 0) {
-        const sec = Math.ceil(s.shedTimer);
-        if (sec !== s.lastWarnBeep) {
-          s.lastWarnBeep = sec;
-          beep(640, 0.06, 'square', 0.06);
-        }
-      }
-      if (s.shedTimer <= 0) {
-        s.shedRing += 1;
-        s.shedTimer = TUNING.SHED_INTERVAL_SEC;
-        s.lastWarnBeep = -1;
-        s.log = `💥 Outer ring collapsed! Arena is now ${GRID - s.shedRing * 2}×${GRID - s.shedRing * 2}!`;
-        beep(130, 0.24, 'sawtooth', 0.12);
-        for (const u of s.units) {
-          if (u.alive && !inActiveBounds(s, u.gx, u.gy)) {
-            killUnit(s, u, 'RING SHED!');
-          }
-        }
-      }
-    }
-
-    resolveMantises(s, dt);
-    checkVictory(s);
-  }
-
-  function encodeStateMatrix(s) {
-    const C = 14;
-    const tensor = new Float32Array(GRID * GRID * C);
-    for (let gy = 0; gy < GRID; gy++) {
-      for (let gx = 0; gx < GRID; gx++) {
-        tensor[(gy * GRID + gx) * C + 12] = inActiveBounds(s, gx, gy) ? 1 : 0;
-      }
-    }
-    for (const u of s.units) {
-      if (!u.alive || u.gx < 0 || u.gx >= GRID || u.gy < 0 || u.gy >= GRID) continue;
-      const base = (u.gy * GRID + u.gx) * C;
-      if (u.team === 'A' && u.kind === 'PLAYER') tensor[base + 0] = 1;
-      if (u.team === 'B' && u.kind === 'PLAYER') tensor[base + 1] = 1;
-      if (u.team === 'A' && u.kind === 'MANTIS') tensor[base + 2] = 1;
-      if (u.team === 'A' && u.kind === 'HEDGEHOG') tensor[base + 3] = 1;
-      if (u.team === 'B' && u.kind === 'MANTIS') tensor[base + 4] = 1;
-      if (u.team === 'B' && u.kind === 'HEDGEHOG') tensor[base + 5] = 1;
-      tensor[base + 6 + u.dir] = 1;
-      if (isGhosted(u)) tensor[base + 10] = 1;
-      const pr = s.teams[u.team].pendingRotate;
-      if (pr && pr.pieceId === u.id) tensor[base + 11] = 1;
-      tensor[base + 13] = Math.max(tensor[base + 13], u.hp / u.maxHp);
-    }
-    return tensor;
-  }
-
-  // =========================================================================
-  // 7. CANVAS RENDERING
-  // =========================================================================
-  const wrap = document.getElementById('boardWrap');
-  const canvas = document.getElementById('board');
-  const ctx = canvas.getContext('2d');
-  let boardPx = 420;
-  let tileSize = 60;
-
-  function resizeCanvas() {
-    const w = wrap.clientWidth || Math.min(window.innerWidth - 32, 460);
-    boardPx = Math.max(260, Math.floor(w));
-    tileSize = boardPx / GRID;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.floor(boardPx * dpr);
-    canvas.height = Math.floor(boardPx * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  window.addEventListener('resize', resizeCanvas);
-  resizeCanvas();
-
-  function drawBoard(nowSec) {
-    ctx.clearRect(0, 0, boardPx, boardPx);
-
-    const warnShed = state.phase === 'BATTLE' && state.suddenDeath &&
-      state.shedRing < 3 && state.shedTimer <= TUNING.SHED_WARN_SEC;
-
-    // 1. Tiles (uniform 7x7 grid, no center-tile highlight)
-    for (let gy = 0; gy < GRID; gy++) {
-      for (let gx = 0; gx < GRID; gx++) {
-        const x = gx * tileSize;
-        const y = gy * tileSize;
-        const active = inActiveBounds(state, gx, gy);
-
-        if (!active) {
-          ctx.fillStyle = '#020617';
-          ctx.fillRect(x, y, tileSize, tileSize);
-          ctx.strokeStyle = 'rgba(51,65,85,0.25)';
-          ctx.strokeRect(x + 0.5, y + 0.5, tileSize - 1, tileSize - 1);
-          continue;
-        }
-
-        const isDark = (gx + gy) % 2 === 1;
-        ctx.fillStyle = isDark ? '#1e3a2f' : '#244739';
-        ctx.fillRect(x, y, tileSize, tileSize);
-
-        const onOuterRing = gx === state.shedRing || gx === GRID - 1 - state.shedRing ||
-                            gy === state.shedRing || gy === GRID - 1 - state.shedRing;
-        if (warnShed && onOuterRing) {
-          const alpha = 0.28 + 0.35 * Math.abs(Math.sin(nowSec * 9));
-          ctx.fillStyle = `rgba(239, 68, 68, ${alpha})`;
-          ctx.fillRect(x, y, tileSize, tileSize);
-        }
-
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(x + 0.5, y + 0.5, tileSize - 1, tileSize - 1);
-      }
-    }
-
-    // Tap-to-walk waypoint indicator
-    if (state.phase === 'BATTLE' && !state.p1IsAi && state.teams.A.waypoint) {
-      const wp = state.teams.A.waypoint;
-      ctx.strokeStyle = 'rgba(96, 165, 250, 0.85)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([4, 3]);
-      ctx.beginPath();
-      ctx.arc((wp.gx + 0.5) * tileSize, (wp.gy + 0.5) * tileSize, tileSize * 0.22, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
-    // 2. Mantis vision cones
-    for (const u of state.units) {
-      if (!u.alive || u.kind !== 'MANTIS' || isGhosted(u) || u.slide) continue;
-      const f = DIRS[u.dir];
-      for (let dist = 1; dist <= TUNING.MANTIS_RANGE; dist++) {
-        const tx = u.gx + f.dx * dist;
-        const ty = u.gy + f.dy * dist;
-        if (!inActiveBounds(state, tx, ty)) break;
-        const blocker = state.units.find(o =>
-          o.alive && !isGhosted(o) && o.team === u.team && o.kind !== 'PLAYER' && o.gx === tx && o.gy === ty
-        );
-        ctx.fillStyle = u.team === 'A' ? 'rgba(59, 130, 246, 0.22)' : 'rgba(244, 63, 94, 0.22)';
-        ctx.strokeStyle = u.team === 'A' ? 'rgba(96, 165, 250, 0.55)' : 'rgba(251, 113, 133, 0.55)';
-        ctx.lineWidth = 1.5;
-        ctx.fillRect(tx * tileSize + 3, ty * tileSize + 3, tileSize - 6, tileSize - 6);
-        ctx.strokeRect(tx * tileSize + 3, ty * tileSize + 3, tileSize - 6, tileSize - 6);
-        if (blocker) break;
-      }
-    }
-
-    // 3. Units
-    const drawOrder = [...state.units].sort((a, b) =>
-      (a.kind === 'PLAYER' ? 1 : 0) - (b.kind === 'PLAYER' ? 1 : 0)
-    );
-
-    for (const u of drawOrder) {
-      if (!u.alive) continue;
-      const cx = (u.x + 0.5) * tileSize;
-      const cy = (u.y + 0.5) * tileSize;
-      const rad = tileSize * (u.kind === 'PLAYER' ? 0.30 : 0.37);
-      const ghost = isGhosted(u);
-
-      ctx.save();
-      if (ghost) ctx.globalAlpha = 0.48;
-
-      if (u.id === state.selectedId) {
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(cx, cy, rad + 4, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
-      if (u.kind === 'HEDGEHOG') {
-        const fAng = DIRS[u.dir].ang;
-        ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(cx, cy, rad + 2, fAng + Math.PI / 4, fAng + Math.PI * 1.75);
-        ctx.stroke();
-        ctx.strokeStyle = '#4ade80';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(cx, cy, rad + 2, fAng - Math.PI / 4, fAng + Math.PI / 4);
-        ctx.stroke();
-      }
-
-      const fill = u.flashTimer > 0
-        ? '#ffffff'
-        : u.team === 'A'
-          ? (u.kind === 'PLAYER' ? '#2563eb' : '#1e40af')
-          : (u.kind === 'PLAYER' ? '#e11d48' : '#9f1239');
-
-      ctx.fillStyle = fill;
-      ctx.strokeStyle = u.team === 'A' ? '#93c5fd' : '#fda4af';
-      ctx.lineWidth = u.kind === 'PLAYER' ? 3 : 2;
-
-      ctx.beginPath();
-      if (u.kind === 'PLAYER') {
-        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-      } else {
-        ctx.roundRect(cx - rad, cy - rad, rad * 2, rad * 2, 8);
-      }
-      ctx.fill();
-      ctx.stroke();
-
-      const f = DIRS[u.dir];
-      ctx.fillStyle = '#f8fafc';
-      ctx.beginPath();
-      ctx.arc(cx + f.dx * (rad * 0.72), cy + f.dy * (rad * 0.72), Math.max(3, tileSize * 0.075), 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `800 ${Math.max(11, Math.floor(tileSize * 0.26))}px sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const label = u.kind === 'PLAYER' ? (u.team === 'A' ? 'P1' : 'P2')
-                  : u.kind === 'MANTIS' ? 'M' : 'H';
-      ctx.fillText(label, cx, cy - 2);
-
-      // HP pips
-      const pipW = (rad * 1.6) / u.maxHp;
-      const startX = cx - rad * 0.8;
-      for (let i = 0; i < u.maxHp; i++) {
-        ctx.fillStyle = i < u.hp ? '#4ade80' : 'rgba(15,23,42,0.7)';
-        ctx.fillRect(startX + i * pipW + 1, cy + rad - 5, pipW - 2, 4);
-      }
-
-      if (ghost) {
-        ctx.setLineDash([4, 3]);
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(cx - rad - 3, cy - rad - 3, (rad + 3) * 2, (rad + 3) * 2);
-        ctx.setLineDash([]);
-      }
-
-      // 3s Rotate 🚨 Alert Telegraph
-      const pr = state.teams[u.team].pendingRotate;
-      if (pr && pr.pieceId === u.id) {
-        ctx.globalAlpha = 1;
-        const pct = Math.max(0, pr.timer / TUNING.ROTATE_ALERT_SEC);
-        const tf = DIRS[pr.targetDir];
-        ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.arc(cx, cy, rad + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
-        ctx.stroke();
-
-        if (Math.sin(nowSec * 14) > -0.2) {
-          ctx.fillStyle = '#fde047';
-          ctx.beginPath();
-          ctx.arc(cx + tf.dx * (rad + 8), cy + tf.dy * (rad + 8), 5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.font = `700 ${Math.max(12, Math.floor(tileSize * 0.26))}px sans-serif`;
-        ctx.fillText(`🚨${Math.ceil(pr.timer)}`, cx, cy - rad - 8);
-      }
-
-      ctx.restore();
-    }
-  }
-
-  // =========================================================================
-  // 8. REAL-TIME HELD INPUTS & HUD
-  // =========================================================================
-  const elP1Hud = document.getElementById('p1Hud');
-  const elP2Hud = document.getElementById('p2Hud');
-  const elTimer = document.getElementById('timerHud');
-  const elBanner = document.getElementById('shedBanner');
-  const elLog = document.getElementById('statusLog');
-  const elHint = document.getElementById('phaseHint');
-  const elSelInfo = document.getElementById('selInfo');
-  const elBtnStart = document.getElementById('btnStart');
-  const elBtnRotate = document.getElementById('btnRotate');
-  const elBtnSwap = document.getElementById('btnSwapType');
-  const elBtnAi = document.getElementById('btnAiToggle');
-  const elBtnSpeed = document.getElementById('btnSpeed');
-  const elOverlay = document.getElementById('endOverlay');
-  const elEndTitle = document.getElementById('endTitle');
-  const elEndReason = document.getElementById('endReason');
-  const elMatrixDetails = document.getElementById('matrixDetails');
-  const elMatrixOut = document.getElementById('matrixOut');
-
-  const heldDirs = [];
-  function pressDir(d) {
-    const idx = heldDirs.indexOf(d);
-    if (idx !== -1) heldDirs.splice(idx, 1);
-    heldDirs.push(d);
-  }
-  function releaseDir(d) {
-    const idx = heldDirs.indexOf(d);
-    if (idx !== -1) heldDirs.splice(idx, 1);
-  }
-  function getHeldHumanDir() {
-    return heldDirs.length > 0 ? heldDirs[heldDirs.length - 1] : -1;
-  }
-
-  const keyToDir = {
-    w: 0, arrowup: 0,
-    d: 1, arrowright: 1,
-    s: 2, arrowdown: 2,
-    a: 3, arrowleft: 3
-  };
-
-  window.addEventListener('keydown', (e) => {
-    const k = e.key.toLowerCase();
-    if (k in keyToDir) {
-      e.preventDefault();
-      pressDir(keyToDir[k]);
-    } else if (k === 'r' && !e.repeat) {
-      e.preventDefault();
-      triggerRotateA();
-    }
-  });
-  window.addEventListener('keyup', (e) => {
-    const k = e.key.toLowerCase();
-    if (k in keyToDir) releaseDir(keyToDir[k]);
-  });
-  window.addEventListener('blur', () => { heldDirs.length = 0; });
-
-  document.querySelectorAll('.dpad button[data-dir]').forEach(btn => {
-    const d = Number(btn.dataset.dir);
-    const down = (e) => { e.preventDefault(); btn.classList.add('held'); pressDir(d); };
-    const up = () => { btn.classList.remove('held'); releaseDir(d); };
-    btn.addEventListener('pointerdown', down);
-    btn.addEventListener('pointerup', up);
-    btn.addEventListener('pointerleave', up);
-    btn.addEventListener('pointercancel', up);
-  });
-
-  function formatTime(sec) {
-    const s = Math.max(0, Math.ceil(sec));
-    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-  }
-
-  function updateHud() {
-    const pA = getPlayer(state, 'A');
-    const pB = getPlayer(state, 'B');
-    elP1Hud.textContent = `P1 HP: ${pA.hp} | Pieces: ${getContraptions(state, 'A').length}`;
-    elP2Hud.textContent = `P2 HP: ${pB.hp} | Pieces: ${getContraptions(state, 'B').length}`;
-
-    if (!state.suddenDeath) {
-      elTimer.textContent = formatTime(state.matchTimer);
-      elTimer.className = 'pill timer';
-    } else {
-      elTimer.textContent = `SHED ${Math.ceil(state.shedTimer)}s (${GRID - state.shedRing * 2}×${GRID - state.shedRing * 2})`;
-      elTimer.className = 'pill danger';
-    }
-
-    const warn = state.phase === 'BATTLE' && state.suddenDeath &&
-                 state.shedRing < 3 && state.shedTimer <= TUNING.SHED_WARN_SEC;
-    if (warn) {
-      elBanner.textContent = `⚠️ OUTER RING SHEDDING IN ${Math.ceil(state.shedTimer)}…`;
-      elBanner.classList.add('show');
-    } else {
-      elBanner.classList.remove('show');
-    }
-
-    elLog.textContent = state.log;
-    elBtnStart.disabled = state.phase === 'BATTLE';
-    elBtnSwap.disabled = state.phase !== 'SETUP';
-
-    const sel = getUnitById(state, state.selectedId);
-    if (sel && sel.alive && sel.team === 'A' && sel.kind !== 'PLAYER') {
-      elSelInfo.textContent = `Selected: Blue ${sel.kind} at (${sel.gx},${sel.gy}) facing ${DIRS[sel.dir].name} | HP ${sel.hp}/${sel.maxHp}`;
-    } else {
-      elSelInfo.textContent = 'Tap any Blue contraption on the grid to select it.';
-    }
-
-    if (state.phase === 'SETUP') {
-      elBtnRotate.textContent = '↻ Turn 90° (Setup)';
-      elBtnRotate.disabled = !(sel && sel.team === 'A' && sel.kind !== 'PLAYER');
-      elHint.textContent = 'SETUP: Tap a Blue piece to select, tap any open tile to move it, or Start Battle.';
-    } else {
-      const tA = state.teams.A;
-      if (tA.pendingRotate) {
-        elBtnRotate.textContent = `🚨 Alert (${Math.ceil(tA.pendingRotate.timer)}s)`;
-        elBtnRotate.disabled = true;
-      } else if (tA.rotateCd > 0) {
-        elBtnRotate.textContent = `↻ Cooldown (${Math.ceil(tA.rotateCd)}s)`;
-        elBtnRotate.disabled = true;
-      } else {
-        elBtnRotate.textContent = '↻ Rotate (Ready!)';
-        elBtnRotate.disabled = state.phase !== 'BATTLE';
-      }
-      elHint.textContent = 'BATTLE: Hold WASD / D-Pad or tap open tiles to walk. Tap a Blue piece to select for Rotate (R / ↻).';
-    }
-
-    if (state.phase === 'OVER') {
-      elOverlay.classList.add('show');
-      elEndTitle.textContent = state.winner === 'A' ? 'BLUE WINS!' : state.winner === 'B' ? 'RED WINS!' : 'DRAW!';
-      elEndReason.textContent = state.winReason;
-    } else {
-      elOverlay.classList.remove('show');
-    }
-
-    if (elMatrixDetails.open) {
-      const vec = encodeStateMatrix(state);
-      let nz = 0;
-      for (let i = 0; i < vec.length; i++) if (vec[i] !== 0) nz++;
-      elMatrixOut.textContent =
-        `Red AI Plan:  ${state.teams.B.aiPlan}\n` +
-        `Blue AI Plan: ${state.p1IsAi ? state.teams.A.aiPlan : 'Human'}\n` +
-        `Tensor [7,7,14] (${vec.length} floats) | Non-zero: ${nz}`;
-    }
-  }
-
-  function triggerRotateA() {
-    let sel = getUnitById(state, state.selectedId);
-    if (!sel || !sel.alive || sel.team !== 'A' || sel.kind === 'PLAYER' || isGhosted(sel)) {
-      sel = getContraptions(state, 'A').find(u => !isGhosted(u)) || null;
-      if (sel) state.selectedId = sel.id;
-    }
-    if (!sel) return;
-
-    if (state.phase === 'SETUP') {
-      sel.dir = (sel.dir + 1) % 4;
-      beep(540, 0.05, 'triangle', 0.06);
-    } else if (state.phase === 'BATTLE') {
-      tryQueueRotate(state, 'A', sel.id);
-    }
-    updateHud();
-  }
-
-  // Board tap / click
-  canvas.addEventListener('pointerdown', (e) => {
-    const rect = canvas.getBoundingClientRect();
-    const gx = Math.floor(((e.clientX - rect.left) / rect.width) * GRID);
-    const gy = Math.floor(((e.clientY - rect.top) / rect.height) * GRID);
-    if (gx < 0 || gx >= GRID || gy < 0 || gy >= GRID) return;
-
-    if (state.phase === 'SETUP') {
-      const clickedBlue = state.units.find(u => u.team === 'A' && u.kind !== 'PLAYER' && u.gx === gx && u.gy === gy);
-      if (clickedBlue) {
-        state.selectedId = clickedBlue.id;
-        beep(480, 0.04, 'sine', 0.05);
-      } else {
-        const occupied = state.units.some(u => u.gx === gx && u.gy === gy);
-        const sel = getUnitById(state, state.selectedId);
-        if (!occupied && sel && sel.team === 'A' && sel.kind !== 'PLAYER') {
-          sel.gx = gx; sel.gy = gy;
-          sel.x = gx;  sel.y = gy;
-          beep(360, 0.04, 'triangle', 0.05);
-        }
-      }
-      updateHud();
-      return;
-    }
-
-    if (state.phase === 'BATTLE') {
-      const clickedBlue = state.units.find(u => u.alive && u.team === 'A' && u.kind !== 'PLAYER' && u.gx === gx && u.gy === gy);
-      if (clickedBlue) {
-        // Select Blue piece for Rotate without hijacking walk waypoint
-        state.selectedId = clickedBlue.id;
-        beep(480, 0.04, 'sine', 0.05);
-      } else if (!state.p1IsAi && inActiveBounds(state, gx, gy)) {
-        state.teams.A.waypoint = { gx, gy };
-      }
-      updateHud();
-    }
-  });
-
-  document.getElementById('mvRot').addEventListener('click', triggerRotateA);
-  elBtnRotate.addEventListener('click', triggerRotateA);
-
-  elBtnSwap.addEventListener('click', () => {
-    if (state.phase !== 'SETUP') return;
-    const sel = getUnitById(state, state.selectedId);
-    if (!sel || sel.team !== 'A' || sel.kind === 'PLAYER') return;
-    sel.kind = sel.kind === 'MANTIS' ? 'HEDGEHOG' : 'MANTIS';
-    beep(520, 0.05, 'triangle', 0.06);
-    updateHud();
-  });
-
-  elBtnStart.addEventListener('click', () => {
-    if (state.phase === 'OVER') state = createInitialState();
-    state.phase = 'BATTLE';
-    state.log = 'BATTLE START! Push your contraptions or trigger a 3s 🚨 Rotate!';
-    beep(620, 0.1, 'triangle', 0.09);
-    resolveMantises(state, 0);
-    updateHud();
-  });
-
-  const resetAll = () => {
-    const keepAi = state.p1IsAi;
-    state = createInitialState();
-    state.p1IsAi = keepAi;
-    updateHud();
-  };
-  document.getElementById('btnReset').addEventListener('click', resetAll);
-  document.getElementById('btnPlayAgain').addEventListener('click', resetAll);
-
-  elBtnAi.addEventListener('click', () => {
-    state.p1IsAi = !state.p1IsAi;
-    elBtnAi.textContent = state.p1IsAi ? 'P1: AI Watch' : 'P1: Human';
-  });
-
-  const speeds = [1.0, 1.5, 2.0];
-  let speedIdx = 0;
-  elBtnSpeed.addEventListener('click', () => {
-    speedIdx = (speedIdx + 1) % speeds.length;
-    TUNING.GAME_SPEED = speeds[speedIdx];
-    elBtnSpeed.textContent = `Speed: ${TUNING.GAME_SPEED.toFixed(1)}×`;
-  });
-
-  document.getElementById('btnTestShed').addEventListener('click', () => {
-    if (state.phase !== 'BATTLE') return;
-    state.matchTimer = 0;
-    state.suddenDeath = true;
-    state.shedTimer = 3.2;
-    state.log = '⚡ Test Shed triggered — outer ring collapsing in 3s!';
-    updateHud();
-  });
-
-  // =========================================================================
-  // 9. MAIN LOOP
-  // =========================================================================
-  let lastTime = performance.now();
-  function loop(now) {
-    const rawDt = Math.min(0.05, (now - lastTime) / 1000);
-    lastTime = now;
-    const dt = rawDt * TUNING.GAME_SPEED;
-
-    if (state.phase === 'BATTLE') {
-      stepSimulation(state, dt, getHeldHumanDir());
-    }
-
-    drawBoard(now / 1000);
-    updateHud();
-    requestAnimationFrame(loop);
-  }
-
-  updateHud();
-  requestAnimationFrame(loop);
-})();
-</script>
-</body>
-</html>
+    units = blueprint.map(createUnitFromBlueprint);
+    enemies = [];
+    beeSwarms = [];
+    projectiles = [];
+    signs = [];
+    particles = [];
+    const st = getStage();
+    wave
