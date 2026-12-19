@@ -5,953 +5,724 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Wild Turf Defense — Blueprint Trial</title>
 <style>
-  :root {
-    --bg: #0f1713;
-    --panel: #17231d;
-    --panel-2: #1e2e26;
-    --border: #2e4538;
-    --text: #ebf5ef;
-    --muted: #9ab3a4;
-    --accent: #52d17c;
-    --warn: #f5b942;
-    --danger: #ef5b5b;
-    --mantis: #4ade80;
-    --hedgehog: #fbbf24;
-    --bee: #fde047;
-    --ox: #f97316;
-    --pangolin: #38bdf8;
-  }
-
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0;
-    padding: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    min-height: 100vh;
-  }
-
-  .app {
-    max-width: 1280px;
-    margin: 0 auto;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 10px 14px;
-  }
-
-  .brand h1 {
-    margin: 0;
-    font-size: 1.15rem;
-    letter-spacing: 0.3px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .brand small {
-    color: var(--muted);
-    font-size: 0.78rem;
-  }
-
-  .top-controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  select, button {
-    font: inherit;
-    color: var(--text);
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 6px 11px;
-    cursor: pointer;
-    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
-  }
-  button:hover:not(:disabled) {
-    background: #273c31;
-    border-color: #466956;
-  }
-  button:active:not(:disabled) {
-    transform: translateY(1px);
-  }
-  button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-
-  .btn-run {
-    background: #1f6f43;
-    border-color: var(--accent);
-    font-weight: 700;
-  }
-  .btn-run:hover:not(:disabled) { background: #268752; }
-
-  .btn-warn {
-    background: #5c4314;
-    border-color: var(--warn);
-  }
-  .btn-danger {
-    background: #5c1f24;
-    border-color: var(--danger);
-  }
-  .btn-active {
-    outline: 2px solid var(--accent);
-    background: #224432;
-  }
-
-  .hud-strip {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 8px 12px;
-    font-size: 0.86rem;
-  }
-  .hud-metrics {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 14px;
-    align-items: center;
-  }
-  .pill {
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 3px 10px;
-    font-size: 0.8rem;
-  }
-  .pill strong { color: var(--accent); }
-  .pill.planning strong { color: var(--warn); }
-  .pill.defeat strong { color: var(--danger); }
-
-  .main-grid {
-    display: grid;
-    grid-template-columns: 1fr 310px;
-    gap: 10px;
-    align-items: start;
-  }
-
-  @media (max-width: 980px) {
-    .main-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  .board-card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .canvas-wrap {
-    position: relative;
-    width: 100%;
-    overflow-x: auto;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: #142219;
-  }
-
-  canvas {
-    display: block;
-    width: 100%;
-    height: auto;
-    cursor: crosshair;
-    touch-action: manipulation;
-  }
-
-  .banner {
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 10px 14px;
-    border-radius: 10px;
-    font-weight: 600;
-  }
-  .banner.show { display: flex; }
-  .banner.win {
-    background: rgba(34, 139, 78, 0.25);
-    border: 1px solid var(--accent);
-    color: #c8f7d9;
-  }
-  .banner.lose {
-    background: rgba(205, 58, 58, 0.25);
-    border: 1px solid var(--danger);
-    color: #ffd1d1;
-  }
-
-  .timeline-box {
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 10px;
-    font-size: 0.8rem;
-  }
-  .timeline-header {
-    display: flex;
-    justify-content: space-between;
-    color: var(--muted);
-    margin-bottom: 6px;
-  }
-  .timeline-items {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .wave-chip {
-    background: #132019;
-    border: 1px solid #30493c;
-    border-radius: 6px;
-    padding: 3px 7px;
-    font-size: 0.76rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .wave-chip.spawned {
-    opacity: 0.4;
-    text-decoration: line-through;
-  }
-
-  .sandbox-bar {
-    display: none;
-    flex-wrap: wrap;
-    gap: 6px;
-    align-items: center;
-    background: #1c2b22;
-    border: 1px dashed var(--warn);
-    border-radius: 8px;
-    padding: 8px 10px;
-    font-size: 0.8rem;
-  }
-  .sandbox-bar.show { display: flex; }
-
-  .side-panel {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .inspector {
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 10px;
-    font-size: 0.82rem;
-    line-height: 1.45;
-  }
-  .inspector h3 {
-    margin: 0 0 4px 0;
-    font-size: 0.95rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-  }
-  .tag {
-    font-size: 0.7rem;
-    padding: 2px 6px;
-    border-radius: 999px;
-    font-weight: 700;
-    color: #0b130f;
-  }
-
-  .deck-section {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    max-height: 510px;
-    overflow-y: auto;
-    padding-right: 2px;
-  }
-  .family-label {
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    color: var(--muted);
-    margin-top: 2px;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 2px;
-  }
-  .unit-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-  }
-  .unit-btn {
-    text-align: left;
-    padding: 7px 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    position: relative;
-    background: #14201a;
-  }
-  .unit-btn.selected {
-    border-color: var(--accent);
-    background: #203b2c;
-    box-shadow: 0 0 0 1px var(--accent) inset;
-  }
-  .unit-btn.empty {
-    opacity: 0.35;
-  }
-  .unit-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 0.8rem;
-    font-weight: 700;
-  }
-  .unit-count {
-    font-size: 0.72rem;
-    background: #0d1611;
-    border: 1px solid var(--border);
-    padding: 1px 5px;
-    border-radius: 999px;
-    color: var(--accent);
-  }
-  .unit-sub {
-    font-size: 0.7rem;
-    color: var(--muted);
-  }
-
-  .log-box {
-    display: none;
-    background: #0b120e;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px;
-    height: 165px;
-    overflow-y: auto;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.74rem;
-    line-height: 1.4;
-    color: #b7d4c2;
-  }
-  .log-box.show { display: block; }
-  .log-entry { border-bottom: 1px solid #16241c; padding: 2px 0; }
-  .log-entry.warn { color: #fcd34d; }
-  .log-entry.good { color: #6ee7b7; }
-  .log-entry.bad { color: #fca5a5; }
-
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    font-size: 0.75rem;
-    color: var(--muted);
-  }
+  :root{--bg:#0f1713;--panel:#17231d;--p2:#1e2e26;--bd:#2e4538;--tx:#ebf5ef;--mu:#9ab3a4;--ac:#52d17c;--wn:#f5b942;--dg:#ef5b5b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,sans-serif}
+  .app{max-width:1240px;margin:0 auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+  header,.hud,.board,.side{background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:10px}
+  header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+  h1{margin:0;font-size:1.1rem}
+  small{color:var(--mu);font-size:.76rem}
+  .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  select,button{font:inherit;font-size:.84rem;color:var(--tx);background:var(--p2);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;cursor:pointer}
+  select{max-width:240px}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .run{background:#1f6f43;border-color:var(--ac);font-weight:700}
+  .warn{background:#5c4314;border-color:var(--wn)}
+  .danger{background:#5c1f24;border-color:var(--dg)}
+  .on{outline:2px solid var(--ac);background:#224432}
+  .hud{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:.82rem}
+  .pill{background:var(--p2);border:1px solid var(--bd);border-radius:999px;padding:3px 9px}
+  .pill strong{color:var(--ac)}.pill.plan strong{color:var(--wn)}.pill.lose strong{color:var(--dg)}
+  .grid{display:grid;grid-template-columns:1fr 300px;gap:10px;align-items:start}
+  @media(max-width:920px){.grid{grid-template-columns:1fr}}
+  .wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--bd);border-radius:10px;background:#122017}
+  canvas{display:block;width:100%;max-width:860px;height:auto;touch-action:manipulation}
+  @media(max-width:700px){canvas{width:760px;max-width:none}}
+  .banner,.err{display:none;padding:9px 12px;border-radius:10px;font-size:.86rem;font-weight:600;align-items:center;justify-content:space-between;gap:8px}
+  .banner.show,.err.show{display:flex}
+  .banner.win{background:rgba(34,139,78,.28);border:1px solid var(--ac);color:#c8f7d9}
+  .banner.lose,.err{background:rgba(205,58,58,.28);border:1px solid var(--dg);color:#ffd1d1}
+  .sb{display:none;flex-wrap:wrap;gap:6px;align-items:center;background:#1c2b22;border:1px dashed var(--wn);border-radius:8px;padding:8px;font-size:.78rem;margin-bottom:8px}
+  .sb.show{display:flex}
+  .tl{background:var(--p2);border:1px solid var(--bd);border-radius:8px;padding:8px;font-size:.78rem;margin-top:8px}
+  .tl-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;color:var(--mu);margin-bottom:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:5px}
+  .chip{background:#132019;border:1px solid #30493c;border-radius:6px;padding:2px 6px;font-size:.74rem}
+  .chip.done{opacity:.38;text-decoration:line-through}
+  .insp{background:var(--p2);border:1px solid var(--bd);border-radius:9px;padding:9px;font-size:.8rem;line-height:1.4;margin-bottom:8px}
+  .insp h3{margin:0 0 4px;font-size:.92rem;display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .tag{font-size:.68rem;padding:2px 6px;border-radius:999px;font-weight:700;color:#0b130f}
+  .deck{display:flex;flex-direction:column;gap:7px;max-height:480px;overflow-y:auto}
+  .flbl{font-size:.7rem;text-transform:uppercase;letter-spacing:.7px;border-bottom:1px solid var(--bd);padding-bottom:2px}
+  .ugrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .ubtn{text-align:left;padding:6px 7px;background:#14201a;display:flex;flex-direction:column;gap:2px}
+  .ubtn.sel{border-color:var(--ac);background:#203b2c;box-shadow:0 0 0 1px var(--ac) inset}
+  .ubtn.empty{opacity:.35}
+  .utop{display:flex;justify-content:space-between;font-size:.78rem;font-weight:700}
+  .ucnt{font-size:.7rem;background:#0d1611;border:1px solid var(--bd);padding:0 5px;border-radius:999px;color:var(--ac)}
+  .usub{font-size:.68rem;color:var(--mu)}
+  .log{display:none;background:#0b120e;border:1px solid var(--bd);border-radius:8px;padding:7px;height:150px;overflow-y:auto;font:11.5px/1.4 ui-monospace,monospace;color:#b7d4c2;margin-top:8px}
+  .log.show{display:block}
+  .lg-g{color:#6ee7b7}.lg-w{color:#fcd34d}.lg-b{color:#fca5a5}
+  .hint{font-size:.74rem;color:var(--mu);margin-top:6px}
 </style>
 </head>
 <body>
 <div class="app">
+  <div id="errBox" class="err"></div>
   <header>
-    <div class="brand">
-      <h1>🌿 Wild Turf Defense <span style="font-size:0.75rem;color:var(--accent);font-weight:600;">Blueprint Trial</span></h1>
-      <small>Incredible Machine–style Habitat Puzzle · 0 HP = Retreat · Deterministic 60Hz Simulation</small>
+    <div>
+      <h1>🌿 Wild Turf Defense <span style="color:var(--ac);font-size:.76rem">Blueprint Trial</span></h1>
+      <small>Habitat Puzzle · 0 HP = Retreat · Deterministic 60Hz</small>
     </div>
-    <div class="top-controls">
-      <select id="stageSelect" aria-label="Select Stage"></select>
-      <button id="btnRun" class="btn-run">▶ RUN</button>
+    <div class="bar">
+      <select id="stageSelect" aria-label="Stage"></select>
+      <button id="btnRun" class="run">▶ RUN</button>
       <button id="btnPause" disabled>⏸ Pause</button>
       <button id="btnSpeed">1× Speed</button>
-      <button id="btnResetBlueprint" class="btn-warn">↺ Reset Blueprint</button>
-      <button id="btnClearBoard" class="btn-danger">✕ Clear</button>
-      <button id="btnToggleLog">📋 Log</button>
+      <button id="btnReset" class="warn">↺ Reset Blueprint</button>
+      <button id="btnClear" class="danger">✕ Clear</button>
+      <button id="btnLog">📋 Log</button>
     </div>
   </header>
 
-  <div class="hud-strip">
-    <div class="hud-metrics">
-      <span id="phasePill" class="pill planning">Phase: <strong>PLANNING</strong></span>
+  <div class="hud">
+    <div class="bar">
+      <span id="phasePill" class="pill plan">Phase: <strong>PLANNING</strong></span>
       <span class="pill">Clock: <strong id="clockVal">0.0s</strong></span>
       <span class="pill">Retreated: <strong id="retreatedVal">0 / 0</strong></span>
       <span class="pill">Placed: <strong id="placedVal">0</strong></span>
     </div>
-    <div id="stageHint" style="color:var(--muted);font-size:0.82rem;"></div>
+    <div id="stageHint" style="color:var(--mu)"></div>
   </div>
 
   <div id="resultBanner" class="banner">
     <span id="resultText"></span>
-    <div style="display:flex;gap:6px;">
-      <button id="btnRetryFromBanner" class="btn-warn">↺ Edit Blueprint</button>
-      <button id="btnNextStage" class="btn-run">Next Stage →</button>
+    <div class="bar">
+      <button id="btnRetry" class="warn">↺ Edit Blueprint</button>
+      <button id="btnNext" class="run">Next Stage →</button>
     </div>
   </div>
 
-  <div class="main-grid">
-    <div class="board-card">
-      <div class="sandbox-bar" id="sandboxBar">
-        <strong style="color:var(--warn);">🧪 Sandbox Spawner:</strong>
-        <label>Row
-          <select id="sbRow">
-            <option value="0">Lane 1</option>
-            <option value="1">Lane 2</option>
-            <option value="2" selected>Lane 3</option>
-            <option value="3">Lane 4</option>
-            <option value="4">Lane 5</option>
-          </select>
-        </label>
-        <button data-spawn="surveyor">+ 👷 Surveyor (3HP)</button>
-        <button data-spawn="contractor">+ 🏃 Contractor (6HP)</button>
-        <button data-spawn="dumper">+ 🗑️ Dumper (5HP)</button>
-        <button data-spawn="sprayer">+ 🧴 Sprayer (4HP)</button>
-        <button data-spawn="boss">+ 🚜 Foreman (10HP)</button>
-        <button id="sbClearEnemies" class="btn-danger">Clear Enemies</button>
+  <div class="grid">
+    <div class="board">
+      <div id="sandboxBar" class="sb">
+        <strong style="color:var(--wn)">🧪 Spawn:</strong>
+        <select id="sbRow">
+          <option value="0">L1</option><option value="1">L2</option><option value="2" selected>L3</option><option value="3">L4</option><option value="4">L5</option>
+        </select>
+        <button data-sp="surveyor">+👷3</button>
+        <button data-sp="contractor">+🏃6</button>
+        <button data-sp="dumper">+🗑️5</button>
+        <button data-sp="sprayer">+🧴4</button>
+        <button data-sp="boss">+🚜10</button>
+        <button id="sbClear" class="danger">Clear</button>
       </div>
-
-      <div class="canvas-wrap">
-        <canvas id="gameCanvas" width="940" height="460"></canvas>
-      </div>
-
-      <div class="legend">
-        <span>Left-click tile: Place selected animal</span> ·
-        <span>Right-click (or Eraser): Remove in Planning</span> ·
-        <span>Col 1 highlight = Bee Hive zone (Cols 1–3 for Carpenter)</span> ·
-        <span>😱 = Tolerance 0 (Retreating!)</span>
-      </div>
-
-      <div class="timeline-box">
-        <div class="timeline-header">
-          <span><strong>Incoming Developer Schedule</strong> (Preview lanes on right edge)</span>
-          <span id="enemyKey">👷Surveyor 3HP · 🏃Contractor 6HP · 🗑️Dumper 5HP · 🧴Sprayer 4HP (2× vs Insect) · 🚜Foreman 10HP</span>
+      <div class="wrap"><canvas id="gameCanvas" width="860" height="420"></canvas></div>
+      <div class="hint">Tap tile to place (tap same animal again to remove) · Swipe grid ↔ on mobile · 😱 = Retreating</div>
+      <div class="tl">
+        <div class="tl-h">
+          <strong>Incoming Developer Schedule</strong>
+          <span>👷3HP · 🏃6HP · 🗑️5HP · 🧴4HP(2×Insect) · 🚜10HP</span>
         </div>
-        <div class="timeline-items" id="timelineItems"></div>
+        <div id="timelineItems" class="chips"></div>
       </div>
-
-      <div class="log-box" id="logBox"></div>
+      <div id="logBox" class="log"></div>
     </div>
 
-    <aside class="side-panel">
-      <div class="inspector" id="inspectorBox">
-        <h3>Select a Species</h3>
-        <div>Click any animal card below to inspect its exact stats, then click a grid tile to place it.</div>
-      </div>
-
-      <div style="display:flex;gap:6px;">
-        <button id="btnEraser" style="flex:1;">🧹 Eraser Tool</button>
-      </div>
-
-      <div class="deck-section" id="deckContainer"></div>
+    <aside class="side">
+      <div id="inspectorBox" class="insp"></div>
+      <button id="btnEraser" style="width:100%;margin-bottom:8px">🧹 Eraser Tool</button>
+      <div id="deckContainer" class="deck"></div>
     </aside>
   </div>
 </div>
 
 <script>
+window.onerror = function(msg, src, line) {
+  var b = document.getElementById('errBox');
+  if (b) { b.textContent = 'JS Error (line ' + line + '): ' + msg; b.className = 'err show'; }
+};
 (() => {
   'use strict';
+  const ROWS = 5, COLS = 9, DT = 1 / 60;
+  const GX = 48, GY = 28, TW = 80, TH = 74, BW = COLS * TW, BH = ROWS * TH;
+  const FCOL = { Mantis:'#4ade80', Hedgehog:'#fbbf24', Bee:'#fde047', Ox:'#f97316', Pangolin:'#38bdf8' };
+  const FAMS = ['Mantis','Hedgehog','Bee','Ox','Pangolin'];
 
-  // =========================================================================
-  // 1. CONSTANTS & SPECIES REGISTRY (ALL 19 LOCKED-IN SPECIES)
-  // =========================================================================
-  const ROWS = 5;
-  const COLS = 9;
-  const FIXED_DT = 1 / 60;
+  const SP = {
+    common_mantis:{id:'common_mantis',name:'Common Mantis',short:'Mantis',fam:'Mantis',ic:'🦗',ins:1,hp:10,mc:8,dps:1,maxD:5,dur:5,sum:'10HP · 1/s (5 max)',desc:'Range 1 Right. Grabs enemy, deals 1 HP/s up to 5 HP over max 5s, then releases.'},
+    giant_mantis:{id:'giant_mantis',name:'Giant Asian Mantis',short:'Giant Mantis',fam:'Mantis',ic:'🪲',ins:1,hp:10,mc:8,dps:8/5,maxD:8,dur:5,sum:'10HP · 1.6/s (8 max)',desc:'Range 1 Right. Deals 8/5 HP/s (1.6/s) up to 8 HP over max 5s, then releases.'},
+    orchid_mantis:{id:'orchid_mantis',name:'Orchid Mantis',short:'Orchid',fam:'Mantis',ic:'🌸',ins:1,hp:10,mc:8,dps:2,maxD:10,dur:5,stl:1,sum:'10HP · Stealth · 2/s',desc:'Flower stealth: alerts NO ONE (even projectiles) until Range 1 Right, then 2 HP/s up to 10 HP (5s).'},
 
-  // Canvas layout metrics
-  const GRID_X = 56;
-  const GRID_Y = 34;
-  const TILE_W = 86;
-  const TILE_H = 78;
-  const BOARD_W = COLS * TILE_W;
-  const BOARD_H = ROWS * TILE_H;
+    common_hedgehog:{id:'common_hedgehog',name:'Common Hedgehog',short:'Hedgehog',fam:'Hedgehog',ic:'🦔',ins:0,hp:7,mc:8,rd:1,sum:'7HP · Hit: 1+push R/U/D',desc:'Static, faces Right. On hit (no CD), spins: 1 HP + 1-step push to Right, Up & Down (Range 1).'},
+    desert_hedgehog:{id:'desert_hedgehog',name:'Desert Hedgehog',short:'Desert Hog',fam:'Hedgehog',ic:'🏜️',ins:0,hp:7,mc:8,rd:1,toxImm:1,sum:'7HP · Toxin Immune',desc:'Same as Common Hedgehog + immune to poison/toxin.'},
+    brandts_hedgehog:{id:'brandts_hedgehog',name:"Brandt's Hedgehog",short:"Brandt's",fam:'Hedgehog',ic:'✴️',ins:0,hp:7,mc:8,rd:2,sum:'7HP · Hit: 2+push R/U/D',desc:'Same as Common Hedgehog, deals 2 HP instead of 1 + 1-step push (R/U/D, no CD).'},
+    greater_moonrat:{id:'greater_moonrat',name:'Greater Moonrat',short:'Moonrat',fam:'Hedgehog',ic:'🦡',ins:0,hp:7,mc:8,rd:2,slow:2,sum:'7HP · 2+push+50% slow',desc:"Same as Brandt's (2 HP + 1-step push R/U/D) + pushed targets move 50% slower for 2s."},
 
-  const FAMILY_COLORS = {
-    Mantis: '#4ade80',
-    Hedgehog: '#fbbf24',
-    Bee: '#fde047',
-    Ox: '#f97316',
-    Pangolin: '#38bdf8'
+    common_bee:{id:'common_bee',name:'Common Bee Hive',short:'Bee Hive',fam:'Bee',ic:'🐝',ins:1,hp:5,mc:0,cd:5,bd:2,st:3,bp:0,sum:'5HP · Col 1 · 2+3s stun',desc:'Col 1 only. Every 5s spawns slow homing bees to nearest enemy: 2 HP + 3s stun.'},
+    carpenter_bee:{id:'carpenter_bee',name:'Eastern Carpenter Bee',short:'Carpenter',fam:'Bee',ic:'🪵',ins:1,hp:5,mc:2,cd:5,bd:2,st:3,bp:0,sum:'5HP · Col 1–3 · 2+stun',desc:'Cols 1–3! Faster bee arrival: 2 HP + 3s stun every 5s.'},
+    japanese_bee:{id:'japanese_bee',name:'Japanese Honeybee',short:'Jap. Bee',fam:'Bee',ic:'🔥',ins:1,hp:5,mc:0,cd:5,bd:3,st:3,bp:0,sum:'5HP · Col 1 · 3+3s stun',desc:'Col 1 only. Deals +1 HP (3 HP total — one-shots 3HP gang) + 3s stun every 5s.'},
+    giant_bee:{id:'giant_bee',name:'Giant Honeybee',short:'Giant Bee',fam:'Bee',ic:'💨',ins:1,hp:5,mc:0,cd:5,bd:2,st:3,bp:1,sum:'5HP · Col 1 · 2+push',desc:'Col 1 only. 2 HP + 3s stun + 1-step pushback every 5s.'},
+
+    common_ox:{id:'common_ox',name:'Common Ox',short:'Common Ox',fam:'Ox',ic:'🐂',ins:0,hp:12,mc:8,tr:3,cdmg:3,ps:2,rcd:10,sum:'12HP · 3+row: 3+2push',desc:'Triggers on 3+ enemies in row: unstoppable charge Right (3 dmg + 2-step push, smashes signs). Respawns at start (10s CD).'},
+    water_buffalo:{id:'water_buffalo',name:'Water Buffalo',short:'Buffalo',fam:'Ox',ic:'🐃',ins:0,hp:15,mc:8,tr:3,cdmg:3,ps:3,rcd:10,sum:'15HP · 3+row: 3+3push',desc:'Same unstoppable charge (3 dmg, smashes signs, 10s CD respawn) with 3-step pushback.'},
+    gaur:{id:'gaur',name:'Gaur',short:'Gaur',fam:'Ox',ic:'🦬',ins:0,hp:15,mc:8,tr:3,cdmg:5,ps:2,rcd:10,sum:'15HP · 3+row: 5+2push',desc:'Same unstoppable charge (2-step push, smashes signs, 10s CD respawn) dealing 5 HP dmg.'},
+    musk_ox:{id:'musk_ox',name:'Musk Ox',short:'Musk Ox',fam:'Ox',ic:'🐏',ins:0,hp:14,mc:8,tr:2,cdmg:3,ps:2,rcd:10,sum:'14HP · 2+row: 3+2push',desc:'Triggers on 2+ enemies in row instead of 3! 3 dmg + 2-step push, smashes signs, 10s CD respawn.'},
+
+    common_pangolin:{id:'common_pangolin',name:'Common Pangolin',short:'Pangolin',fam:'Pangolin',ic:'🛡️',ins:0,hp:15,mc:8,sim:1,mr:0,sq:0,sum:'15HP · Status Immune',desc:'Static wall (15 HP), immune to status changes. Retreats at 0 HP.'},
+    giant_pangolin:{id:'giant_pangolin',name:'Giant Pangolin',short:'Giant Pango',fam:'Pangolin',ic:'🪨',ins:0,hp:23,mc:8,sim:1,mr:0,sq:0,sum:'23HP · Heavy Wall',desc:'Static armored wall (23 HP), immune to status changes.'},
+    sunda_pangolin:{id:'sunda_pangolin',name:'Sunda Pangolin',short:'Sunda',fam:'Pangolin',ic:'⚔️',ins:0,hp:15,mc:8,sim:1,mr:1,sq:0,sum:'15HP · +1 Melee Recoil',desc:'Status immune (15 HP) + Sharp Scales: deals 1 HP recoil to melee attackers (no push).'},
+    ground_pangolin:{id:'ground_pangolin',name:'Ground Pangolin',short:'Ground P.',fam:'Pangolin',ic:'🌋',ins:0,hp:25,mc:8,sim:1,mr:0,sq:10,sum:'25HP · <10: Push ALL',desc:'25 HP, status immune. When HP < 10, pushes ALL enemies on the board back 1 step (once).'}
   };
 
-  const SPECIES = {
-    // --- MANTIS FAMILY (All 10 HP, static, Range 1 Right) ---
-    common_mantis: {
-      id: 'common_mantis', name: 'Common Mantis', short: 'Mantis', family: 'Mantis',
-      icon: '🦗', isInsect: true, hp: 10, maxCol: 8,
-      dps: 1.0, maxDmg: 5, maxDur: 5.0, stealth: false,
-      summary: '10HP · 1/s up to 5 dmg (5s)',
-      desc: 'Static, faces Right (Range 1). Grabs enemy in front, deals 1 HP/sec up to 5 HP over max 5s, then releases.'
-    },
-    giant_mantis: {
-      id: 'giant_mantis', name: 'Giant Asian Mantis', short: 'Giant Mantis', family: 'Mantis',
-      icon: '🪲', isInsect: true, hp: 10, maxCol: 8,
-      dps: 8 / 5, maxDmg: 8, maxDur: 5.0, stealth: false,
-      summary: '10HP · 1.6/s up to 8 dmg (5s)',
-      desc: 'Static, faces Right (Range 1). Deals 8/5 HP/sec (1.6/s) up to 8 HP over max 5s, then releases.'
-    },
-    orchid_mantis: {
-      id: 'orchid_mantis', name: 'Orchid Mantis', short: 'Orchid Mantis', family: 'Mantis',
-      icon: '🌸', isInsect: true, hp: 10, maxCol: 8,
-      dps: 2.0, maxDmg: 10, maxDur: 5.0, stealth: true,
-      summary: '10HP · Flower Stealth · 2/s (10 max)',
-      desc: 'Looks like a flower — alerts NO ONE (even projectile/sprayer enemies) until Range 1 Right, then deals 2 HP/sec up to 10 HP (max 5s).'
-    },
-
-    // --- HEDGEHOG FAMILY (All 7 HP, static, facing Right, reactive 3-way push, no CD) ---
-    common_hedgehog: {
-      id: 'common_hedgehog', name: 'Common Hedgehog', short: 'Hedgehog', family: 'Hedgehog',
-      icon: '🦔', isInsect: false, hp: 7, maxCol: 8,
-      recoilDmg: 1, toxinImmune: false, slowDur: 0,
-      summary: '7HP · On hit: 1 dmg + push R/U/D',
-      desc: 'Static, faces Right. Every time it is hit (no CD), spins to deal 1 HP dmg to Right, Up & Down (Range 1) and pushes enemies 1 step in that direction.'
-    },
-    desert_hedgehog: {
-      id: 'desert_hedgehog', name: 'Desert Hedgehog', short: 'Desert Hog', family: 'Hedgehog',
-      icon: '🏜️', isInsect: false, hp: 7, maxCol: 8,
-      recoilDmg: 1, toxinImmune: true, slowDur: 0,
-      summary: '7HP · Toxin Immune · 1 dmg push',
-      desc: 'Same as Common Hedgehog (1 HP + 1-step push R/U/D, no CD), plus immune to poison/toxin.'
-    },
-    brandts_hedgehog: {
-      id: 'brandts_hedgehog', name: "Brandt's Hedgehog", short: "Brandt's Hog", family: 'Hedgehog',
-      icon: '✴️', isInsect: false, hp: 7, maxCol: 8,
-      recoilDmg: 2, toxinImmune: false, slowDur: 0,
-      summary: '7HP · On hit: 2 dmg + push R/U/D',
-      desc: 'Same as Common Hedgehog, but deals 2 HP dmg instead of 1 + 1-step push (Right/Up/Down, no CD).'
-    },
-    greater_moonrat: {
-      id: 'greater_moonrat', name: 'Greater Moonrat', short: 'Moonrat', family: 'Hedgehog',
-      icon: '🦡', isInsect: false, hp: 7, maxCol: 8,
-      recoilDmg: 2, toxinImmune: false, slowDur: 2.0,
-      summary: '7HP · 2 dmg push + 50% slow 2s',
-      desc: "Same as Brandt's Hedgehog (2 HP + 1-step push R/U/D, no CD), plus pushed targets move 50% slower for 2s."
-    },
-
-    // --- BEE HIVE FAMILY (All 5 HP, spawns slow homing swarm every 5s -> 3s stun) ---
-    common_bee: {
-      id: 'common_bee', name: 'Common Bee Hive', short: 'Bee Hive', family: 'Bee',
-      icon: '🐝', isInsect: true, hp: 5, maxCol: 0,
-      spawnCd: 5.0, beeDmg: 2, stunDur: 3.0, beePush: 0,
-      summary: '5HP · Col 1 · 5s: 2 dmg + 3s stun',
-      desc: 'Build on Col 1 only. Every 5s spawns slow homing bees toward nearest enemy: deals 2 HP dmg + 3s stun.'
-    },
-    carpenter_bee: {
-      id: 'carpenter_bee', name: 'Eastern Carpenter Bee', short: 'Carpenter Bee', family: 'Bee',
-      icon: '🪵', isInsect: true, hp: 5, maxCol: 2,
-      spawnCd: 5.0, beeDmg: 2, stunDur: 3.0, beePush: 0,
-      summary: '5HP · Cols 1–3 · 2 dmg + 3s stun',
-      desc: 'Can be built on the first 3 leftmost columns (Cols 1–3) for faster bee arrival. 2 HP dmg + 3s stun every 5s.'
-    },
-    japanese_bee: {
-      id: 'japanese_bee', name: 'Japanese Honeybee', short: 'Jap. Honeybee', family: 'Bee',
-      icon: '🔥', isInsect: true, hp: 5, maxCol: 0,
-      spawnCd: 5.0, beeDmg: 3, stunDur: 3.0, beePush: 0,
-      summary: '5HP · Col 1 · 3 dmg + 3s stun',
-      desc: 'Col 1 only. Thermal swarm deals +1 HP (3 HP dmg total — one-shots standard 3 HP gang!) + 3s stun every 5s.'
-    },
-    giant_bee: {
-      id: 'giant_bee', name: 'Giant Honeybee', short: 'Giant Bee', family: 'Bee',
-      icon: '💨', isInsect: true, hp: 5, maxCol: 0,
-      spawnCd: 5.0, beeDmg: 2, stunDur: 3.0, beePush: 1,
-      summary: '5HP · Col 1 · 2 dmg + 3s stun + push',
-      desc: 'Col 1 only. Same as Common Bee (2 HP + 3s stun), plus pushes the target back 1 step.'
-    },
-
-    // --- OX FAMILY (Triggers on N enemies in row, unstoppable charge, smashes signs, respawns w/ 10s CD) ---
-    common_ox: {
-      id: 'common_ox', name: 'Common Ox', short: 'Common Ox', family: 'Ox',
-      icon: '🐂', isInsect: false, hp: 12, maxCol: 8,
-      triggerCount: 3, chargeDmg: 3, pushSteps: 2, respawnCd: 10.0,
-      summary: '12HP · 3+ row -> 3 dmg + 2 push',
-      desc: 'Triggers when 3+ enemies are on its row. Unstoppable charge Right: 3 HP dmg + 2-step pushback, smashes litter/signs. Takes damage normally during charge. Respawns at start (10s CD).'
-    },
-    water_buffalo: {
-      id: 'water_buffalo', name: 'Water Buffalo', short: 'Buffalo', family: 'Ox',
-      icon: '🐃', isInsect: false, hp: 15, maxCol: 8,
-      triggerCount: 3, chargeDmg: 3, pushSteps: 3, respawnCd: 10.0,
-      summary: '15HP · 3+ row -> 3 dmg + 3 push',
-      desc: 'Same unstoppable charge as Common Ox (3 HP dmg, smashes signs, 10s CD respawn), with 3-step pushback.'
-    },
-    gaur: {
-      id: 'gaur', name: 'Gaur', short: 'Gaur', family: 'Ox',
-      icon: '🦬', isInsect: false, hp: 15, maxCol: 8,
-      triggerCount: 3, chargeDmg: 5, pushSteps: 2, respawnCd: 10.0,
-      summary: '15HP · 3+ row -> 5 dmg + 2 push',
-      desc: 'Heavy Indian Bison. Same as Common Ox, deals 5 HP dmg + 2-step pushback, smashes signs, 10s CD respawn.'
-    },
-    musk_ox: {
-      id: 'musk_ox', name: 'Musk Ox', short: 'Musk Ox', family: 'Ox',
-      icon: '🐏', isInsect: false, hp: 14, maxCol: 8,
-      triggerCount: 2, chargeDmg: 3, pushSteps: 2, respawnCd: 10.0,
-      summary: '14HP · 2+ row -> 3 dmg + 2 push',
-      desc: 'Starts charging when seeing 2 enemies on the row instead of 3! 3 HP dmg + 2-step pushback, smashes signs, 10s CD respawn.'
-    },
-
-    // --- PANGOLIN FAMILY (Static, status-immune walls) ---
-    common_pangolin: {
-      id: 'common_pangolin', name: 'Common Pangolin', short: 'Pangolin', family: 'Pangolin',
-      icon: '🛡️', isInsect: false, hp: 15, maxCol: 8,
-      statusImmune: true, meleeRecoil: 0, seismicThreshold: 0,
-      summary: '15HP · Static · Status Immune',
-      desc: 'Static blocker (15 HP). Completely immune to status changes (toxin/slow/stun). Holds enemies in place; retreats at 0 HP.'
-    },
-    giant_pangolin: {
-      id: 'giant_pangolin', name: 'Giant Pangolin', short: 'Giant Pango', family: 'Pangolin',
-      icon: '🪨', isInsect: false, hp: 23, maxCol: 8,
-      statusImmune: true, meleeRecoil: 0, seismicThreshold: 0,
-      summary: '23HP · Heavy Status-Immune Wall',
-      desc: 'Static armored fortress (23 HP). Immune to all status changes. Ideal for stacking enemies for an Ox charge.'
-    },
-    sunda_pangolin: {
-      id: 'sunda_pangolin', name: 'Sunda Pangolin', short: 'Sunda Pango', family: 'Pangolin',
-      icon: '⚔️', isInsect: false, hp: 15, maxCol: 8,
-      statusImmune: true, meleeRecoil: 1, seismicThreshold: 0,
-      summary: '15HP · Status Immune + 1 recoil',
-      desc: 'Same as Common Pangolin (15 HP, status immune), plus Sharp Scales: deals 1 HP recoil to melee attackers without pushing them away.'
-    },
-    ground_pangolin: {
-      id: 'ground_pangolin', name: 'Ground Pangolin', short: 'Ground Pango', family: 'Pangolin',
-      icon: '🌋', isInsect: false, hp: 25, maxCol: 8,
-      statusImmune: true, meleeRecoil: 0, seismicThreshold: 10,
-      summary: '25HP · <10HP: All enemies push 1',
-      desc: '25 HP, status immune. When HP drops below 10, triggers once to push ALL enemies on the board back 1 step.'
-    }
+  const EN = {
+    surveyor:{name:'Surveyor',ic:'👷',col:'#94a3b8',hp:3,spd:.56,rng:.72,dmg:1,cd:1.25,r:0,tox:0,im:1,lit:0},
+    contractor:{name:'Contractor',ic:'🏃',col:'#f87171',hp:6,spd:.82,rng:.72,dmg:1.5,cd:1.05,r:0,tox:0,im:1,lit:0},
+    dumper:{name:'Litter Dumper',ic:'🗑️',col:'#c084fc',hp:5,spd:.50,rng:.72,dmg:1,cd:1.25,r:0,tox:0,im:1,lit:1},
+    sprayer:{name:'Sprayer',ic:'🧴',col:'#a3e635',hp:4,spd:.48,rng:2.35,dmg:1,cd:1.5,r:1,tox:1,im:2,lit:0},
+    boss:{name:'Foreman',ic:'🚜',col:'#fb923c',hp:10,spd:.38,rng:.78,dmg:2,cd:1.15,r:0,tox:0,im:1,lit:0}
   };
 
-  const FAMILY_ORDER = ['Mantis', 'Hedgehog', 'Bee', 'Ox', 'Pangolin'];
-
-  // =========================================================================
-  // 2. ENEMY REGISTRY (TOXIC-MIND DEVELOPERS)
-  // =========================================================================
-  const ENEMIES = {
-    surveyor: {
-      id: 'surveyor', name: 'Surveyor', icon: '👷', color: '#94a3b8',
-      hp: 3, speed: 0.56, range: 0.72, atkDmg: 1, atkCd: 1.25,
-      ranged: false, toxin: false, insectMult: 1, dropsLitter: false
-    },
-    contractor: {
-      id: 'contractor', name: 'Pushy Contractor', icon: '🏃', color: '#f87171',
-      hp: 6, speed: 0.82, range: 0.72, atkDmg: 1.5, atkCd: 1.05,
-      ranged: false, toxin: false, insectMult: 1, dropsLitter: false
-    },
-    dumper: {
-      id: 'dumper', name: 'Litter Dumper', icon: '🗑️', color: '#c084fc',
-      hp: 5, speed: 0.50, range: 0.72, atkDmg: 1, atkCd: 1.25,
-      ranged: false, toxin: false, insectMult: 1, dropsLitter: true
-    },
-    sprayer: {
-      id: 'sprayer', name: 'Insecticide Sprayer', icon: '🧴', color: '#a3e635',
-      hp: 4, speed: 0.48, range: 2.35, atkDmg: 1, atkCd: 1.5,
-      ranged: true, toxin: true, insectMult: 2, dropsLitter: false
-    },
-    boss: {
-      id: 'boss', name: 'Bulldozer Foreman', icon: '🚜', color: '#fb923c',
-      hp: 10, speed: 0.38, range: 0.78, atkDmg: 2, atkCd: 1.15,
-      ranged: false, toxin: false, insectMult: 1, dropsLitter: false
-    }
-  };
-
-  // =========================================================================
-  // 3. PUZZLE STAGES + SANDBOX TRIAL LAB
-  // =========================================================================
   const STAGES = [
-    {
-      id: 'stage1',
-      name: 'Stage 1: First Trespassers',
-      hint: 'Mantis locks solo 3HP Surveyors. Hedgehog bounces enemies Up/Down/Right. Bee Hive (Col 1) stuns & chips.',
-      sandbox: false,
-      inventory: {
-        common_mantis: 2,
-        common_hedgehog: 2,
-        common_bee: 1,
-        common_pangolin: 1
-      },
-      waves: [
-        { time: 1.0, row: 1, type: 'surveyor' },
-        { time: 2.5, row: 3, type: 'surveyor' },
-        { time: 5.0, row: 2, type: 'surveyor' },
-        { time: 6.5, row: 1, type: 'surveyor' },
-        { time: 8.5, row: 2, type: 'surveyor' },
-        { time: 10.5, row: 3, type: 'surveyor' }
-      ]
-    },
-    {
-      id: 'stage2',
-      name: 'Stage 2: Funnel the Stampede',
-      hint: 'Stack 3+ enemies on one row with Pangolin or Hedgehog bounces so Common Ox triggers & smashes litter signs!',
-      sandbox: false,
-      inventory: {
-        common_ox: 1,
-        common_pangolin: 1,
-        common_hedgehog: 2,
-        common_mantis: 1,
-        common_bee: 1
-      },
-      waves: [
-        { time: 1.0, row: 2, type: 'dumper' },
-        { time: 2.0, row: 1, type: 'surveyor' },
-        { time: 3.0, row: 2, type: 'surveyor' },
-        { time: 4.0, row: 3, type: 'surveyor' },
-        { time: 6.0, row: 2, type: 'dumper' },
-        { time: 8.0, row: 2, type: 'surveyor' },
-        { time: 10.0, row: 1, type: 'surveyor' }
-      ]
-    },
-    {
-      id: 'stage3',
-      name: 'Stage 3: Toxic Sprayers',
-      hint: 'Sprayers deal 2× to insects & poison! Use Orchid Mantis (flower stealth), Desert Hedgehog (toxin immune) & Sunda Pangolin.',
-      sandbox: false,
-      inventory: {
-        orchid_mantis: 2,
-        desert_hedgehog: 2,
-        carpenter_bee: 1,
-        sunda_pangolin: 1,
-        giant_mantis: 1
-      },
-      waves: [
-        { time: 1.0, row: 0, type: 'sprayer' },
-        { time: 2.5, row: 2, type: 'contractor' },
-        { time: 4.5, row: 4, type: 'sprayer' },
-        { time: 6.5, row: 2, type: 'sprayer' },
-        { time: 9.0, row: 1, type: 'contractor' },
-        { time: 11.0, row: 4, type: 'surveyor' }
-      ]
-    },
-    {
-      id: 'stage4',
-      name: 'Stage 4: Apex Habitat Defense',
-      hint: 'Combine rare subspecies: Musk Ox (2+ trigger), Gaur (5 dmg), Japanese Honeybee (3 dmg), Greater Moonrat & Ground Pangolin!',
-      sandbox: false,
-      inventory: {
-        giant_mantis: 1,
-        orchid_mantis: 1,
-        brandts_hedgehog: 1,
-        greater_moonrat: 1,
-        japanese_bee: 1,
-        giant_bee: 1,
-        gaur: 1,
-        musk_ox: 1,
-        water_buffalo: 1,
-        giant_pangolin: 1,
-        ground_pangolin: 1
-      },
-      waves: [
-        { time: 1.0, row: 1, type: 'boss' },
-        { time: 2.0, row: 3, type: 'contractor' },
-        { time: 3.0, row: 3, type: 'dumper' },
-        { time: 4.5, row: 0, type: 'sprayer' },
-        { time: 5.5, row: 2, type: 'surveyor' },
-        { time: 6.5, row: 2, type: 'contractor' },
-        { time: 7.5, row: 2, type: 'surveyor' },
-        { time: 9.5, row: 4, type: 'sprayer' },
-        { time: 11.0, row: 1, type: 'contractor' },
-        { time: 13.0, row: 3, type: 'boss' }
-      ]
-    },
-    {
-      id: 'sandbox',
-      name: 'Stage 5: Sandbox Trial Lab (All 19 Species ∞)',
-      hint: 'Unlimited access to all 19 species! Place any layout, hit RUN, and spawn developers live to test every rule.',
-      sandbox: true,
-      inventory: Object.fromEntries(Object.keys(SPECIES).map(k => [k, 99])),
-      waves: [
-        { time: 1.5, row: 2, type: 'surveyor' },
-        { time: 4.0, row: 2, type: 'sprayer' },
-        { time: 7.0, row: 2, type: 'contractor' }
-      ]
-    }
+    {name:'Stage 1: First Trespassers',hint:'Mantis locks 3HP Surveyors. Hedgehog pushes R/U/D. Bee Hive (Col 1) stuns.',sb:0,
+     inv:{common_mantis:2,common_hedgehog:2,common_bee:1,common_pangolin:1},
+     waves:[[1,1,'surveyor'],[2.5,3,'surveyor'],[5,2,'surveyor'],[6.5,1,'surveyor'],[8.5,2,'surveyor'],[10.5,3,'surveyor']]},
+    {name:'Stage 2: Funnel the Stampede',hint:'Stack 3+ enemies on one row so Ox charges & smashes litter signs!',sb:0,
+     inv:{common_ox:1,common_pangolin:1,common_hedgehog:2,common_mantis:1,common_bee:1},
+     waves:[[1,2,'dumper'],[2,1,'surveyor'],[3,2,'surveyor'],[4,3,'surveyor'],[6,2,'dumper'],[8,2,'surveyor'],[10,1,'surveyor']]},
+    {name:'Stage 3: Toxic Sprayers',hint:'Orchid Mantis hides from sprays; Desert Hedgehog & Pangolin ignore toxin.',sb:0,
+     inv:{orchid_mantis:2,desert_hedgehog:2,carpenter_bee:1,sunda_pangolin:1,giant_mantis:1},
+     waves:[[1,0,'sprayer'],[2.5,2,'contractor'],[4.5,4,'sprayer'],[6.5,2,'sprayer'],[9,1,'contractor'],[11,4,'surveyor']]},
+    {name:'Stage 4: Apex Defense',hint:'Combine rare subspecies: Musk Ox (2+), Gaur (5 dmg), Jap. Bee (3 dmg), Moonrat & Ground Pango!',sb:0,
+     inv:{giant_mantis:1,orchid_mantis:1,brandts_hedgehog:1,greater_moonrat:1,japanese_bee:1,giant_bee:1,gaur:1,musk_ox:1,water_buffalo:1,giant_pangolin:1,ground_pangolin:1},
+     waves:[[1,1,'boss'],[2,3,'contractor'],[3,3,'dumper'],[4.5,0,'sprayer'],[5.5,2,'surveyor'],[6.5,2,'contractor'],[7.5,2,'surveyor'],[9.5,4,'sprayer'],[11,1,'contractor'],[13,3,'boss']]},
+    {name:'Stage 5: Sandbox Lab (All 19 ∞)',hint:'Unlimited units! Place any team, hit RUN, and spawn enemies live.',sb:1,
+     inv:Object.fromEntries(Object.keys(SP).map(k=>[k,99])),
+     waves:[[1.5,2,'surveyor'],[4,2,'sprayer'],[7,2,'contractor']]}
   ];
 
-  // =========================================================================
-  // 4. GAME STATE
-  // =========================================================================
-  const canvas = document.getElementById('gameCanvas');
-  const ctx = canvas.getContext('2d');
+  const $ = id => document.getElementById(id);
+  const cv = $('gameCanvas'), ctx = cv.getContext('2d');
+  let stIdx = 0, phase = 'planning', spdM = 1, selId = 'common_mantis', erase = false, hov = null;
+  let simT = 0, nid = 1, bp = [], units = [], enemies = [], swarms = [], projs = [], signs = [], pts = [], wq = [];
+  let totW = 0, retC = 0, lastMs = 0, acc = 0;
 
-  let currentStageIdx = 0;
-  let phase = 'planning'; // 'planning' | 'running' | 'paused' | 'victory' | 'defeat'
-  let speedMult = 1;
-  let selectedSpeciesId = 'common_mantis';
-  let eraserMode = false;
-  let hoverCell = null;
+  const st = () => STAGES[stIdx];
+  const rem = id => st().sb ? 99 : Math.max(0, (st().inv[id]||0) - bp.filter(b=>b.id===id).length);
+  const log = (m, c='') => {
+    const d = document.createElement('div'); d.className = c; d.textContent = `[${simT.toFixed(1)}s] ${m}`;
+    $('logBox').appendChild(d);
+    if ($('logBox').children.length > 120) $('logBox').removeChild($('logBox').firstChild);
+    $('logBox').scrollTop = $('logBox').scrollHeight;
+  };
+  const ftxt = (gx, gy, t, col='#fff', sz=13) => pts.push({k:'t',x:GX+(gx+.5)*TW,y:GY+(gy+.35)*TH,t,col,sz,l:.9,ml:.9});
+  const ring = (gx, gy, mr, col, lw=3) => pts.push({k:'r',x:GX+(gx+.5)*TW,y:GY+(gy+.5)*TH,r:8,mr,col,lw,l:.42,ml:.42});
 
-  let simTime = 0;
-  let nextId = 1;
-  let blueprint = []; // [{ speciesId, row, col }]
-  let units = [];
-  let enemies = [];
-  let beeSwarms = [];
-  let projectiles = [];
-  let signs = [];
-  let particles = [];
-  let waveQueue = [];
-  let totalScheduled = 0;
-  let retreatedCount = 0;
-
-  let lastFrameMs = 0;
-  let accumulator = 0;
-
-  // DOM references
-  const stageSelect = document.getElementById('stageSelect');
-  const btnRun = document.getElementById('btnRun');
-  const btnPause = document.getElementById('btnPause');
-  const btnSpeed = document.getElementById('btnSpeed');
-  const btnResetBlueprint = document.getElementById('btnResetBlueprint');
-  const btnClearBoard = document.getElementById('btnClearBoard');
-  const btnToggleLog = document.getElementById('btnToggleLog');
-  const btnEraser = document.getElementById('btnEraser');
-  const phasePill = document.getElementById('phasePill');
-  const clockVal = document.getElementById('clockVal');
-  const retreatedVal = document.getElementById('retreatedVal');
-  const placedVal = document.getElementById('placedVal');
-  const stageHint = document.getElementById('stageHint');
-  const deckContainer = document.getElementById('deckContainer');
-  const inspectorBox = document.getElementById('inspectorBox');
-  const timelineItems = document.getElementById('timelineItems');
-  const sandboxBar = document.getElementById('sandboxBar');
-  const logBox = document.getElementById('logBox');
-  const resultBanner = document.getElementById('resultBanner');
-  const resultText = document.getElementById('resultText');
-  const btnRetryFromBanner = document.getElementById('btnRetryFromBanner');
-  const btnNextStage = document.getElementById('btnNextStage');
-
-  // =========================================================================
-  // 5. LOGGING & VISUAL EFFECTS
-  // =========================================================================
-  function addLog(msg, cls = '') {
-    const div = document.createElement('div');
-    div.className = 'log-entry ' + cls;
-    div.textContent = `[${simTime.toFixed(1)}s] ${msg}`;
-    logBox.appendChild(div);
-    if (logBox.children.length > 140) logBox.removeChild(logBox.firstChild);
-    logBox.scrollTop = logBox.scrollHeight;
-  }
-
-  function clearLog() {
-    logBox.innerHTML = '';
-  }
-
-  function spawnFloatText(gridX, gridY, text, color = '#fff', size = 14) {
-    particles.push({
-      type: 'text',
-      x: GRID_X + (gridX + 0.5) * TILE_W,
-      y: GRID_Y + (gridY + 0.35) * TILE_H,
-      vy: -26,
-      text, color, size,
-      life: 0.95, maxLife: 0.95
-    });
-  }
-
-  function spawnRing(gridX, gridY, maxR, color, lineWidth = 3) {
-    particles.push({
-      type: 'ring',
-      x: GRID_X + (gridX + 0.5) * TILE_W,
-      y: GRID_Y + (gridY + 0.5) * TILE_H,
-      r: 8, maxR, color, lineWidth,
-      life: 0.45, maxLife: 0.45
-    });
-  }
-
-  // =========================================================================
-  // 6. STAGE & BLUEPRINT MANAGEMENT
-  // =========================================================================
-  function getStage() {
-    return STAGES[currentStageIdx];
-  }
-
-  function getRemainingCount(speciesId) {
-    const st = getStage();
-    const total = st.inventory[speciesId] || 0;
-    if (st.sandbox) return 99;
-    const used = blueprint.filter(b => b.speciesId === speciesId).length;
-    return Math.max(0, total - used);
-  }
-
-  function loadStage(idx) {
-    currentStageIdx = idx;
-    blueprint = [];
-    const st = getStage();
-    const firstAvail = Object.keys(st.inventory).find(k => st.inventory[k] > 0) || 'common_mantis';
-    selectedSpeciesId = firstAvail;
-    eraserMode = false;
-    resetToPlanning(true);
-  }
-
-  function createUnitFromBlueprint(entry) {
-    const spec = SPECIES[entry.speciesId];
+  function mkUnit(b) {
+    const s = SP[b.id];
     return {
-      id: nextId++,
-      speciesId: entry.speciesId,
-      spec,
-      row: entry.row,
-      col: entry.col,
-      homeRow: entry.row,
-      homeCol: entry.col,
-      x: entry.col,
-      y: entry.row,
-      hp: spec.hp,
-      maxHp: spec.hp,
-      retreating: false,
-      retreatX: entry.col,
-
-      // Mantis fields
-      grappleTargetId: null,
-      grappleTimer: 0,
-      grappleDmgDealt: 0,
-      mantisRecoverCd: 0,
-      isStealth: Boolean(spec.stealth),
-
-      // Hedgehog visual spin
-      spinAnim: 0,
-
-      // Bee Hive fields
-      spawnTimer: spec.family === 'Bee' ? spec.spawnCd : 0,
-
-      // Ox fields
-      oxState: 'idle', // 'idle' | 'charging' | 'cooldown'
-      oxCd: 0,
-      oxHitSet: new Set(),
-
-      // Pangolin fields
-      seismicTriggered: false,
-
-      // Status effects (Toxin DoT)
-      toxinTimer: 0,
-      toxinTick: 0,
-      hitFlash: 0
+      uid:nid++, id:b.id, s, row:b.r, col:b.c, hr:b.r, hc:b.c, x:b.c, y:b.r, hp:s.hp, mhp:s.hp,
+      ret:0, gt:null, gtm:0, gd:0, mcd:0, stl:!!s.stl, spin:0, btm:s.fam==='Bee'?s.cd:0,
+      ox:'idle', ocd:0, ohit:new Set(), sqd:0, tox:0, ttk:0, fl:0
     };
   }
 
-  function resetToPlanning(clearLogFlag = false) {
-    phase = 'planning';
-    simTime = 0;
-    nextId = 1;
-    units = blueprint.map(createUnitFromBlueprint);
-    enemies = [];
-    beeSwarms = [];
-    projectiles = [];
-    signs = [];
-    particles = [];
-    const st = getStage();
-    wave
+  function resetPlan(clrLog=false) {
+    phase='planning'; simT=0; nid=1; units=bp.map(mkUnit);
+    enemies=[]; swarms=[]; projs=[]; signs=[]; pts=[];
+    wq = st().waves.map((w,i)=>({t:w[0],r:w[1],tp:w[2],sp:0,i}));
+    totW = wq.length; retC = 0;
+    if (clrLog) $('logBox').innerHTML = '';
+    $('resultBanner').className = 'banner';
+    $('sandboxBar').className = st().sb ? 'sb show' : 'sb';
+    $('stageHint').textContent = st().hint;
+    updInsp(); drawDeck(); drawTL(); updHud();
+  }
+
+  function loadStage(i) {
+    stIdx = i; bp = []; erase = false; $('btnEraser').classList.remove('on');
+    selId = Object.keys(st().inv).find(k=>st().inv[k]>0) || 'common_mantis';
+    resetPlan(true);
+  }
+
+  function spawnEn(tp, r) {
+    const d = EN[tp];
+    enemies.push({uid:nid++,tp,d,r,x:COLS-.15,y:r,hp:d.hp,mhp:d.hp,ret:0,at:.35,st:0,sl:0,pin:null,gi:{},ld:0,fl:0});
+    log(`${d.name} (${d.hp}HP) -> Lane ${r+1}`);
+  }
+
+  function relMantis(u, e, imm) {
+    u.gt=null; u.gtm=0; u.gd=0;
+    if (e) { if (e.pin===u.uid) e.pin=null; if (imm) e.gi[u.uid]=2; }
+    if (u.s.stl) u.stl=true;
+  }
+
+  function nearestEn(x, y) {
+    let b=null, bd=1e9;
+    for (const e of enemies) if (!e.ret) { const d=Math.hypot(e.x-x,e.y-y); if (d<bd){bd=d;b=e;} }
+    return b;
+  }
+
+  function dmgEn(e, amt, src) {
+    if (e.ret || amt<=0) return;
+    e.hp -= amt; e.fl = .14;
+    if (e.hp <= 0) {
+      e.hp = 0; e.ret = 1;
+      if (e.pin!==null) { const h=units.find(u=>u.uid===e.pin); if (h) relMantis(h,e,0); }
+      retC++; ftxt(e.x, e.r, '😱 RETREAT!', '#6ee7b7', 13);
+      log(`${e.d.name} retreated (${src})`, 'lg-g');
+    }
+  }
+
+  function dmgUnit(u, amt, o={}) {
+    if (u.ret || amt<=0) return;
+    if (o.dot && (u.s.toxImm || u.s.sim)) return;
+    u.hp -= amt; u.fl = .15;
+    if (o.tox && (o.mel || o.rng)) {
+      if (u.s.toxImm || u.s.sim) ftxt(u.x, u.row, 'IMMUNE', '#7dd3fc', 11);
+      else { u.tox = 3; u.ttk = 0; }
+    }
+    if (u.s.fam==='Hedgehog' && (o.mel || o.rng)) {
+      u.spin = .35; ring(u.x, u.row, 62, '#fbbf24', 2.5);
+      let hits = 0;
+      for (const e of enemies) {
+        if (e.ret) continue;
+        const dx = e.x - u.x;
+        let dir = null;
+        if (e.r===u.row && dx>=-.2 && dx<=1.3) dir='R';
+        else if (e.r===u.row-1 && Math.abs(dx)<=.85) dir='U';
+        else if (e.r===u.row+1 && Math.abs(dx)<=.85) dir='D';
+        if (!dir) continue;
+        hits++;
+        if (e.pin!==null) { const h=units.find(m=>m.uid===e.pin); if (h) relMantis(h,e,0); }
+        if (dir==='R') e.x = Math.min(COLS-.15, e.x+1);
+        else if (dir==='U') e.r = Math.max(0, e.r-1);
+        else e.r = Math.min(ROWS-1, e.r+1);
+        if (u.s.slow) e.sl = Math.max(e.sl, u.s.slow);
+        dmgEn(e, u.s.rd, u.s.short);
+        ftxt(e.x, e.r, `-${u.s.rd}${dir==='R'?'→':dir==='U'?'↑':'↓'}`, '#fbbf24', 12);
+      }
+      if (hits) log(`${u.s.short} L${u.row+1} pushed ${hits} target(s)`, 'lg-g');
+    }
+    if (u.s.fam==='Pangolin' && u.s.mr>0 && o.mel && o.atk && !o.atk.ret) {
+      dmgEn(o.atk, u.s.mr, u.s.short);
+      ftxt(o.atk.x, o.atk.r, '-1 SCALES', '#38bdf8', 11);
+    }
+    if (u.s.fam==='Pangolin' && u.s.sq>0 && !u.sqd && u.hp<u.s.sq && u.hp>0) {
+      u.sqd = 1; ring(u.x, u.row, 340, '#38bdf8', 4); ftxt(u.x, u.row, 'QUAKE PUSH ALL!', '#38bdf8', 14);
+      for (const e of enemies) if (!e.ret) {
+        if (e.pin!==null) { const h=units.find(m=>m.uid===e.pin); if (h) relMantis(h,e,0); }
+        e.x = Math.min(COLS-.15, e.x+1);
+      }
+      log(`Ground Pangolin <10HP -> pushed ALL enemies back 1!`, 'lg-w');
+    }
+    if (u.hp <= 0) {
+      u.hp = 0; u.ret = 1;
+      if (u.gt!==null) relMantis(u, enemies.find(e=>e.uid===u.gt), 0);
+      ftxt(u.x, u.row, 'RETREAT', '#fca5a5', 12);
+      log(`${u.s.short} L${u.row+1} hit 0HP & retreated`, 'lg-b');
+    }
+  }
+
+  function step(dt) {
+    simT += dt;
+    let wc = false;
+    for (const w of wq) if (!w.sp && simT >= w.t) { w.sp=1; spawnEn(w.tp, w.r); wc=true; }
+    if (wc) drawTL();
+
+    for (const u of units) {
+      if (u.fl>0) u.fl=Math.max(0,u.fl-dt);
+      if (u.spin>0) u.spin=Math.max(0,u.spin-dt);
+      if (u.ret) { u.x -= 4.2*dt; continue; }
+      if (u.tox>0) {
+        u.tox -= dt; u.ttk += dt;
+        if (u.ttk>=1) { u.ttk-=1; dmgUnit(u, u.s.ins?1:.5, {dot:1}); if (u.ret) continue; }
+      }
+      const f = u.s.fam;
+      if (f==='Mantis') {
+        if (u.mcd>0) u.mcd=Math.max(0,u.mcd-dt);
+        if (u.gt!==null) {
+          const t = enemies.find(e=>e.uid===u.gt);
+          if (!t || t.ret || t.r!==u.row || t.x<u.x-.25 || t.x>u.x+1.45) relMantis(u,t,0);
+          else {
+            u.stl=false; t.pin=u.uid; u.gtm+=dt;
+            const d = Math.min(Math.max(0, u.s.maxD-u.gd), u.s.dps*dt);
+            if (d>0) { u.gd+=d; dmgEn(t,d,u.s.short); }
+            if (t.ret) { relMantis(u,t,0); u.mcd=.25; }
+            else if (u.gtm>=u.s.dur || u.gd>=u.s.maxD-1e-6) { log(`${u.s.short} released ${t.d.name}`, 'lg-w'); relMantis(u,t,1); }
+          }
+        } else {
+          if (u.s.stl) u.stl=true;
+          if (u.mcd<=0) {
+            let b=null, bd=1e9;
+            for (const e of enemies) {
+              if (e.ret || e.r!==u.row || e.gi[u.uid]>0) continue;
+              const dx = e.x - u.x;
+              if (dx>=-.05 && dx<=1.25 && dx<bd) { bd=dx; b=e; }
+            }
+            if (b) { u.gt=b.uid; u.gtm=0; u.gd=0; u.stl=false; b.pin=u.uid; ftxt(u.x,u.row,u.s.stl?'AMBUSH!':'GRAB!','#86efac',11); }
+          }
+        }
+      } else if (f==='Bee') {
+        u.btm -= dt;
+        if (u.btm<=0) {
+          const t = nearestEn(u.x, u.row);
+          if (t) {
+            u.btm = u.s.cd;
+            swarms.push({id:nid++,x:u.x+.3,y:u.row,spd:2.15,tid:t.uid,dmg:u.s.bd,st:u.s.st,ps:u.s.bp,src:u.s.short,col:u.id==='japanese_bee'?'#fb923c':'#fde047'});
+            ftxt(u.x,u.row,'🐝 SWARM','#fde047',10);
+          } else u.btm = 0;
+        }
+      } else if (f==='Ox') {
+        if (u.ox==='cd') {
+          u.ocd -= dt; if (u.ocd<=0) { u.ocd=0; u.ox='idle'; ftxt(u.x,u.row,'READY!','#fdba74',11); }
+        } else if (u.ox==='idle') {
+          const cnt = enemies.filter(e=>!e.ret && e.r===u.row && e.x>=u.x-.35).length;
+          if (cnt >= u.s.tr) {
+            u.ox='chg'; u.ohit.clear();
+            ftxt(u.x,u.row,'STAMPEDE!!','#fb923c',14); ring(u.x,u.row,44,'#fb923c',3);
+            log(`${u.s.short} L${u.row+1} (${cnt} enemies) -> CHARGE!`, 'lg-g');
+          }
+        } else {
+          u.x += 5*dt;
+          for (const s of signs) if (!s.sm && s.r===u.row && Math.abs(s.x-u.x)<.55) { s.sm=1; ftxt(s.x,s.r,'SMASH!','#fde68a',12); }
+          for (const e of enemies) {
+            if (e.ret || e.r!==u.row || u.ohit.has(e.uid)) continue;
+            if (Math.abs(e.x-u.x)<.62) {
+              u.ohit.add(e.uid);
+              if (e.pin!==null) { const h=units.find(m=>m.uid===e.pin); if (h) relMantis(h,e,0); }
+              e.x = Math.min(COLS-.15, e.x+u.s.ps);
+              dmgEn(e, u.s.cdmg, u.s.short);
+              ftxt(e.x, e.r, `-${u.s.cdmg}💨`, '#fb923c', 13);
+            }
+          }
+          if (u.x >= COLS-.15) { u.x=u.hc; u.y=u.hr; u.ox='cd'; u.ocd=u.s.rcd; u.ohit.clear(); log(`${u.s.short} respawned [10s CD]`); }
+        }
+      }
+    }
+
+    for (let i=swarms.length-1; i>=0; i--) {
+      const b = swarms[i];
+      let t = enemies.find(e=>e.uid===b.tid && !e.ret) || nearestEn(b.x, b.y);
+      if (!t) { swarms.splice(i,1); continue; }
+      b.tid = t.uid;
+      const dx=t.x-b.x, dy=t.y-b.y, d=Math.hypot(dx,dy);
+      if (d<=.32) {
+        t.st = Math.max(t.st, b.st);
+        if (b.ps) t.x = Math.min(COLS-.15, t.x+b.ps);
+        dmgEn(t, b.dmg, b.src);
+        ftxt(t.x, t.r, `-${b.dmg} STUN`, '#fde047', 12); ring(t.x, t.r, 30, '#fde047', 2);
+        swarms.splice(i,1);
+      } else { b.x += dx/d*b.spd*dt; b.y += dy/d*b.spd*dt; }
+    }
+
+    for (let i=projs.length-1; i>=0; i--) {
+      const p = projs[i]; p.x -= p.spd*dt;
+      let hit = 0;
+      for (const u of units) {
+        if (u.ret || u.row!==p.r || u.stl) continue;
+        if (Math.abs(u.x-p.x)<.42) { dmgUnit(u, u.s.ins?p.dmg*p.im:p.dmg, {rng:1,tox:p.tox,atk:p.atk}); hit=1; break; }
+      }
+      if (hit || p.x<-.5) projs.splice(i,1);
+    }
+
+    for (const e of enemies) {
+      if (e.fl>0) e.fl=Math.max(0,e.fl-dt);
+      e.y += (e.r - e.y) * Math.min(1, dt*14);
+      if (e.ret) { e.x += 4.2*dt; continue; }
+      for (const k in e.gi) { e.gi[k]-=dt; if (e.gi[k]<=0) delete e.gi[k]; }
+      if (e.sl>0) e.sl=Math.max(0,e.sl-dt);
+      if (e.st>0) { e.st=Math.max(0,e.st-dt); continue; }
+      if (e.pin!==null) { if (units.some(u=>u.uid===e.pin && !u.ret)) continue; e.pin=null; }
+
+      let tu=null, bd=1e9;
+      for (const u of units) {
+        if (u.ret || u.row!==e.r || u.stl) continue;
+        const d = e.x - u.x;
+        if (d>=-.15 && d<=e.d.rng && d<bd) { bd=d; tu=u; }
+      }
+      if (tu) {
+        e.at -= dt;
+        if (e.at<=0) {
+          e.at = e.d.cd;
+          if (e.d.r) projs.push({r:e.r,x:e.x-.25,spd:4.5,dmg:e.d.dmg,im:e.d.im,tox:e.d.tox,atk:e});
+          else dmgUnit(tu, tu.s.ins?e.d.dmg*e.d.im:e.d.dmg, {mel:1,tox:e.d.tox,atk:e});
+        }
+      } else {
+        const s = e.d.spd * (e.sl>0?.5:1) * dt;
+        e.x -= s;
+        if (e.d.lit) {
+          e.ld += s;
+          if (e.ld>=2.2 && e.x<COLS-1 && e.x>.8) { e.ld=0; signs.push({r:e.r,x:e.x+.25,sm:0}); }
+        }
+        if (e.x<-.35) {
+          if (!st().sb) {
+            phase='defeat';
+            showRes(false, `Breached on Lane ${e.r+1} by ${e.d.name}! Adjust blueprint & retry.`);
+            return;
+          } else e.ret=1;
+        }
+      }
+    }
+
+    for (let i=pts.length-1; i>=0; i--) {
+      const p = pts[i]; p.l -= dt;
+      if (p.k==='t') p.y -= 24*dt; else p.r += (p.mr-p.r)*Math.min(1,dt*10);
+      if (p.l<=0) pts.splice(i,1);
+    }
+    signs = signs.filter(s=>!s.sm);
+    enemies = enemies.filter(e=>!(e.ret && e.x>COLS+1.4));
+
+    if (!st().sb && wq.every(w=>w.sp) && !enemies.some(e=>!e.ret) && retC>=totW) {
+      phase='victory';
+      showRes(true, `Habitat Defended! All ${totW} developers retreated in ${simT.toFixed(1)}s!`);
+    }
+  }
+
+  function rrect(x,y,w,h,r){
+    ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+  }
+  function hpBar(cx,y,w,hp,mhp,col){
+    ctx.fillStyle='#0b120e'; ctx.fillRect(cx-w/2,y,w,5);
+    ctx.fillStyle=col; ctx.fillRect(cx-w/2,y,w*Math.max(0,Math.min(1,hp/mhp)),5);
+  }
+
+  function render() {
+    ctx.fillStyle='#122017'; ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='#193524'; ctx.fillRect(0,GY,GX-4,BH);
+    ctx.save(); ctx.translate(18,GY+BH/2); ctx.rotate(-Math.PI/2);
+    ctx.fillStyle='#52d17c'; ctx.font='bold 12px system-ui'; ctx.textAlign='center';
+    ctx.fillText('🌿 SANCTUARY 🌿',0,4); ctx.restore();
+
+    ctx.fillStyle='#8aa896'; ctx.font='600 11px system-ui'; ctx.textAlign='center';
+    for (let c=0;c<COLS;c++) ctx.fillText(`C${c+1}`,GX+c*TW+TW/2,18);
+    ctx.fillText('Next',GX+BW+44,18);
+
+    const ss = !erase && selId ? SP[selId] : null;
+    for (let r=0;r<ROWS;r++) {
+      for (let c=0;c<COLS;c++) {
+        const tx=GX+c*TW, ty=GY+r*TH;
+        ctx.fillStyle=(r+c)%2===0?'#1c3024':'#18291f'; ctx.fillRect(tx,ty,TW,TH);
+        if (phase==='planning' && ss && ss.mc<COLS-1) {
+          ctx.fillStyle = c<=ss.mc ? 'rgba(253,224,71,.14)' : 'rgba(0,0,0,.35)';
+          ctx.fillRect(tx,ty,TW,TH);
+        }
+        ctx.strokeStyle='#274032'; ctx.lineWidth=1; ctx.strokeRect(tx,ty,TW,TH);
+      }
+      ctx.fillStyle='#7ea08c'; ctx.font='bold 11px system-ui'; ctx.textAlign='right';
+      ctx.fillText(`L${r+1}`,GX-7,GY+r*TH+TH/2+4);
+    }
+
+    if (phase==='planning' && hov) {
+      const ok = erase || (ss && hov.c<=ss.mc && rem(ss.id)>0);
+      ctx.strokeStyle = erase ? '#ef5b5b' : (ok ? '#52d17c' : '#ef5b5b');
+      ctx.lineWidth=2.5; ctx.strokeRect(GX+hov.c*TW+2,GY+hov.r*TH+2,TW-4,TH-4);
+    }
+
+    const px0 = GX+BW+6;
+    for (let r=0;r<ROWS;r++) {
+      const ty=GY+r*TH;
+      ctx.fillStyle='#15221b'; ctx.fillRect(px0,ty+2,78,TH-4);
+      ctx.strokeStyle='#294033'; ctx.lineWidth=1; ctx.strokeRect(px0,ty+2,78,TH-4);
+      const up = wq.filter(w=>w.r===r && !w.sp).slice(0,3);
+      ctx.textAlign='left'; ctx.font='11px system-ui';
+      up.forEach((w,i)=>{ ctx.fillStyle='#d7e8dd'; ctx.fillText(`${w.t.toFixed(0)}s ${EN[w.tp].ic}`,px0+5,ty+20+i*19); });
+      if (!up.length){ ctx.fillStyle='#4a6555'; ctx.fillText('Clear',px0+22,ty+TH/2+4); }
+    }
+
+    for (const s of signs) {
+      const x=GX+(s.x+.5)*TW, y=GY+(s.r+.65)*TH;
+      ctx.fillStyle='#78350f'; ctx.fillRect(x-2,y-9,4,16);
+      ctx.fillStyle='#fef08a'; ctx.fillRect(x-14,y-22,28,14);
+      ctx.fillStyle='#713f12'; ctx.font='bold 8px system-ui'; ctx.textAlign='center'; ctx.fillText('SOLD',x,y-12);
+    }
+
+    for (const u of units) {
+      if (u.ret && u.x<-1.2) continue;
+      const cx=GX+(u.x+.5)*TW, cy=GY+(u.y+.5)*TH, fc=FCOL[u.s.fam];
+      if (u.gt!==null) {
+        const t = enemies.find(e=>e.uid===u.gt);
+        if (t) {
+          ctx.strokeStyle='#4ade80'; ctx.lineWidth=3; ctx.setLineDash([5,4]);
+          ctx.beginPath(); ctx.moveTo(cx+16,cy); ctx.lineTo(GX+(t.x+.5)*TW-14,GY+(t.y+.5)*TH); ctx.stroke(); ctx.setLineDash([]);
+        }
+      }
+      ctx.save(); ctx.translate(cx,cy);
+      if (u.spin>0) ctx.rotate(u.spin*18);
+      if (u.ret) ctx.globalAlpha=.5;
+      ctx.beginPath(); ctx.arc(0,0,22,0,Math.PI*2);
+      ctx.fillStyle = u.fl>0 ? '#fff' : (u.stl ? 'rgba(244,114,182,.24)' : '#111d16'); ctx.fill();
+      ctx.lineWidth = u.ox==='chg'?3.5:2; ctx.strokeStyle = u.stl?'#f472b6':fc; ctx.stroke();
+      if (!u.ret) { ctx.fillStyle=fc; ctx.beginPath(); ctx.moveTo(25,0); ctx.lineTo(20,-4); ctx.lineTo(20,4); ctx.fill(); }
+      ctx.font='21px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(u.stl?'🌺':u.s.ic,0,1); ctx.restore();
+      ctx.fillStyle='#dbece2'; ctx.font='600 9px system-ui'; ctx.textAlign='center'; ctx.fillText(u.s.short,cx,cy+30);
+      if (u.s.fam==='Ox' && u.ox==='cd') {
+        ctx.fillStyle='rgba(0,0,0,.75)'; ctx.fillRect(cx-20,cy-9,40,16);
+        ctx.fillStyle='#fdba74'; ctx.font='bold 10px system-ui'; ctx.fillText(`${u.ocd.toFixed(1)}s`,cx,cy+3);
+      } else if (u.s.fam==='Bee' && phase==='running' && !u.ret) {
+        const p = 1 - Math.max(0,u.btm)/u.s.cd;
+        ctx.fillStyle='#2c3d32'; ctx.fillRect(cx-18,cy-31,36,3.5);
+        ctx.fillStyle='#fde047'; ctx.fillRect(cx-18,cy-31,36*p,3.5);
+      }
+      if (u.tox>0 && !u.ret) { ctx.font='10px system-ui'; ctx.fillText('☠️',cx+20,cy-16); }
+      if (!u.ret) hpBar(cx,cy-26,40,u.hp,u.mhp,'#52d17c');
+    }
+
+    for (const e of enemies) {
+      const cx=GX+(e.x+.5)*TW, cy=GY+(e.y+.5)*TH;
+      ctx.save(); ctx.translate(cx,cy); if (e.ret) ctx.globalAlpha=.72;
+      rrect(-18,-20,36,40,8);
+      ctx.fillStyle = e.fl>0 ? '#fff' : (e.ret?'#1e3a2f':'#2a1a1d'); ctx.fill();
+      ctx.lineWidth=2; ctx.strokeStyle = e.st>0?'#fde047':(e.sl>0?'#38bdf8':e.d.col); ctx.stroke();
+      ctx.font='20px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(e.ret?'😱':e.d.ic,0,-2);
+      if (!e.ret) { ctx.font='bold 9px system-ui'; ctx.fillStyle='#f8fafc'; ctx.fillText(`${Math.ceil(e.hp)}/${e.mhp}`,0,14); }
+      ctx.restore();
+      if (!e.ret) {
+        hpBar(cx,cy-26,36,e.hp,e.mhp,'#ef5b5b');
+        const tg = (e.st>0?'⚡':'')+(e.sl>0?'❄️':'')+(e.pin!==null?'🔒':'');
+        if (tg) { ctx.font='11px system-ui'; ctx.textAlign='center'; ctx.fillText(tg,cx,cy-31); }
+      }
+    }
+
+    for (const b of swarms) {
+      const x=GX+(b.x+.5)*TW, y=GY+(b.y+.5)*TH, wb=Math.sin(simT*24+b.id)*3.5;
+      ctx.fillStyle=b.col; ctx.beginPath(); ctx.arc(x-4,y+wb,3.5,0,Math.PI*2); ctx.arc(x+4,y-wb,3.5,0,Math.PI*2); ctx.fill();
+      ctx.font='12px system-ui'; ctx.textAlign='center'; ctx.fillText('🐝',x,y+4);
+    }
+    for (const p of projs) {
+      ctx.fillStyle='rgba(163,230,53,.88)'; ctx.beginPath(); ctx.arc(GX+(p.x+.5)*TW,GY+(p.r+.5)*TH,6,0,Math.PI*2); ctx.fill();
+    }
+    for (const p of pts) {
+      ctx.save(); ctx.globalAlpha=Math.max(0,p.l/p.ml);
+      if (p.k==='t') {
+        ctx.font=`bold ${p.sz}px system-ui`; ctx.textAlign='center';
+        ctx.fillStyle='#000'; ctx.fillText(p.t,p.x+1,p.y+1);
+        ctx.fillStyle=p.col; ctx.fillText(p.t,p.x,p.y);
+      } else {
+        ctx.strokeStyle=p.col; ctx.lineWidth=p.lw; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawDeck() {
+    const d = $('deckContainer'); d.innerHTML = '';
+    for (const f of FAMS) {
+      const list = Object.values(SP).filter(s=>s.fam===f && (st().inv[s.id]||0)>0);
+      if (!list.length) continue;
+      const lb = document.createElement('div'); lb.className='flbl'; lb.style.color=FCOL[f]; lb.textContent=f; d.appendChild(lb);
+      const g = document.createElement('div'); g.className='ugrid';
+      for (const s of list) {
+        const c = rem(s.id), b = document.createElement('button');
+        b.className = 'ubtn'+(!erase&&selId===s.id?' sel':'')+(c<=0?' empty':'');
+        b.innerHTML = `<div class="utop"><span>${s.ic} ${s.short}</span><span class="ucnt">${st().sb?'∞':'×'+c}</span></div><div class="usub">${s.sum}</div>`;
+        b.onclick = () => { erase=false; selId=s.id; $('btnEraser').classList.remove('on'); updInsp(); drawDeck(); };
+        g.appendChild(b);
+      }
+      d.appendChild(g);
+    }
+  }
+
+  function updInsp() {
+    if (erase) {
+      $('inspectorBox').innerHTML = `<h3>🧹 Eraser <span class="tag" style="background:#ef5b5b">PLAN</span></h3><div>Tap any placed animal to remove it back to inventory.</div>`;
+      return;
+    }
+    const s = SP[selId]; if (!s) return;
+    const cr = s.mc===0?'Col 1 Only':(s.mc===2?'Cols 1–3':'Any Col');
+    $('inspectorBox').innerHTML = `<h3><span>${s.ic} ${s.name}</span><span class="tag" style="background:${FCOL[s.fam]}">${s.fam}</span></h3><div style="color:var(--wn);font-weight:600;margin-bottom:3px">HP ${s.hp} · ${s.ins?'Insect (2× Spray)':'Mammal'} · ${cr}</div><div>${s.desc}</div>`;
+  }
+
+  function drawTL() {
+    const el = $('timelineItems'); el.innerHTML = '';
+    for (const w of wq) {
+      const sp = document.createElement('span');
+      sp.className = 'chip'+(w.sp?' done':'');
+      sp.textContent = `${w.t.toFixed(1)}s L${w.r+1} ${EN[w.tp].ic}`;
+      el.appendChild(sp);
+    }
+  }
+
+  function updHud() {
+    $('clockVal').textContent = `${simT.toFixed(1)}s`;
+    $('retreatedVal').textContent = st().sb ? `${retC}` : `${retC} / ${totW}`;
+    $('placedVal').textContent = `${bp.length}`;
+    $('phasePill').className = 'pill '+(phase==='planning'?'plan':phase==='defeat'?'lose':'');
+    $('phasePill').innerHTML = `Phase: <strong>${phase.toUpperCase()}</strong>`;
+    $('btnRun').disabled = phase==='running';
+    $('btnRun').textContent = phase==='paused'?'▶ RESUME':'▶ RUN';
+    $('btnPause').disabled = phase!=='running';
+  }
+
+  function showRes(win, msg) {
+    $('resultBanner').className = 'banner show '+(win?'win':'lose');
+    $('resultText').textContent = (win?'🏆 ':'⚠️ ')+msg;
+    $('btnNext').style.display = (win && stIdx<STAGES.length-1)?'inline-block':'none';
+    updHud();
+  }
+
+  function cellAt(ev) {
+    const rc = cv.getBoundingClientRect();
+    const x = (ev.clientX - rc.left) * (cv.width / rc.width);
+    const y = (ev.clientY - rc.top) * (cv.height / rc.height);
+    const c = Math.floor((x - GX) / TW), r = Math.floor((y - GY) / TH);
+    return (r>=0 && r<ROWS && c>=0 && c<COLS) ? {r,c} : null;
+  }
+
+  cv.onmousemove = e => hov = cellAt(e);
+  cv.onmouseleave = () => hov = null;
+  cv.oncontextmenu = e => {
+    e.preventDefault(); if (phase!=='planning') return;
+    const cl = cellAt(e); if (!cl) return;
+    const i = bp.findIndex(b=>b.r===cl.r && b.c===cl.c);
+    if (i!==-1) { bp.splice(i,1); units=bp.map(mkUnit); drawDeck(); updHud(); }
+  };
+  cv.onclick = e => {
+    if (phase!=='planning') return;
+    const cl = cellAt(e); if (!cl) return;
+    const i = bp.findIndex(b=>b.r===cl.r && b.c===cl.c);
+    if (erase) { if (i!==-1){ bp.splice(i,1); units=bp.map(mkUnit); drawDeck(); updHud(); } return; }
+    const s = SP[selId]; if (!s) return;
+    if (i!==-1 && bp[i].id===selId) { bp.splice(i,1); units=bp.map(mkUnit); drawDeck(); updHud(); return; }
+    if (cl.c > s.mc) { ftxt(cl.c, cl.r, s.mc===0?'COL 1 ONLY!':'COLS 1–3 ONLY!', '#fca5a5', 11); return; }
+    if (rem(selId)<=0) { ftxt(cl.c, cl.r, 'NONE LEFT!', '#fca5a5', 11); return; }
+    if (i!==-1) bp.splice(i,1);
+    bp.push({id:selId, r:cl.r, c:cl.c});
+    units = bp.map(mkUnit); drawDeck(); updHud();
+  };
+
+  STAGES.forEach((s,i)=>{ const o=document.createElement('option'); o.value=i; o.textContent=s.name; $('stageSelect').appendChild(o); });
+  $('stageSelect').onchange = e => loadStage(+e.target.value);
+  $('btnRun').onclick = () => {
+    if (phase==='paused') { phase='running'; updHud(); return; }
+    resetPlan(true); phase='running'; log(`Started ${st().name} (${units.length} animals)`, 'lg-g'); updHud();
+  };
+  $('btnPause').onclick = () => { if (phase==='running'){ phase='paused'; updHud(); } };
+  $('btnSpeed').onclick = () => { spdM=spdM===1?2:1; $('btnSpeed').textContent=spdM+'× Speed'; $('btnSpeed').classList.toggle('on',spdM===2); };
+  $('btnReset').onclick = () => resetPlan(false);
+  $('btnClear').onclick = () => { bp=[]; resetPlan(true); };
+  $('btnLog').onclick = () => { $('logBox').classList.toggle('show'); $('btnLog').classList.toggle('on', $('logBox').classList.contains('show')); };
+  $('btnEraser').onclick = () => { erase=!erase; $('btnEraser').classList.toggle('on',erase); updInsp(); drawDeck(); };
+  $('btnRetry').onclick = () => resetPlan(false);
+  $('btnNext').onclick = () => { if (stIdx<STAGES.length-1){ $('stageSelect').value=stIdx+1; loadStage(stIdx+1); } };
+  $('sandboxBar').querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{
+    if (phase==='planning'){ phase='running'; updHud(); }
+    spawnEn(b.getAttribute('data-sp'), +$('sbRow').value);
+  });
+  $('sbClear').onclick = () => { enemies=[]; swarms=[]; projs=[]; signs=[]; };
+
+  function loop(ms) {
+    if (!lastMs) lastMs = ms;
+    const rdt = Math.min(.08, (ms - lastMs) / 1000); lastMs = ms;
+    if (phase==='running') {
+      acc += rdt * spdM;
+      while (acc>=DT && phase==='running') { step(DT); acc -= DT; }
+      updHud();
+    } else {
+      for (let i=pts.length-1;i>=0;i--) { pts[i].l-=rdt; if (pts[i].k==='t') pts[i].y-=24*rdt; if (pts[i].l<=0) pts.splice(i,1); }
+    }
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  loadStage(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
