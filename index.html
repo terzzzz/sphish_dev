@@ -2,4761 +2,2626 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#10241b">
-<title>Animals vs. Tycoons — Defend our Habitat</title>
-
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Animals vs. Tycoons — A2 Recovery Builder</title>
 <style>
-:root{
-  --bg:#0c1711;
-  --panel:#16271e;
-  --p2:#20352a;
-  --bd:#365342;
-  --tx:#edf7f0;
-  --mu:#a1bdac;
-  --ac:#68dc8b;
-  --wn:#f5bc53;
-  --dg:#f16d70;
-}
 *{box-sizing:border-box}
 body{
   margin:0;
-  background:radial-gradient(ellipse at top,#1b3727,#0c1711 70%);
-  color:var(--tx);
-  min-height:100vh;
-  font-family:system-ui,-apple-system,sans-serif
+  background:#0d1612;
+  color:#edf7f1;
+  font:15px/1.55 system-ui,sans-serif
 }
-button,select,input{
-  font:inherit;
-  color:var(--tx);
-  background:var(--p2);
-  border:1px solid var(--bd);
-  border-radius:8px;
-  padding:7px 10px;
-  font-size:.82rem
+main{
+  width:min(900px,94vw);
+  margin:35px auto;
+  padding:22px;
+  background:#16231c;
+  border:1px solid #365342;
+  border-radius:18px
 }
-button,select{cursor:pointer;touch-action:manipulation}
-button{transition:background .15s,border-color .15s,transform .15s}
-button:hover{border-color:var(--ac);background:#2c4937}
-button:active{transform:scale(.97)}
-button:disabled{opacity:.4;cursor:not-allowed}
-button:focus-visible,select:focus-visible{outline:2px solid var(--ac)}
-select{max-width:245px}
-input[type=number]{width:72px}
-input[type=text]{min-width:120px;flex:1}
-h1,h2,h3,p{margin:0}
-h1{font-size:1.13rem}
-small,.muted{color:var(--mu);font-size:.75rem}
+h1{font-size:1.5rem;margin:0}
+h2{font-size:1.1rem;color:#84e5a4}
+p{color:#b3cdbb}
+button,a{
+  display:inline-block;
+  padding:12px 20px;
+  border:1px solid #75db94;
+  border-radius:10px;
+  background:#21683a;
+  color:white;
+  font:700 15px system-ui;
+  text-decoration:none;
+  cursor:pointer;
+  margin:5px 5px 5px 0
+}
+button:disabled{opacity:.45;cursor:progress}
 [hidden]{display:none!important}
-.app{
-  max-width:1300px;
-  margin:auto;
-  padding:10px;
-  display:flex;
-  flex-direction:column;
-  gap:9px
-}
-.panel,header,.hud,.board,.side{
-  background:var(--panel);
-  border:1px solid var(--bd);
-  border-radius:14px;
-  padding:11px
-}
-header,.hud,.bar,.pb-row,.pb-head,.pb-foot{
-  display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-  gap:7px
-}
-header,.hud,.pb-head,.pb-foot{justify-content:space-between}
-.run{
-  background:linear-gradient(#348b50,#23623b);
-  border-color:#72df91;
-  font-weight:800
-}
-.warn{background:#594219;border-color:#b78c3b}
-.danger{background:#5b2529;border-color:#a94950}
-.on{background:#2d573a;border-color:var(--ac);color:#fff}
-.studioBtn{
-  background:linear-gradient(145deg,#684a99,#443077);
-  border-color:#bc9af1;
-  font-weight:800
-}
-.hud{font-size:.8rem}
-.pill{
-  border:1px solid var(--bd);
-  background:#102018;
-  border-radius:30px;
-  padding:5px 10px
-}
-.pill strong{color:var(--ac)}
-.grid{
-  display:grid;
-  grid-template-columns:minmax(0,1fr) 320px;
-  gap:10px;
-  align-items:start
-}
-.board,.side{min-width:0}
-.wrap{
-  overflow-x:auto;
-  border-radius:12px;
-  border:1px solid #476c4b;
-  background:#102018;
-  -webkit-overflow-scrolling:touch
-}
-#gameCanvas{
-  display:block;
-  width:100%;
-  height:auto;
-  touch-action:pan-x pan-y
-}
-.hint{
-  color:var(--mu);
-  font-size:.74rem;
-  margin-top:8px
-}
-.banner,.err{
-  padding:10px;
-  border-radius:12px;
-  display:flex;
-  flex-wrap:wrap;
-  justify-content:space-between;
-  gap:8px;
-  align-items:center;
-  font-size:.86rem;
-  font-weight:700
-}
-.win{background:#22492d;border:1px solid var(--ac)}
-.lose,.err{background:#56282a;border:1px solid var(--dg)}
-.tl,.insp{
-  background:var(--p2);
-  border:1px solid var(--bd);
+pre{
+  background:#09130e;
+  border:1px solid #365342;
   border-radius:10px;
-  margin-top:8px;
-  padding:10px;
-  font-size:.78rem;
-  line-height:1.45
-}
-.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
-.chip{
-  padding:4px 7px;
-  font-size:.73rem;
-  background:#14241a
-}
-.chip.done{opacity:.4;text-decoration:line-through}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.tabs button{font-weight:800}
-.deck,.hguide{
-  display:flex;
-  flex-direction:column;
-  gap:8px;
-  max-height:540px;
-  overflow:auto;
-  scrollbar-color:#426d50 #122019
-}
-.flbl{
-  text-transform:uppercase;
-  font-weight:900;
-  font-size:.72rem;
-  letter-spacing:1px;
-  border-bottom:1px solid var(--bd);
-  padding:5px 1px
-}
-.ugrid{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:6px
-}
-.ubtn{
-  display:flex;
-  position:relative;
-  flex-direction:column;
-  align-items:stretch;
-  text-align:left;
-  gap:4px;
-  min-width:0;
-  padding:6px;
-  background:linear-gradient(145deg,#274333,#14251b);
-  border-radius:11px
-}
-.ubtn.sel{
-  border-color:#8ce9a1;
-  background:linear-gradient(145deg,#42744a,#203e2a);
-  box-shadow:inset 0 0 0 1px #8ce9a1
-}
-.ubtn.empty{opacity:.42;filter:grayscale(.5)}
-.unitTop{
-  display:flex;
-  align-items:center;
-  gap:3px;
-  font-weight:800;
-  font-size:.73rem;
-  line-height:1.15
-}
-.unitTop canvas{
-  width:45px;height:45px;
-  flex-shrink:0;
-  filter:drop-shadow(0 2px 2px #0c1510)
-}
-.unitName{flex:1;overflow-wrap:anywhere}
-.count{
-  color:#b3f4c2;
-  background:#0e2317;
-  border-radius:8px;
-  padding:2px 4px;
-  font-size:.66rem;
-  align-self:flex-start
-}
-.unitSub{
-  font-size:.66rem;
-  color:#bfd5c3;
-  border-top:1px solid #ffffff18;
-  padding-top:4px
-}
-.inspectorTop{
-  display:flex;
-  align-items:center;
-  gap:9px;
-  margin-bottom:6px
-}
-.inspectorTop canvas{
-  flex-shrink:0;
-  width:69px;
-  height:69px;
-  background:radial-gradient(circle,#4c7755,#1a3021);
-  border-radius:12px;
-  border:1px solid #52775a
-}
-.inspectorTop h3{font-size:.9rem}
-.tag{
-  font-size:.68rem;
-  padding:2px 7px;
-  border-radius:20px;
-  color:#102016;
-  display:inline-block;
-  font-weight:900
-}
-.hcard{
-  display:block;
-  text-align:left;
-  background:#1d2d23;
-  border-radius:11px;
-  padding:9px;
-  line-height:1.4
-}
-.hcard.sel{background:#393021;border-color:#e1ad48}
-.hcard .unitTop{font-size:.85rem}
-.hdesc{font-size:.74rem;margin-top:5px}
-.hcounter{color:#9de5af;font-size:.73rem;margin-top:4px}
-.sb{
-  display:flex;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:5px;
-  border:1px dashed var(--wn);
-  border-radius:9px;
-  padding:7px;
-  margin-bottom:8px
-}
-.log{
-  background:#0b150f;
-  color:#b7d3bd;
-  font:11px/1.5 monospace;
-  height:140px;
-  overflow:auto;
-  border:1px solid var(--bd);
-  padding:8px;
-  margin-top:8px;
-  border-radius:9px
-}
-.lg-g{color:#74e6a0}
-.lg-w{color:#ffda80}
-.lg-b{color:#ff9292}
-
-/* Puzzle Builder compatibility */
-.pb-panel{
-  display:none;
-  background:var(--panel);
-  border:1px solid var(--wn);
-  border-radius:12px;
-  padding:12px;
-  flex-direction:column;
-  gap:10px
-}
-.pb-panel.show{display:flex}
-.pb-head,.pb-foot{padding:6px 0}
-.pb-head h2{font-size:1rem}
-.pb-badge{
-  font-size:.72rem;
-  color:#fed78b;
-  background:#463414;
-  border-radius:20px;
-  padding:3px 8px
-}
-.pb-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:10px}
-.pb-box{
-  display:flex;
-  flex-direction:column;
-  gap:7px;
-  background:var(--p2);
-  border:1px solid var(--bd);
-  padding:9px;
-  border-radius:10px;
-  min-width:0
-}
-.pb-box h3{font-size:.82rem}
-.pb-label,.pb-status{font-size:.74rem}
-.pb-enemy-hint,.pb-wlist{
-  padding:7px;
-  background:#102018;
-  border-radius:8px;
-  font-size:.74rem
-}
-.pb-wlist{
-  display:flex;
-  flex-wrap:wrap;
-  gap:5px;
-  max-height:145px;
-  overflow:auto
-}
-.pb-wave-chip{
-  display:flex;
-  align-items:center;
-  gap:5px;
-  padding:4px;
-  border:1px solid var(--bd);
-  border-radius:7px
-}
-.pb-x{background:#61292c;padding:2px 5px}
-.pb-inv-grid{
-  display:flex;
-  flex-direction:column;
-  gap:7px;
-  max-height:250px;
-  overflow:auto
-}
-.pb-fam-title{
-  font-size:.71rem;
-  font-weight:800;
-  margin-bottom:5px
-}
-.pb-inv-items{
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
-  gap:5px
-}
-.pb-inv-item{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  background:#13231a;
-  font-size:.71rem;
-  border:1px solid var(--bd);
-  border-radius:7px;
-  padding:4px
-}
-.pb-inv-item.has{border-color:var(--ac)}
-.pb-step{display:flex;align-items:center;gap:5px}
-.pb-step button{padding:2px 6px}
-
-/* Title and loading screens */
-.screen{
-  position:fixed;
-  inset:0;
-  z-index:1000;
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  background:#0c1b12
-}
-#loadingScreen{
-  z-index:1100;
-  background:radial-gradient(circle,#244d32,#0b160f)
-}
-.loadCard{
-  background:#13271b;
-  border:1px solid #497b54;
-  border-radius:20px;
-  text-align:center;
-  width:min(440px,90vw);
-  padding:28px;
-  box-shadow:0 15px 60px #0008
-}
-.track{
-  height:14px;
-  border-radius:20px;
-  padding:2px;
-  margin:18px 0 8px;
-  background:#08150d
-}
-#loadFill{
-  height:100%;
-  border-radius:20px;
-  width:0;
-  background:linear-gradient(90deg,#35ae60,#8be98c,#facc65);
-  transition:width .2s
-}
-#introScreen{
-  background:
-    linear-gradient(#0b140d99,#0b140d11 45%,#0b140dcc),
-    url("./assets/intro_bg.jpg") center 55%/cover no-repeat,
-    #193c29
-}
-.introContent{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:space-between;
-  text-align:center;
-  width:min(920px,94vw);
-  height:100%;
-  padding:7vh 0 5vh
-}
-.introTitle{
-  font-size:clamp(2.1rem,6vw,4.7rem);
-  font-weight:950;
-  color:#fffbea;
-  line-height:1.04;
-  text-shadow:0 5px #24482d,0 10px 25px #000a
-}
-.introSub{
-  display:inline-block;
-  border-radius:30px;
-  padding:7px 18px;
-  background:#16351dd9;
-  border:1px solid #a8e9af;
-  color:#c7f7c8;
-  font-weight:800;
-  margin-top:12px;
-  letter-spacing:2px
-}
-.introFooter{
-  max-width:610px;
-  background:#101c15dd;
-  border:1px solid #b5e4bd50;
-  border-radius:18px;
-  padding:18px;
-  backdrop-filter:blur(7px);
-  font-size:.95rem;
-  line-height:1.55
-}
-#btnPlayGame{
-  margin-top:12px;
-  font-size:1.1rem;
-  padding:12px 44px
-}
-
-/* Character Studio */
-#studio{
-  z-index:1200;
-  background:#08130edb;
+  min-height:150px;
   padding:14px;
-  overflow:auto
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  color:#a6efbb;
+  font:13px/1.65 monospace
 }
-.studioCard{
-  width:min(630px,100%);
-  max-height:95vh;
-  overflow:auto;
-  border:1px solid #88be89;
-  background:linear-gradient(#203e2c,#12231a);
-  padding:15px;
-  border-radius:20px;
-  box-shadow:0 18px 80px #0009
+.note{
+  background:#243a2b;
+  border-radius:10px;
+  padding:12px;
+  font-size:13px
 }
-#studioCanvas{
-  display:block;
+.error{color:#ff9797}
+iframe{
   width:100%;
-  height:auto;
-  background:#193426;
-  border-radius:15px;
-  margin:10px 0;
-  border:1px solid #496e4f
+  height:650px;
+  background:#0d1612;
+  border:1px solid #436c50;
+  border-radius:10px
 }
-#studioSelect{max-width:100%;flex:1}
-#studioDesc{font-size:.84rem;line-height:1.55;margin:10px 0}
-#expressionPreview{
-  display:flex;
-  justify-content:center;
-  gap:7px;
-  flex-wrap:wrap;
-  margin-top:10px
-}
-#expressionPreview canvas{
-  width:66px;
-  height:66px;
-  border-radius:50%
-}
-
-@media(max-width:980px){
-  .grid,.pb-grid{grid-template-columns:1fr}
-  .ugrid{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .deck{max-height:440px}
-}
-@media(max-width:720px){
-  .app{padding:6px}
-  .board,.side,header,.hud{padding:8px}
-  #gameCanvas{width:820px;max-width:none}
-  .wrap.fit #gameCanvas{width:100%}
-  .ugrid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  button,select{font-size:.78rem}
-  .introFooter{font-size:.84rem}
-}
+code{color:#ffdf91}
 </style>
 </head>
-
 <body>
+<main>
+  <h1>🌿 Animals vs. Tycoons</h1>
+  <h2>Defend our Habitat · A2 Recovery Builder</h2>
 
-<div id="loadingScreen" class="screen">
-  <div class="loadCard">
-    <div style="font-size:3rem">🌿</div>
-    <h2>Animals vs. Tycoons</h2>
-    <p style="color:var(--ac);font-weight:800">Defend our Habitat</p>
-    <div class="track"><div id="loadFill"></div></div>
-    <div id="loadStatus" class="muted">Gathering the animals…</div>
+  <p>
+    Original project: <code>terzzzz/sphish_dev</code><br>
+    Historical baseline: <code>eccea76</code><br>
+    Output: <code>index.html</code>
+  </p>
+
+  <div class="note">
+    This utility only reads the historical HTML and Puzzle Builder.
+    It does not modify your GitHub repository or existing files.
+    The generated game contains its JavaScript internally.
   </div>
-</div>
 
-<div id="introScreen" class="screen" hidden>
-  <div class="introContent">
-    <div>
-      <h1 class="introTitle">Animals vs. Tycoons</h1>
-      <div class="introSub">DEFEND OUR HABITAT</div>
-    </div>
-    <div class="introFooter">
-      <p>
-        Greedy land developers are rolling into the natural countryside
-        with bulldozers and blueprints. Rally the wild defenders,
-        place your species wisely, and push the tycoons back!
-      </p>
-      <button id="btnPlayGame" class="run">▶ PLAY</button>
-      <button id="introStudio" class="studioBtn">🐾 Characters</button>
-    </div>
-  </div>
-</div>
+  <p>
+    <button id="build">▶ Build &amp; Check</button>
+    <a id="download" download="index.html" hidden>
+      ⬇ Download index.html
+    </a>
+  </p>
 
-<div id="studio" class="screen" hidden>
-  <div class="studioCard">
-    <div class="bar" style="justify-content:space-between">
-      <h2 style="font-size:1.12rem">🐾 Character Studio</h2>
-      <button id="studioClose" class="danger">✕ Close</button>
-    </div>
+  <pre id="report">Ready to recover the original game.</pre>
 
-    <div class="bar" style="margin-top:10px">
-      <button id="studioPrev">◀</button>
-      <select id="studioSelect"></select>
-      <button id="studioNext">▶</button>
-    </div>
-
-    <canvas id="studioCanvas" width="960" height="570"></canvas>
-
-    <div class="bar" id="studioActions">
-      <button data-action="idle" class="on">Idle</button>
-      <button data-action="attack">Attack</button>
-      <button data-action="hurt">Hurt</button>
-      <button data-action="critical">Critical</button>
-    </div>
-
-    <div id="studioDesc"></div>
-    <div id="expressionPreview"></div>
-    <small id="expressionCaption"></small>
-  </div>
-</div>
-
-<main class="app">
-
-  <div id="errBox" class="err" hidden></div>
-
-  <header>
-    <div>
-      <h1>🌿 Animals vs. Tycoons</h1>
-      <small>Defend our Habitat · 23 animated species · 5 Tycoons</small>
-    </div>
-    <div class="bar">
-      <button id="btnShowIntro">🏠 Intro</button>
-      <select id="stageSelect" aria-label="Stage"></select>
-      <button id="btnStudio" class="studioBtn">🐾 Character Studio</button>
-      <button id="btnPuzzleBuilder" class="warn">🛠 Puzzle Builder</button>
-      <button id="btnRun" class="run">▶ RUN</button>
-      <button id="btnPause" disabled>⏸ Pause</button>
-      <button id="btnSpeed">1× Speed</button>
-      <button id="btnReset" class="warn">↺ Reset Blueprint</button>
-      <button id="btnClear" class="danger">✕ Clear</button>
-      <button id="btnLog">📋 Log</button>
-      <button id="btnMusic" class="on">🔊 Music</button>
-    </div>
-  </header>
-
-  <audio id="simMusic" src="./music/duringplay.mp3"
-         loop preload="auto"></audio>
-
-  <section id="puzzleBuilderPanel" class="pb-panel">
-    <div class="pb-head">
-      <h2>🛠 Puzzle Builder
-        <span id="pbProgress" class="pb-badge">5 / 50 Stages Built</span>
-      </h2>
-      <div class="pb-row">
-        <span class="pb-label">Target Slot</span>
-        <select id="pbSlotSelect"></select>
-        <button id="pbBtnLoadSlot">📂 Load Slot</button>
-        <button id="pbBtnExport">⬇ Export JSON</button>
-        <button id="pbBtnImport">⬆ Import JSON</button>
-        <input id="pbImportFile" type="file"
-               accept=".json,application/json" hidden>
-        <button id="pbBtnCopyJs">📋 Copy JS</button>
-        <button id="pbBtnClose" class="danger">✕ Close</button>
-      </div>
-    </div>
-
-    <div class="pb-row">
-      <span class="pb-label">Puzzle Hint</span>
-      <input id="pbHintInput" type="text"
-             placeholder="Tactical hint shown to the player">
-    </div>
-
-    <div class="pb-grid">
-      <div class="pb-box">
-        <h3>👷 Human Wave Composer</h3>
-        <strong id="pbWaveSummary" style="color:var(--wn)"></strong>
-        <div class="pb-row">
-          <span class="pb-label">Time</span>
-          <input id="pbWaveTime" type="number"
-                 min=".5" max="180" step=".5" value="1">
-          <span class="pb-label">Lane</span>
-          <select id="pbWaveLane">
-            <option value="0">L1</option>
-            <option value="1">L2</option>
-            <option value="2" selected>L3</option>
-            <option value="3">L4</option>
-            <option value="4">L5</option>
-          </select>
-          <select id="pbWaveEnemy"></select>
-        </div>
-        <div class="pb-row">
-          <span class="pb-label">Qty</span>
-          <input id="pbWaveQty" type="number"
-                 min="1" max="8" value="1">
-          <span class="pb-label">Gap</span>
-          <input id="pbWaveGap" type="number"
-                 min=".5" max="20" step=".5" value="1.5">
-          <button id="pbBtnAddWave" class="run">+ Add Wave</button>
-          <button id="pbBtnClearWaves" class="danger">Clear Waves</button>
-        </div>
-        <div id="pbEnemyHint" class="pb-enemy-hint"></div>
-        <div id="pbWaveList" class="pb-wlist"></div>
-      </div>
-      <div class="pb-box">
-        <h3>🐾 Allowed Animal Budget</h3>
-        <div class="pb-row">
-          <strong id="pbInvSummary" style="color:var(--ac)"></strong>
-          <button id="pbBtnInvStarter">Starter Set</button>
-          <button id="pbBtnInvAll1">All ×1</button>
-          <button id="pbBtnInvClear" class="danger">Zero All</button>
-        </div>
-        <div id="pbInvGrid" class="pb-inv-grid"></div>
-      </div>
-    </div>
-
-    <div class="pb-foot">
-      <div id="pbStatus" class="pb-status">
-        Design your waves, test the puzzle and save it.
-      </div>
-      <div class="pb-row">
-        <button id="pbBtnDeleteSlot" class="danger">Reset/Clear Slot</button>
-        <button id="pbBtnTest" class="warn">▶ Test Puzzle Live</button>
-        <button id="pbBtnSave" class="run">💾 Save as Stage 6</button>
-      </div>
-    </div>
+  <section id="previewBox" hidden>
+    <h2>Browser verification preview</h2>
+    <p>
+      This isolated preview uses temporary test data.
+      Your existing saved puzzles are not modified.
+    </p>
+    <iframe id="preview" sandbox="allow-scripts"></iframe>
   </section>
-
-  <div class="hud">
-    <div class="bar">
-      <span class="pill">Phase: <strong id="phaseVal">PLANNING</strong></span>
-      <span class="pill">Clock: <strong id="clockVal">0.0s</strong></span>
-      <span class="pill">Retreated: <strong id="retreatedVal">0 / 0</strong></span>
-      <span class="pill">Placed: <strong id="placedVal">0</strong></span>
-    </div>
-    <div id="stageHint" class="muted"></div>
-  </div>
-
-  <div id="resultBanner" class="banner" hidden>
-    <span id="resultText"></span>
-    <div class="bar">
-      <button id="btnRetry" class="warn">↺ Edit Blueprint</button>
-      <button id="btnNext" class="run">Next Stage →</button>
-    </div>
-  </div>
-
-  <div class="grid">
-    <section class="board">
-      <div id="sandboxBar" class="sb" hidden>
-        <strong style="color:var(--wn)">🧪 Spawn</strong>
-        <select id="sbRow">
-          <option value="0">L1</option>
-          <option value="1">L2</option>
-          <option value="2" selected>L3</option>
-          <option value="3">L4</option>
-          <option value="4">L5</option>
-        </select>
-        <button data-sp="surveyor">+👷3</button>
-        <button data-sp="contractor">+🏃6</button>
-        <button data-sp="dumper">+🗑️5</button>
-        <button data-sp="sprayer">+🧴4</button>
-        <button data-sp="boss">+🚜10</button>
-        <button id="sbClear" class="danger">Clear</button>
-      </div>
-
-      <div class="wrap" id="boardWrap">
-        <canvas id="gameCanvas" width="1840" height="1080"></canvas>
-      </div>
-
-      <div class="bar" style="margin-top:7px">
-        <button id="btnFit">Fit Board</button>
-        <button id="btnLabels">Unit Names</button>
-        <span class="muted">Teal tiles = Chameleon ambush locations</span>
-      </div>
-
-      <div class="hint">
-        Select an animal and tap a tile to place it.
-        Tap the same animal again to remove it.
-        Swipe horizontally on mobile.
-      </div>
-
-      <div class="tl">
-        <strong>Incoming Developer Schedule</strong>
-        <div id="timelineItems" class="chips"></div>
-      </div>
-
-      <div id="logBox" class="log" hidden></div>
-    </section>
-
-    <aside class="side">
-      <div class="tabs">
-        <button id="tabAnimals" class="on">🐾 Animals (23)</button>
-        <button id="tabHumans">👷 Tycoons (5)</button>
-      </div>
-
-      <div id="inspectorBox" class="insp"></div>
-
-      <div id="animalPanel">
-        <button id="btnEraser" style="width:100%;margin:8px 0">
-          🧹 Eraser Tool
-        </button>
-        <div id="deckContainer" class="deck"></div>
-      </div>
-
-      <div id="humanPanel" class="hguide"
-           style="margin-top:8px" hidden></div>
-    </aside>
-  </div>
 </main>
 
-<script src="./js/puzzle_builder.js"></script>
-
 <script>
-window.addEventListener('error',event=>{
-  if(!event.message)return;
-  const box=document.getElementById('errBox');
-  if(box){
-    box.hidden=false;
-    box.textContent='JS error, line '+event.lineno+': '+event.message;
-  }
-  document.getElementById('loadingScreen').hidden=true;
-});
-
-(()=>{
 'use strict';
 
-const $=id=>document.getElementById(id);
-const PI=Math.PI,TAU=PI*2;
-const sin=Math.sin,cos=Math.cos;
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const DT=1/60;
-const ROWS=5,COLS=9;
-const W=920,H=540;
-const TOP=100,BOTTOM=496;
-const cv=$('gameCanvas');
-const ctx=cv.getContext('2d');
-const DPR=2;
-
-ctx.setTransform(DPR,0,0,DPR,0,0);
-
-const FAMS=[
-  'Chameleon','Mantis','Hedgehog','Bee','Ox','Pangolin'
-];
-
-const FCOL={
-  Chameleon:'#46dfbf',
-  Mantis:'#8ee86b',
-  Hedgehog:'#f3c46b',
-  Bee:'#ffe368',
-  Ox:'#ff965a',
-  Pangolin:'#82d2ff'
-};
-
 /* ============================================================
-   SPECIES DATABASE
+   ORIGINAL A2 FULL-BODY CHARACTER ART
+   This function is embedded directly into the recovered game.
+   It uses the original game canvas and simulation properties.
    ============================================================ */
 
-const SP={};
+function createHabitatArt(){
 
-function add(id,fam,name,short,ic,hp,c1,c2,sum,desc,extra={}){
-  SP[id]={
-    id,fam,name,short,ic,hp,c1,c2,sum,desc,
-    mc:8,minC:0,ins:0,inv:0,
-    ...extra
-  };
-}
+  const g=ctx;
 
-const tree={
-  inv:1,minC:1,cd:4,hold:2,chDmg:2,
-  dropShift:1,dropMode:'spot'
-};
+  const PI=Math.PI;
+  const TAU=PI*2;
+  const sin=Math.sin;
+  const cos=Math.cos;
 
-add('common_chameleon','Chameleon',
-  'Common Chameleon','Chameleon','🦎',0,
-  '#398c44','#b9e85e',
-  '2 damage · +1 right',
-  'Invincible tree. Captures an enemy from three rear ambush tiles. Holds for 2 seconds, deals 2 damage and drops it one tile right.',
-  {...tree});
+  const ink='#202c27';
+  const cream='#fff9df';
 
-add('parsons_chameleon','Chameleon',
-  "Parson's Chameleon","Parson's",'🌳',0,
-  '#157b72','#72ebcf',
-  '2 damage · +2 right',
-  'Invincible tree. Returns captured enemies two tiles right after a two-second hold.',
-  {...tree,dropShift:2});
+  const cache=new Map();
 
-add('panther_chameleon','Chameleon',
-  'Panther Chameleon','Panther','🎨',0,
-  '#168f84','#ff86b5',
-  '2 damage · Lane funnel',
-  'Redirects captured developers onto its own lane, one tile right of its tree. Combine with an Ox.',
-  {...tree,dropMode:'lane'});
-
-add('mellers_chameleon','Chameleon',
-  "Meller's Chameleon","Meller's",'👑',0,
-  '#668432','#ffdc58',
-  '3 damage · +1 right',
-  'A giant crested chameleon dealing 3 damage per capture. Can defeat a Surveyor in one ambush.',
-  {...tree,chDmg:3});
-
-add('common_mantis','Mantis',
-  'Common Mantis','Mantis','🦗',10,
-  '#4b9d47','#b6e867',
-  '10 HP · 1 damage/s',
-  'Grabs one developer to the right, dealing 1 damage per second for up to 5 seconds.',
-  {ins:1,dps:1,maxD:5,dur:5});
-
-add('giant_mantis','Mantis',
-  'Giant Asian Mantis','Giant Mantis','🪲',10,
-  '#739b32','#cfe875',
-  '10 HP · 1.6 damage/s',
-  'Powerful serrated forelegs capture one developer and deal up to 8 damage over 5 seconds.',
-  {ins:1,dps:1.6,maxD:8,dur:5});
-
-add('orchid_mantis','Mantis',
-  'Orchid Mantis','Orchid','🌸',10,
-  '#e679aa','#ffe2ef',
-  '10 HP · Stealth · 2/s',
-  'Disguises itself as a flower. Reveals its full body when grabbing a developer. Deals up to 10 damage.',
-  {ins:1,dps:2,maxD:10,dur:5,stl:1});
-
-add('common_hedgehog','Hedgehog',
-  'Common Hedgehog','Hedgehog','🦔',7,
-  '#795032','#efc395',
-  '7 HP · Spin + push',
-  'When struck, curls into a ball and damages nearby enemies to the right, above and below. Pushes them one tile.',
-  {rd:1});
-
-add('desert_hedgehog','Hedgehog',
-  'Desert Hedgehog','Desert Hog','🏜️',7,
-  '#b98143','#ffe2a0',
-  '7 HP · Toxin immune',
-  'Spins and pushes when attacked. Immune to toxin damage over time.',
-  {rd:1,toxImm:1});
-
-add('brandts_hedgehog','Hedgehog',
-  "Brandt's Hedgehog","Brandt's",'✴️',7,
-  '#293545','#aab7c6',
-  '7 HP · 2 damage + push',
-  'Strong dark quills deal 2 damage and push nearby enemies when attacked.',
-  {rd:2});
-
-add('greater_moonrat','Hedgehog',
-  'Greater Moonrat','Moonrat','🦡',7,
-  '#28313c','#f7f1df',
-  '7 HP · Push + slow',
-  'Deals 2 damage and pushes nearby enemies. Pushed targets are slowed by 50% for 2 seconds.',
-  {rd:2,slow:2});
-
-const hiveStats={ins:1,mc:0,cd:5,bd:2,st:3,bp:0};
-
-add('common_bee','Bee',
-  'Common Bee Hive','Bee Hive','🐝',5,
-  '#d99b20','#ffe572',
-  '5 HP · 2 + stun',
-  'Column 1 only. Launches homing bees every 5 seconds for 2 damage and a 3-second stun.',
-  {...hiveStats});
-
-add('carpenter_bee','Bee',
-  'Eastern Carpenter Bee','Carpenter','🪵',5,
-  '#84552d','#dfad6a',
-  '5 HP · Columns 1–3',
-  'A hollow wooden hive that can be placed in columns 1, 2 or 3. Deals 2 damage and stuns for 3 seconds.',
-  {...hiveStats,mc:2});
-
-add('japanese_bee','Bee',
-  'Japanese Honeybee','Japanese Bee','🔥',5,
-  '#de7821','#ffce74',
-  '5 HP · 3 + stun',
-  'Column 1 only. Launches a powerful swarm for 3 damage and 3 seconds of stun.',
-  {...hiveStats,bd:3});
-
-add('giant_bee','Bee',
-  'Giant Honeybee','Giant Bee','💨',5,
-  '#b57c1e','#ffe581',
-  '5 HP · Stun + push',
-  'Column 1 only. Deals 2 damage, stuns for 3 seconds and pushes the target one tile right.',
-  {...hiveStats,bp:1});
-
-const oxStats={tr:3,cdmg:3,ps:2,rcd:10};
-
-add('common_ox','Ox',
-  'Common Ox','Common Ox','🐂',12,
-  '#a45a32','#f5d2a0',
-  '12 HP · 3+ trigger',
-  'Charges when three enemies gather ahead in its lane. Deals 3 damage, pushes two tiles and smashes SOLD signs.',
-  {...oxStats});
-
-add('water_buffalo','Ox',
-  'Water Buffalo','Buffalo','🐃',15,
-  '#425669','#c6d8e1',
-  '15 HP · 3-tile push',
-  'Charges when three enemies gather ahead. Deals 3 damage and pushes them three tiles.',
-  {...oxStats,ps:3});
-
-add('gaur','Ox',
-  'Gaur','Gaur','🦬',15,
-  '#302723','#f6c765',
-  '15 HP · 5 damage',
-  'Heavy stampede dealing 5 damage and pushing enemies two tiles.',
-  {...oxStats,cdmg:5});
-
-add('musk_ox','Ox',
-  'Musk Ox','Musk Ox','🐏',14,
-  '#674734','#ecd3a7',
-  '14 HP · 2+ trigger',
-  'Requires only two enemies ahead to charge. Deals 3 damage and pushes two tiles.',
-  {...oxStats,tr:2});
-
-const wall={sim:1,mr:0,sq:0};
-
-add('common_pangolin','Pangolin',
-  'Common Pangolin','Pangolin','🛡️',15,
-  '#90623d','#dba976',
-  '15 HP · Status immune',
-  'A stationary defensive wall protected against status effects.',
-  {...wall});
-
-add('giant_pangolin','Pangolin',
-  'Giant Pangolin','Giant Pango','🪨',23,
-  '#526275','#a8bdcc',
-  '23 HP · Heavy armour',
-  'A heavily armoured wall with 23 HP and status immunity.',
-  {...wall});
-
-add('sunda_pangolin','Pangolin',
-  'Sunda Pangolin','Sunda','⚔️',15,
-  '#236b92','#8bd6f1',
-  '15 HP · Melee recoil',
-  'Sharp scales return 1 damage to melee attackers. Immune to status effects.',
-  {...wall,mr:1});
-
-add('ground_pangolin','Pangolin',
-  'Ground Pangolin','Ground P.','🌋',25,
-  '#a44c2b','#ffad5c',
-  '25 HP · Earthquake',
-  'Once its HP falls below 10, pushes all active developers one tile right. Activates once.',
-  {...wall,sq:10});
-
-/* ============================================================
-   TYCOON DATABASE
-   ============================================================ */
-
-const EN={
-  surveyor:{
-    name:'Surveyor',ic:'👷',role:'Scout',
-    col:'#f3c63a',coat:'#364b67',
-    hp:3,spd:.56,rng:.72,dmg:1,cd:1.25,
-    r:0,tox:0,im:1,lit:0,
-    speedLabel:'Normal (0.56)',
-    attackStyle:'Melee · 1 damage / 1.25s',
-    behavior:'Marches towards the sanctuary carrying a construction blueprint.',
-    counter:'Mantis grabs, Meller’s Chameleon or Japanese Honeybee.'
-  },
-  contractor:{
-    name:'Contractor',ic:'🏃',role:'Fast Bruiser',
-    col:'#ef5546',coat:'#35485b',
-    hp:6,spd:.82,rng:.72,dmg:1.5,cd:1.05,
-    r:0,tox:0,im:1,lit:0,
-    speedLabel:'Fast (0.82)',
-    attackStyle:'Melee · 1.5 damage / 1.05s',
-    behavior:'A fast construction worker attacking with a heavy crowbar.',
-    counter:'Bee stuns, Moonrat slows and Chameleon displacement.'
-  },
-  dumper:{
-    name:'Litter Dumper',ic:'🗑️',role:'Polluter',
-    col:'#c48aee',coat:'#753f9b',
-    hp:5,spd:.5,rng:.72,dmg:1,cd:1.25,
-    r:0,tox:0,im:1,lit:1,
-    speedLabel:'Steady (0.50)',
-    attackStyle:'Melee · Plants SOLD signs',
-    behavior:'Carries rubbish and plants a SOLD sign every 2.2 tiles of travel.',
-    counter:'Stop it early or use an Ox charge to smash the signs.'
-  },
-  sprayer:{
-    name:'Sprayer',ic:'🧴',role:'Exterminator',
-    col:'#b1dc42',coat:'#557d2b',
-    hp:4,spd:.48,rng:2.35,dmg:1,cd:1.5,
-    r:1,tox:1,im:2,lit:0,
-    speedLabel:'Slow (0.48)',
-    attackStyle:'Ranged · 2× vs insects',
-    behavior:'Fires toxic spray from 2.35 tiles away and poisons exposed animals.',
-    counter:'Orchid Mantis camouflage, Desert Hedgehog and Pangolins.'
-  },
-  boss:{
-    name:'Foreman',ic:'🚜',role:'Heavy Boss',
-    col:'#fb972b',coat:'#92522c',
-    hp:10,spd:.38,rng:.78,dmg:2,cd:1.15,
-    r:0,tox:0,im:1,lit:0,
-    speedLabel:'Slow Tank (0.38)',
-    attackStyle:'Melee · 2 damage / 1.15s',
-    behavior:'A powerful site boss carrying a heavy bulldozer bumper shield.',
-    counter:'Combine Bee stuns, Giant Mantis, Gaur and heavy Pangolins.'
+  function save(x,y,a,fn,sx=1,sy=sx){
+    g.save();
+    g.translate(x,y);
+    g.rotate(a);
+    g.scale(sx,sy);
+    g.lineCap='round';
+    g.lineJoin='round';
+    fn();
+    g.restore();
   }
-};
 
-/* ============================================================
-   ORIGINAL CAMPAIGN
-   ============================================================ */
+  function oval(x,y,rx,ry,color,edge=ink,w=1.35,a=0){
+    g.beginPath();
+    g.ellipse(x,y,rx,ry,a,0,TAU);
 
-const DEFAULT_STAGES=[
-  {
-    name:'Stage 1',
-    hint:'Use Panther Chameleon to funnel developers into the Ox lane.',
-    sb:0,
-    inv:{
-      common_chameleon:1,
-      parsons_chameleon:1,
-      panther_chameleon:1,
-      mell ers_chameleon:1,
-      common_ox:1,
-      common_mantis:1
-    },
-    waves:[
-      [1,1,'surveyor'],[1.8,3,'surveyor'],
-      [3,2,'contractor'],[4.5,1,'sprayer'],
-      [6,3,'dumper'],[7.5,2,'surveyor'],
-      [9.5,2,'contractor']
-    ]
-  },
-  {
-    name:'Stage 2',
-    hint:'Use Mantises, Hedgehogs and Bee stuns together.',
-    sb:0,
-    inv:{
-      common_mantis:2,
-      common_hedgehog:2,
-      common_bee:1,
-      common_pangolin:1
-    },
-    waves:[
-      [1,1,'surveyor'],[2.5,3,'surveyor'],
-      [5,2,'surveyor'],[6.5,1,'surveyor'],
-      [8.5,2,'surveyor'],[10.5,3,'surveyor']
-    ]
-  },
-  {
-    name:'Stage 3',
-    hint:'Gather three enemies on one lane to trigger an Ox charge.',
-    sb:0,
-    inv:{
-      common_ox:1,
-      common_pangolin:1,
-      common_hedgehog:2,
-      common_mantis:1,
-      common_bee:1
-    },
-    waves:[
-      [1,2,'dumper'],[2,1,'surveyor'],
-      [3,2,'surveyor'],[4,3,'surveyor'],
-      [6,2,'dumper'],[8,2,'surveyor'],
-      [10,1,'surveyor']
-    ]
-  },
-  {
-    name:'Stage 4',
-    hint:'Orchid Mantis hides from sprays. Pangolins ignore toxin.',
-    sb:0,
-    inv:{
-      orchid_mantis:2,
-      desert_hedgehog:2,
-      carpenter_bee:1,
-      sunda_pangolin:1,
-      giant_mantis:1
-    },
-    waves:[
-      [1,0,'sprayer'],[2.5,2,'contractor'],
-      [4.5,4,'sprayer'],[6.5,2,'sprayer'],
-      [9,1,'contractor'],[11,4,'surveyor']
-    ]
-  },
-  {
-    name:'Stage 5',
-    hint:'Combine Gaur, Musk Ox, Bee swarms and Chameleon ambushes.',
-    sb:0,
-    inv:{
-      panther_chameleon:1,
-      mell ers_chameleon:1,
-      giant_mantis:1,
-      orchid_mantis:1,
-      brandts_hedgehog:1,
-      greater_moonrat:1,
-      japanese_bee:1,
-      giant_bee:1,
-      gaur:1,
-      musk_ox:1,
-      water_buffalo:1,
-      giant_pangolin:1,
-      ground_pangolin:1
-    },
-    waves:[
-      [1,1,'boss'],[2,3,'contractor'],
-      [3,3,'dumper'],[4.5,0,'sprayer'],
-      [5.5,2,'surveyor'],[6.5,2,'contractor'],
-      [7.5,2,'surveyor'],[9.5,4,'sprayer'],
-      [11,1,'contractor'],[13,3,'boss']
-    ]
+    if(color){
+      g.fillStyle=color;
+      g.fill();
+    }
+
+    if(edge){
+      g.strokeStyle=edge;
+      g.lineWidth=w;
+      g.stroke();
+    }
   }
-];
 
-const SANDBOX={
-  name:'Sandbox Lab (All 23 ∞)',
-  hint:'Unlimited animals. Place your team and spawn developers.',
-  sb:1,
-  inv:Object.fromEntries(Object.keys(SP).map(k=>[k,99])),
-  waves:[[1.5,2,'surveyor'],[4,1,'sprayer'],[6.5,3,'contractor']]
-};
+  function path(d,color,edge=ink,w=1.35){
+    let p=cache.get(d);
 
-const PB=window.PuzzleBuilder;
+    if(!p){
+      p=new Path2D(d);
+      cache.set(d,p);
+    }
 
-const manager=PB
-  ? PB.createStageManager(DEFAULT_STAGES,SANDBOX)
-  : null;
+    if(color){
+      g.fillStyle=color;
+      g.fill(p);
+    }
 
-let stages=manager
-  ? manager.getAllStages()
-  : [...DEFAULT_STAGES,{...SANDBOX,isSandbox:true}];
-
-let stageIndex=0;
-let draft=null;
-let phase='planning';
-let speed=1;
-let selected='common_chameleon';
-let selectedHuman='surveyor';
-let tab='animals';
-let eraser=false;
-let hover=null;
-let labels=false;
-
-let simT=0;
-let visualT=0;
-let studioT=0;
-let nextId=1;
-let accumulator=0;
-let previousMs=0;
-
-let blueprint=[];
-let units=[];
-let enemies=[];
-let swarms=[];
-let sprays=[];
-let signs=[];
-let effects=[];
-let waves=[];
-let retreats=0;
-let builder=null;
-
-const stage=()=>draft||stages[stageIndex];
-const active=e=>!e.ret&&!e.held;
-
-function remaining(id){
-  return stage().sb
-    ? 99
-    : Math.max(0,(stage().inv[id]||0)-
-        blueprint.filter(b=>b.id===id).length);
-}
-
-/* ============================================================
-   PERSPECTIVE PROJECTION
-   ============================================================ */
-
-function project(row,col){
-  const t=row/ROWS;
-  const f=clamp(t,0,1.15);
-  const left=106-54*t;
-  const right=782+52*t;
-
-  return{
-    x:left+(right-left)*col/COLS,
-    y:TOP+(BOTTOM-TOP)*Math.pow(f,1.12),
-    s:.8+.3*f
-  };
-}
-
-function cellFromEvent(ev){
-  const rect=cv.getBoundingClientRect();
-  const x=(ev.clientX-rect.left)*W/rect.width;
-  const y=(ev.clientY-rect.top)*H/rect.height;
-
-  if(y<TOP||y>=BOTTOM)return null;
-
-  const t=Math.pow((y-TOP)/(BOTTOM-TOP),1/1.12);
-  const left=106-54*t;
-  const right=782+52*t;
-
-  const r=Math.floor(t*ROWS);
-  const c=Math.floor((x-left)/(right-left)*COLS);
-
-  return r>=0&&r<ROWS&&c>=0&&c<COLS?{r,c}:null;
-}
-
-function ambushSpots(r,c){
-  return [
-    {r:r-1,c:c-1},
-    {r:r,c:c-2},
-    {r:r+1,c:c-1}
-  ].filter(p=>p.r>=0&&p.r<ROWS&&p.c>=0&&p.c<COLS);
-}
-
-/* ============================================================
-   GRAPHICS ENGINE
-   ============================================================ */
-
-let g=ctx;
-let artT=0;
-const INK='#222b24';
-const paths=new Map();
-
-function group(x,y,angle,draw,sx=1,sy=sx){
-  g.save();
-  g.translate(x,y);
-  g.rotate(angle);
-  g.scale(sx,sy);
-  g.lineCap='round';
-  g.lineJoin='round';
-  draw();
-  g.restore();
-}
-
-function oval(x,y,rx,ry,fill,border=INK,width=1.5,rotation=0){
-  g.beginPath();
-  g.ellipse(x,y,rx,ry,rotation,0,TAU);
-  if(fill){
-    g.fillStyle=fill;
-    g.fill();
+    if(edge){
+      g.strokeStyle=edge;
+      g.lineWidth=w;
+      g.stroke(p);
+    }
   }
-  if(border){
-    g.strokeStyle=border;
-    g.lineWidth=width;
+
+  function line(color,w,...v){
+    g.beginPath();
+    g.moveTo(v[0],v[1]);
+
+    for(let i=2;i<v.length;i+=2){
+      g.lineTo(v[i],v[i+1]);
+    }
+
+    g.strokeStyle=color;
+    g.lineWidth=w;
+    g.lineCap='round';
+    g.lineJoin='round';
     g.stroke();
   }
-}
 
-function shape(d,fill,border=INK,width=1.5){
-  let p=paths.get(d);
-  if(!p){
-    p=new Path2D(d);
-    paths.set(d,p);
-  }
-  if(fill){
-    g.fillStyle=fill;
-    g.fill(p);
-  }
-  if(border){
-    g.strokeStyle=border;
-    g.lineWidth=width;
-    g.stroke(p);
-  }
-}
-
-function line(color,width,...coords){
-  g.beginPath();
-  g.moveTo(coords[0],coords[1]);
-  for(let i=2;i<coords.length;i+=2){
-    g.lineTo(coords[i],coords[i+1]);
-  }
-  g.strokeStyle=color;
-  g.lineWidth=width;
-  g.lineCap='round';
-  g.lineJoin='round';
-  g.stroke();
-}
-
-function limb(color,width,...coords){
-  line(INK,width+2,...coords);
-  line(color,width,...coords);
-}
-
-function rect(x,y,w,h,fill,border=null){
-  g.fillStyle=fill;
-  g.fillRect(x,y,w,h);
-  if(border){
-    g.strokeStyle=border;
-    g.lineWidth=1.3;
-    g.strokeRect(x,y,w,h);
-  }
-}
-
-function gradient(y1,y2,a,b){
-  const grad=g.createLinearGradient(0,y1,0,y2);
-  grad.addColorStop(0,a);
-  grad.addColorStop(1,b);
-  return grad;
-}
-
-function caption(value,x,y,color='#fff',size=11){
-  g.save();
-  g.font=`800 ${size}px system-ui`;
-  g.textAlign='center';
-  g.textBaseline='middle';
-  g.strokeStyle='rgba(13,25,17,.9)';
-  g.lineWidth=3;
-  g.strokeText(value,x,y);
-  g.fillStyle=color;
-  g.fillText(value,x,y);
-  g.restore();
-}
-
-function star(x,y,r,color='#ffe35e'){
-  g.beginPath();
-  for(let i=0;i<10;i++){
-    const a=-PI/2+i*PI/5;
-    const radius=i%2?r*.42:r;
-    const px=x+cos(a)*radius;
-    const py=y+sin(a)*radius;
-    if(i===0)g.moveTo(px,py);
-    else g.lineTo(px,py);
-  }
-  g.closePath();
-  g.fillStyle=color;
-  g.fill();
-  g.strokeStyle='#94651d';
-  g.lineWidth=.8;
-  g.stroke();
-}
-
-function eye(x,y,r,dir=1,state='idle'){
-  if(state==='hurt'||sin(artT*2.6)>.994){
-    line(INK,1.7,x-r*.7,y-1,x+1,y+1,x-r*.65,y+2);
-    return;
+  function limb(color,w,...v){
+    line(ink,w+2,...v);
+    line(color,w,...v);
   }
 
-  oval(x,y,r,r*1.1,'#fffced');
+  function box(x,y,w,h,color,edge=ink){
+    g.fillStyle=color;
+    g.fillRect(x,y,w,h);
 
-  if(state==='critical'){
+    if(edge){
+      g.strokeStyle=edge;
+      g.lineWidth=1.2;
+      g.strokeRect(x,y,w,h);
+    }
+  }
+
+  function grad(y1,y2,a,b){
+    const c=g.createLinearGradient(0,y1,0,y2);
+    c.addColorStop(0,a);
+    c.addColorStop(1,b);
+    return c;
+  }
+
+  function star(x,y,r,color='#ffe769'){
     g.beginPath();
-    for(let i=0;i<=28;i++){
-      const a=i*.36;
-      const rr=r*.75*i/28;
-      const px=x+cos(a)*rr;
-      const py=y+sin(a)*rr;
+
+    for(let i=0;i<10;i++){
+      const a=-PI/2+i*PI/5;
+      const k=i%2?r*.43:r;
+
+      const px=x+cos(a)*k;
+      const py=y+sin(a)*k;
+
       if(i===0)g.moveTo(px,py);
       else g.lineTo(px,py);
     }
-    g.strokeStyle=INK;
-    g.lineWidth=1.2;
+
+    g.closePath();
+    g.fillStyle=color;
+    g.fill();
+    g.strokeStyle='#946e21';
+    g.lineWidth=.8;
     g.stroke();
-    return;
   }
 
-  oval(x+dir*r*.29,y+.1,r*.52,r*.68,'#18251b',null);
-  oval(x+dir*r*.18,y-r*.28,r*.19,r*.2,'#fff',null);
+  function eye(x,y,r,dir,state,t){
+    if(state==='hurt'||
+       (state==='idle'&&sin(t*2.4)>.995)){
 
-  if(state==='attack'){
-    line(INK,2,
-      x-dir*r,y-r*1.35,
-      x+dir*r*.77,y-r*.68);
-  }
-}
+      line(ink,1.6,
+        x-r*.8,y-1.4,
+        x+r*.25,y,
+        x-r*.8,y+1.5);
 
-function shadow(x,y,rx,ry,lift=0){
-  const k=Math.max(.42,1-lift*.012);
-  oval(x+4,y+3,rx*1.2*k,ry*1.1*k,
-    'rgba(9,25,12,.18)',null);
-  oval(x+1,y+1,rx*.86*k,ry*.78*k,
-    'rgba(8,20,11,.38)',null);
-}
+      return;
+    }
 
-function expression(u){
-  if(u.previewState)return u.previewState;
-  if(u.ret||(!u.s.inv&&u.hp<=u.s.hp*.25))return 'critical';
-  if(u.flash>0||u.spin>0)return 'hurt';
-  if(u.target||u.attack>0||u.charging)return 'attack';
-  return 'idle';
-}
+    oval(x,y,r,r*1.1,cream,ink,1.15);
 
-/* ============================================================
-   FULL BODY MANTIS
-   ============================================================ */
+    if(state==='critical'){
+      g.beginPath();
 
-function drawMantis(u,target){
-  const s=u.s;
-  const giant=s.id==='giant_mantis';
-  const orchid=s.id==='orchid_mantis';
-  const state=expression(u);
-  const attacking=state==='attack'||!!u.target;
+      for(let i=0;i<32;i++){
+        const a=i*.39;
+        const k=r*.82*i/31;
+        const px=x+cos(a)*k;
+        const py=y+sin(a)*k;
 
-  const t=artT;
-  const breathing=sin(t*3.7)*.75;
-  const lean=attacking?3+sin(t*12)*1.5:sin(t*2.5)*.8;
-  const recoil=state==='hurt'?-3:0;
-
-  const main=s.c1;
-  const light=s.c2;
-  const dark=orchid?'#9b4a74':giant?'#496822':'#2e7439';
-
-  /* Orchid camouflage */
-
-  if(u.stealth&&!u.previewState){
-    const sway=sin(t*2.4)*2;
-
-    limb('#489442',3.5,0,0,2,-18,sway,-31);
-
-    oval(-6,-12,8,3.5,'#77bf5b',INK,1,-.4);
-    oval(7,-20,8,3.5,'#96d66e',INK,1,.5);
-
-    group(sway,-34,sin(t*2.4)*.08,()=>{
-      for(let i=0;i<6;i++){
-        const a=i*TAU/6;
-        oval(cos(a)*10,sin(a)*9,10,6,
-          i%2?'#ffe4ed':'#f7a8c8',
-          '#a84c80',1.3,a);
+        if(!i)g.moveTo(px,py);
+        else g.lineTo(px,py);
       }
 
-      oval(0,0,6,6,'#ffe698');
+      g.strokeStyle=ink;
+      g.lineWidth=1.15;
+      g.stroke();
 
-      if(sin(t*1.9)>.35){
-        eye(-2.5,0,2.4,1);
-        eye(3,0,2.4,1);
-      }
-    });
-    return;
+      return;
+    }
+
+    oval(x+dir*r*.28,y+.15,
+      r*.53,r*.7,'#17251c',null);
+
+    oval(x+dir*r*.15,y-r*.31,
+      r*.2,r*.22,'#fff',null);
+
+    if(state==='attack'){
+      line(ink,1.7,
+        x-dir*r,y-r*1.2,
+        x+dir*r*.78,y-r*.68);
+    }
   }
 
-  const hx=7+lean+recoil;
-  const hy=-42+breathing;
+  function mood(u){
+    if(u.ret||(!u.s.inv&&u.hp<=u.mhp*.25)){
+      return 'critical';
+    }
 
-  /* Four walking legs, with knees and feet */
+    if(u.fl>0||u.spin>0)return 'hurt';
 
-  const legs=[
-    [-10,-17,-23,-24,-30,-2],
-    [-5,-17,-14,-11,-17,-1],
-    [0,-17,7,-12,5,-1],
-    [2,-16,17,-13,21,-1]
-  ];
+    if(u.gt!==null||
+       u.cTarget!==null||
+       u.atkAnim>0||
+       u.ox==='chg'){
+      return 'attack';
+    }
 
-  legs.forEach((leg,i)=>{
-    const [ax,ay,kx,ky,fx,fy]=leg;
-    const movement=sin(t*3+i)*.65;
+    return 'idle';
+  }
 
-    limb(i%2?main:dark,2.7,
-      ax,ay+breathing,
-      kx,ky+movement,
-      fx,fy);
+  /* ==========================================================
+     MANTIS
+     Four supporting legs + two grasping forelegs.
+     All body parts drawn independently.
+     ========================================================== */
 
-    oval(kx,ky+movement,2,2,light,INK,.9);
+  function mantis(u,t,target){
 
-    line(INK,1.8,fx,fy,fx+4,fy);
-    line(light,.8,ax,ay+breathing,kx,ky+movement);
-  });
+    const giant=u.id==='giant_mantis';
+    const orchid=u.id==='orchid_mantis';
 
-  /* Segmented abdomen */
+    const state=mood(u);
+    const grabbing=!!target;
 
-  group(-8,-18+breathing,-.24,()=>{
-    const body=gradient(-10,10,light,dark);
+    const dark=orchid?'#9e4e76':
+      giant?'#44672b':'#26713e';
 
-    shape(
-      'M-21 -3 Q-13 -13 0 -10 Q12 -8 14 0 Q5 10 -9 7 Q-18 5 -21 -3 Z',
-      body,INK,1.7
-    );
+    const mid=orchid?'#e990b7':
+      giant?'#82a541':'#55ad54';
 
-    for(let i=0;i<3;i++){
-      group(-13+i*5,0,0,()=>{
-        shape('M0 -6 Q4 0 0 5',null,dark,1);
+    const light=orchid?'#ffe3ef':
+      giant?'#d4ed7b':'#b5ee83';
+
+    const breathe=sin(t*3.4)*.65;
+
+    const lean=grabbing?
+      3+sin(t*12)*1.4:
+      sin(t*2.2)*.65;
+
+    const hx=7+lean-(u.fl>0?2.5:0);
+    const hy=-38+breathe;
+
+    /* Original Orchid Mantis camouflage mechanic */
+
+    if(u.stl&&!u.ret){
+      const sway=sin(t*2.4)*1.5;
+
+      limb('#438e42',3,
+        0,0,1,-14,sway,-26);
+
+      oval(-6,-10,8,3.5,
+        '#7ec95b',ink,1,-.45);
+
+      oval(7,-16,8,3.5,
+        '#99d974',ink,1,.45);
+
+      save(sway,-28,sin(t*2.2)*.06,()=>{
+
+        for(let i=0;i<6;i++){
+          const a=i*TAU/6;
+
+          oval(cos(a)*9,sin(a)*8,
+            9,5.8,
+            i%2?'#fff2f8':'#f6a8cd',
+            '#a7507d',1.2,a);
+        }
+
+        oval(0,0,5,5,'#ffe477');
+
+        if(sin(t*2)>.65){
+          eye(-2.4,0,2,1,'idle',t);
+          eye(2.4,0,2,1,'idle',t);
+        }
       });
+
+      return;
     }
 
-    /* Folded wings */
+    /* Supporting walking legs */
 
-    shape(
-      'M-20 -4 Q-7 -14 9 -6 Q4 0 -16 1 Z',
-      orchid?'#fff0f6':light,INK,1.1
-    );
+    const legs=[
+      [-11,-15,-24,-23,-30,-1],
+      [-7,-16,-15,-11,-17,0],
+      [-2,-15,5,-11,3,0],
+      [1,-15,15,-13,20,-1]
+    ];
 
-    shape(
-      'M-16 -4 Q-5 -8 8 -6',
-      null,'rgba(255,255,255,.75)',1
-    );
+    legs.forEach((leg,i)=>{
+      const [ax,ay,kx,ky,fx,fy]=leg;
 
-    line(dark,.9,-15,-3,2,-4);
-  });
+      const wave=sin(t*3.2+i*1.7)*.65;
+      const step=u.ret?sin(t*17+i*PI/2)*3:0;
 
-  /* Long prothorax */
+      limb(i%2?mid:dark,2.65,
+        ax,ay+breathe,
+        kx+step*.5,ky+wave,
+        fx+step,fy);
 
-  const neckX=hx-2;
-  const neckY=hy+7;
+      oval(kx+step*.5,ky+wave,
+        1.95,1.95,light,ink,.9);
 
-  limb(main,giant?9:7.5,
-    0,-18+breathing,
-    neckX,neckY);
+      line(ink,1.7,
+        fx+step,fy,
+        fx+step+3.7,fy);
 
-  line(light,3,
-    -1,-20+breathing,
-    neckX-1,neckY);
+      line(light,.8,
+        ax,ay+breathe,
+        kx+step*.5,ky+wave);
+    });
 
-  oval(1,-21+breathing,6,5,main);
-  oval(0,-22+breathing,3.5,2,light,null);
+    /* Long segmented abdomen */
 
-  /* Orchid decorative petal lobes */
+    save(-9,-17+breathe,-.20,()=>{
 
-  if(orchid){
-    oval(-4,-26,8,4.5,'#fff5fa',INK,1.2,-1);
-    oval(11,-28,8,4.5,'#ffe4ee',INK,1.2,.7);
-  }
-
-  /* Articulated grasping arms */
-
-  function foreleg(side){
-    const cycle=sin(t*17+side*1.8);
-    const shoulderX=hx-2;
-    const shoulderY=hy+11+side*2.7;
-
-    let wristX,wristY,elbowX,elbowY;
-
-    if(attacking){
-      const reach=target?target.x:54;
-      wristX=Math.max(23,reach-8+cycle*2);
-      wristY=(target?target.y:-25)+side*(5+cycle*1.8);
-      elbowX=shoulderX+(wristX-shoulderX)*.48;
-      elbowY=shoulderY+side*9-4+cycle*2;
-    }else{
-      elbowX=18+side*2+lean;
-      elbowY=-34+side*5+sin(t*3+side);
-      wristX=14+side*3+lean;
-      wristY=-19+side*3+sin(t*3+side);
-    }
-
-    limb(side<0?dark:main,giant?4.5:3.8,
-      shoulderX,shoulderY,
-      elbowX,elbowY);
-
-    oval(elbowX,elbowY,2.8,2.8,light);
-
-    limb(light,giant?5:4,
-      elbowX,elbowY,
-      wristX,wristY);
-
-    line('rgba(255,255,255,.55)',1.1,
-      elbowX-1,elbowY-1,
-      wristX-1,wristY-1);
-
-    /* Serrated blade */
-
-    group(wristX,wristY,attacking?side*.25:-.35,()=>{
-      shape(
-        'M-3 -2 Q8 -5 10 1 Q11 9 1 13 L4 7 L1 8 L3 4 L0 5 L-2 2 Z',
-        orchid?'#fff7fb':'#e1f4a2',
-        INK,1.3
+      path(
+        'M-21 -3 Q-15 -11 -2 -10 Q10 -9 14 -1 Q8 9 -6 8 Q-17 6 -21 -3 Z',
+        grad(-10,9,light,dark),
+        ink,1.7
       );
 
-      shape(
-        'M1 -1 Q7 -2 7 3',
-        null,'#ffffff',1
+      for(let i=0;i<4;i++){
+        save(-14+i*5,0,0,()=>{
+          path(
+            'M0 -5 Q3 0 0 5',
+            null,dark,1
+          );
+        });
+      }
+
+      /* Folded wings */
+
+      path(
+        'M-20 -4 Q-6 -14 10 -6 Q6 -1 -15 1 Z',
+        orchid?'#fff0f7':light,
+        ink,1.15
       );
+
+      path(
+        'M-16 -4 Q-7 -8 7 -6',
+        null,'#ffffffaa',1.1
+      );
+
+      line(dark,.85,-15,-3,2,-4);
 
       if(giant){
-        line(dark,1,0,0,4,2,1,4);
+        line('#649133',1.2,-10,-7,-4,-3,4,-6);
       }
-    },1,side);
+    });
+
+    /* Prothorax and shoulder plates */
+
+    limb(mid,giant?8.5:7,
+      0,-16+breathe,
+      hx-2,hy+7);
+
+    line(light,2.7,
+      -1,-18+breathe,
+      hx-3,hy+7);
+
+    oval(0,-19+breathe,6,5,mid);
+    oval(-1,-20+breathe,3.4,2,light,null);
+
+    if(orchid){
+      oval(-4,-23,8,4.5,
+        '#fff5fa',ink,1.2,-1);
+
+      oval(10,-25,8,4.5,
+        '#ffe4ee',ink,1.2,.7);
+    }
+
+    /* Individually articulated raptorial forelegs */
+
+    function claw(side){
+
+      const wave=sin(t*16+side*1.8);
+
+      const ax=hx-2;
+      const ay=hy+10+side*2.5;
+
+      let ex,ey,wx,wy;
+
+      if(grabbing){
+        wx=Math.max(14,target.x-9+wave*1.6);
+        wy=target.y+side*(5+wave*1.5);
+
+        ex=ax+(wx-ax)*.47;
+        ey=ay+side*8-3+wave*1.5;
+      }else{
+        ex=18+lean+side*2;
+        ey=-31+side*4+sin(t*3+side);
+        wx=14+lean+side*3;
+        wy=-17+side*3+sin(t*3+side);
+      }
+
+      limb(side<0?dark:mid,giant?4.3:3.7,
+        ax,ay,ex,ey);
+
+      oval(ex,ey,2.6,2.6,light);
+
+      limb(light,giant?4.8:4,
+        ex,ey,wx,wy);
+
+      line('#ffffff88',1,
+        ex-1,ey-1,wx-1,wy-1);
+
+      /* Curved serrated blade */
+
+      save(wx,wy,
+        grabbing?side*.22:-.33,
+        ()=>{
+
+          path(
+            'M-3 -2 Q7 -5 10 1 Q11 8 1 12 L4 7 L1 8 L3 4 L0 5 L-2 2 Z',
+            orchid?'#fff7fc':'#e1f5ab',
+            ink,1.3
+          );
+
+          path(
+            'M1 -1 Q7 -2 7 3',
+            null,'#fff',1
+          );
+
+          if(giant){
+            line(dark,1,0,0,4,2,1,4);
+          }
+
+        },1,side);
+    }
+
+    claw(-1);
+
+    /* Head */
+
+    save(hx,hy,
+      state==='hurt'?-.16:
+      sin(t*2.2)*.035,
+      ()=>{
+
+        /* Two independently moving antennae */
+
+        const a=sin(t*4.3)*1.7;
+        const b=sin(t*3.7+1)*1.8;
+
+        g.beginPath();
+        g.moveTo(-4,-7);
+        g.quadraticCurveTo(-6,-14,-11+a,-18);
+        g.strokeStyle=ink;
+        g.lineWidth=1.35;
+        g.stroke();
+
+        g.beginPath();
+        g.moveTo(3,-8);
+        g.quadraticCurveTo(7,-16,15+b,-18);
+        g.strokeStyle=ink;
+        g.lineWidth=1.35;
+        g.stroke();
+
+        oval(-11+a,-18,.9,.9,dark,null);
+        oval(15+b,-18,.9,.9,dark,null);
+
+        /* Triangular facial structure */
+
+        path(
+          'M-12 -5 Q-10 -12 0 -11 Q11 -12 14 -4 L11 4 L5 10 Q1 12 -4 9 L-10 4 Z',
+          grad(-11,11,light,mid),
+          ink,1.7
+        );
+
+        path(
+          'M-4 -7 Q2 -10 6 -7 L8 2 Q5 7 1 7 L-3 3 Z',
+          light,dark,.85
+        );
+
+        oval(-8,-3,6.5,7.3,
+          light,ink,1.35,-.25);
+
+        oval(10,-3,5.4,6.6,
+          light,ink,1.35,.15);
+
+        if(state==='critical'){
+          eye(-8,-3,4.7,1,state,t);
+          eye(10,-3,4.1,1,state,t);
+        }else if(state==='hurt'||sin(t*2.7)>.995){
+
+          line(ink,1.7,-12,-5,-7,-2,-12,0);
+          line(ink,1.7,13,-5,8,-2,13,0);
+
+        }else{
+
+          oval(-7,-2,2.6,3.7,'#253e21',null);
+          oval(11,-2,2.1,3.3,'#253e21',null);
+
+          oval(-8,-4,1.2,1.4,'#fff',null);
+          oval(10,-4,1,1.2,'#fff',null);
+
+          oval(-10,-6,2,1.2,'#ffffff99',null);
+          oval(9,-6,1.7,.9,'#ffffff99',null);
+
+          if(grabbing){
+            line(ink,2,-14,-9,-4,-5);
+            line(ink,2,14,-9,7,-5);
+          }
+        }
+
+        /* Mandibles */
+
+        if(grabbing||state==='critical'){
+          oval(3,7,4.3,3.5,'#76363c');
+
+          path(
+            'M-1 5 L1 8 L3 5 L5 8 L7 5 Z',
+            '#fff5cf',ink,.65
+          );
+        }else{
+          line(ink,1.3,0,7,3,8,6,7);
+        }
+
+        path(
+          'M-3 5 Q-5 11 1 12 L0 9 Z',
+          light,ink,1
+        );
+
+        path(
+          'M8 5 Q11 10 6 12 L7 9 Z',
+          light,ink,1
+        );
+
+        if(state==='hurt'){
+          oval(-15,0,1.7,3.3,
+            '#8cd6ff','#31769a',.8);
+        }
+
+      },giant?1.04:.93);
+
+    claw(1);
   }
 
-  foreleg(-1);
+  /* ==========================================================
+     CHAMELEON FAMILY
+     ========================================================== */
 
-  /* Independent head and antennae */
+  function chameleon(u,t,target){
 
-  group(hx,hy,
-    state==='hurt'?-.15:sin(t*2.2)*.035,
-    ()=>{
+    const a=u.s.c1;
+    const b=u.s.c2;
+    const state=mood(u);
 
-      const wiggle=sin(t*4.3)*2;
+    const giant=u.id==='mellers_chameleon';
+    const panther=u.id==='panther_chameleon';
+    const parsons=u.id==='parsons_chameleon';
 
-      g.beginPath();
-      g.moveTo(-4,-7);
-      g.quadraticCurveTo(-6,-17,-12+wiggle,-23);
-      g.strokeStyle=INK;
-      g.lineWidth=1.5;
-      g.stroke();
+    const sway=sin(t*2.2)*1.5;
+    const holding=u.cTarget!==null;
 
-      g.beginPath();
-      g.moveTo(3,-8);
-      g.quadraticCurveTo(7,-19,15+wiggle,-22);
-      g.strokeStyle=INK;
-      g.lineWidth=1.5;
-      g.stroke();
+    /* Branching trunk */
 
-      oval(-12+wiggle,-23,1,1,dark,null);
-      oval(15+wiggle,-22,1,1,dark,null);
+    path(
+      'M-10 1 L-5 -16 L-7 -34 L0 -41 L7 -32 L5 -15 L11 1 Z',
+      '#88552e'
+    );
 
-      /* Green triangular head inspired by your portrait */
+    path(
+      'M1 0 L0 -30 L6 -33 L5 -15 L11 1 Z',
+      '#543722',null
+    );
 
-      shape(
-        'M-12 -5 Q-9 -13 1 -11 Q12 -12 14 -4 L11 4 L5 10 Q1 13 -4 9 L-10 4 Z',
-        gradient(-11,11,light,main),INK,1.8
-      );
+    line('#d39b5c',1.8,-5,-5,-3,-18,-5,-29);
 
-      shape(
-        'M-4 -7 Q2 -10 6 -7 L8 2 Q5 7 1 7 L-3 3 Z',
-        light,dark,.9
-      );
+    limb('#895930',4,-4,-5,-16,0);
+    limb('#895930',4,3,-6,16,0);
 
-      /* Large insect eyes */
+    save(sway,0,0,()=>{
 
-      oval(-8,-3,6.5,7.5,light,INK,1.4,-.25);
-      oval(10,-3,5.4,6.8,light,INK,1.4,.15);
+      oval(-15,-46,15,13,'#245e36');
+      oval(16,-46,16,15,'#286842');
+      oval(0,-55,20,14,'#368447');
 
-      if(state==='critical'){
-        eye(-8,-3,4.7,1,'critical');
-        eye(10,-3,4.1,1,'critical');
-      }else if(state==='hurt'||sin(t*2.7)>.994){
-        line(INK,1.7,-12,-5,-7,-2,-12,0);
-        line(INK,1.7,13,-5,8,-2,13,0);
-      }else{
-        oval(-7,-2,2.6,3.7,'#243c20',null);
-        oval(11,-2,2.1,3.3,'#243c20',null);
+      oval(-9,-57,11,7,'#65ad56',null);
+      oval(11,-51,10,8,'#499f50',null);
 
-        oval(-8,-4,1.2,1.4,'#fff',null);
-        oval(10,-4,1,1.2,'#fff',null);
+      for(let i=0;i<6;i++){
+        oval(-22+i*9,-53-cos(i)*5,
+          4.3,2.4,'#a3d977',null,0,sin(t+i)*.35);
+      }
+    });
 
-        oval(-10,-6,2,1.2,'#ffffff99',null,-0);
-        oval(9,-6,1.7,.9,'#ffffff99',null);
+    limb('#a57340',5.5,-24,-29,7,-30,25,-32);
 
-        if(attacking){
-          line(INK,2.1,-14,-9,-4,-5);
-          line(INK,2.1,14,-9,7,-5);
+    if(target&&u.tAnim>0){
+
+      const k=Math.max(0,Math.min(1,
+        (.30-u.tAnim)/.10,
+        u.tAnim/.20));
+
+      const tx=-23+(target.x+23)*k;
+      const ty=-39+(target.y+39)*k;
+
+      limb('#ed669a',4,-23,-39,tx,ty);
+      line('#ffbed8',1.3,-23,-40,tx,ty-1);
+      oval(tx,ty,5,4,'#ff90b3');
+    }
+
+    save(0,sin(t*3.6)*.65,0,()=>{
+
+      /* Curled tail */
+
+      save(12,-38,sin(t*3)*.1,()=>{
+
+        const d=
+          'M0 0 C19 -10 19 12 8 10 C-1 9 1 -1 7 1 C12 2 10 7 6 6';
+
+        path(d,null,ink,6.2);
+        path(d,null,b,3.6);
+      });
+
+      /* Four gripping feet */
+
+      limb(a,2.6,-8,-40,-14,-33,-17,-30);
+      limb(a,2.6,6,-40,12,-33,16,-31);
+
+      oval(0,-42,giant?18:15,giant?10:8.5,
+        grad(-51,-32,b,a));
+
+      oval(0,-38,11,3.5,b,null);
+
+      limb(b,2.8,-5,-38,-8,-30,-12,-29);
+      limb(b,2.8,8,-38,10,-30,14,-30);
+
+      for(let i=0;i<4;i++){
+        if(panther){
+          line(i%2?'#f167a4':'#b5f8dc',2.5,
+            -6+i*5,-49,-9+i*5,-41);
+        }else{
+          oval(-4+i*4,-44,1.6,1.6,b,null);
         }
       }
 
-      /* Mandibles */
+      if(giant){
+        path(
+          'M-12 -48 L-9 -56 L-5 -49 L0 -58 L5 -49 L9 -55 L13 -46 Z',
+          '#f7d54b'
+        );
+      }
 
-      if(attacking||state==='critical'){
-        oval(3,7,4.6,3.7,'#75383e');
-        shape('M-1 5 L1 8 L3 5 L5 8 L7 5 Z','#fff5cf',INK,.6);
+      if(holding){
+        oval(-13,-36,9,8+sin(t*8),
+          '#f9a6b8',ink,1.3);
+
+        oval(-15,-38,4,3,'#ffd7d9',null);
+      }
+
+      oval(-15,-44,giant?12:10,9,b);
+
+      if(parsons){
+        limb('#bef5d8',2.5,-20,-48,-27,-54);
+        limb('#bef5d8',2.5,-21,-45,-28,-47);
+      }
+
+      oval(-15,-46,6.8,6.8,a);
+      eye(-15,-46,4.7,
+        holding?-1:sin(t*2),state,t);
+
+      if(holding){
+        oval(-22,-40,3,2,'#802545');
       }else{
-        line(INK,1.4,0,7,3,8,6,7);
+        line(ink,1.3,-24,-41,-19,-40,-15,-41);
       }
-
-      shape('M-3 5 Q-5 11 1 12 L0 9 Z',light,INK,1);
-      shape('M8 5 Q11 10 6 12 L7 9 Z',light,INK,1);
-
-      if(state==='hurt'){
-        oval(-15,0,1.7,3.4,'#8cd6ff','#31769a',.8);
-      }
-    },
-    giant?1.05:.94
-  );
-
-  foreleg(1);
-
-  if(attacking&&target){
-    const a=t*8;
-    line('#f0ffc2',1.3,
-      target.x-6,target.y-8+sin(a)*3,
-      target.x-1,target.y+5+sin(a)*3);
+    });
   }
-}
 
-/* ============================================================
-   CHAMELEON FAMILY
-   ============================================================ */
+  /* ==========================================================
+     HEDGEHOG AND MOONRAT FAMILY
+     ========================================================== */
 
-function drawChameleon(u,target){
-  const s=u.s,t=artT;
-  const state=expression(u);
-  const holding=!!u.target||state==='attack';
-  const parsons=s.id==='parsons_chameleon';
-  const panther=s.id==='panther_chameleon';
-  const giant=s.id==='mellers_chameleon';
+  function hedgehog(u,t){
 
-  const sway=sin(t*2.2)*1.6;
-  const breathe=sin(t*4)*.7;
+    const a=u.s.c1;
+    const b=u.s.c2;
 
-  /* Tree canopy */
+    const moon=u.id==='greater_moonrat';
+    const desert=u.id==='desert_hedgehog';
+    const dark=u.id==='brandts_hedgehog';
 
-  group(sway,0,0,()=>{
-    oval(-16,-47,15,13,'#245d36');
-    oval(16,-47,16,15,'#286842');
-    oval(0,-56,20,15,'#368447');
-    oval(-9,-58,11,7,'#61ac55',null);
-    oval(11,-52,10,8,'#499f50',null);
+    const state=mood(u);
+    const spinning=u.spin>0;
 
-    for(let i=0;i<6;i++){
-      oval(-23+i*9,-53-cos(i)*6,
-        4.4,2.4,'#9ad16c',null,0,sin(t+i)*.35);
+    const rot=spinning?
+      (1-u.spin/.38)*TAU*2:0;
+
+    const lift=spinning?
+      sin(u.spin/.38*PI)*6:0;
+
+    if(moon&&!spinning){
+      limb('#d5a69c',2.6,
+        -15,-14,-25,-9,-32,-14+sin(t*4)*3);
     }
-  });
 
-  /* Branch and trunk */
+    save(0,-17-lift,rot,()=>{
 
-  shape(
-    'M-10 1 L-5 -19 L-7 -37 L0 -44 L7 -35 L5 -15 L11 1 Z',
-    '#87572d'
-  );
+      if(!moon){
 
-  shape(
-    'M1 0 L0 -31 L6 -34 L5 -15 L11 1 Z',
-    '#573820',null
-  );
+        const count=spinning?18:13;
 
-  line('#cc9154',1.8,-5,-5,-3,-19,-5,-30);
+        for(let i=0;i<count;i++){
 
-  limb('#8a5d32',4,-4,-5,-16,0);
-  limb('#8a5d32',4,3,-6,16,0);
-  limb('#a57340',5.5,-25,-31,7,-32,25,-34);
+          const angle=spinning?
+            i*TAU/count:
+            PI*.90+i/(count-1)*PI*1.13;
 
-  /* Animated tongue */
+          save(cos(angle)*14,sin(angle)*12,
+            angle,()=>{
 
-  if(target&&(u.tongue>0||u.previewState==='attack')){
-    const a=u.previewState
-      ? (sin(t*5)+1)*.5
-      : clamp((.3-u.tongue)/.1,0,1)*
-        clamp(u.tongue/.2,0,1);
+              path(
+                'M-5 -4 L10 0 L-5 5 Z',
+                i%2?a:b,ink,1
+              );
+            });
+        }
+      }
 
-    const tx=-23+(target.x+23)*a;
-    const ty=-42+(target.y+42)*a;
+      oval(-3,0,spinning?16:19,15,
+        grad(-17,13,b,a));
 
-    limb('#ee669a',4,-23,-42,tx,ty);
-    line('#ffb6d3',1.5,-23,-43,tx,ty-1);
-    oval(tx,ty,5,4.5,'#ff90b3');
-  }
+      if(spinning){
 
-  group(0,breathe,0,()=>{
-    /* Curled tail */
+        oval(0,0,10,10,b);
 
-    group(12,-40,sin(t*3)*.12,()=>{
-      shape(
-        'M0 0 C19 -10 19 12 8 10 C-1 9 1 -1 7 1 C12 2 10 7 6 6',
-        null,INK,6.5
-      );
+        path(
+          'M-6 0 Q-3 -10 5 -5 Q12 4 2 7 Q-6 7 -3 0',
+          null,ink,2
+        );
 
-      shape(
-        'M0 0 C19 -10 19 12 8 10 C-1 9 1 -1 7 1 C12 2 10 7 6 6',
-        null,s.c2,3.7
-      );
+        return;
+      }
+
+      oval(0,7,15,7,b);
+
+      oval(-10,14,5,3,'#875e43');
+      oval(9,14,5,3,'#875e43');
+
+      oval(5,-9,desert?7:4.8,
+        desert?10:6,b,ink,1.3,
+        sin(t*4)*.13);
+
+      oval(5,-9,desert?4:2.5,
+        desert?6:3,'#eaa790',null);
+
+      oval(11,1,13,10,b);
+
+      if(moon){
+        oval(12,-1,7,5,'#374151',null);
+      }
+
+      eye(13,-2,4.3,1,state,t);
+
+      if(dark||moon){
+        line(ink,1.8,9,-8,16,-5);
+      }
+
+      oval(23,4+sin(t*7)*.7,
+        4.3,3.5,'#182027');
+
+      oval(22,3+sin(t*7)*.7,
+        1.3,1,'#fff',null);
+
+      oval(8,5,3,1.8,'#eaa18a',null);
+
+      line(ink,1.2,14,7,17,8,20,6);
     });
 
-    /* Feet */
+    if(spinning){
+      for(let i=0;i<7;i++){
 
-    limb(s.c1,3,-8,-41,-13,-34,-17,-32);
-    limb(s.c1,3,7,-41,12,-34,17,-33);
+        const v=t*20+i*TAU/7;
 
-    /* Body */
-
-    oval(0,-44,giant?17:15,giant?10:8.5,
-      gradient(-53,-34,s.c2,s.c1));
-
-    oval(0,-40,11,3.5,s.c2,null);
-
-    for(let i=0;i<4;i++){
-      if(panther){
-        line(i%2?'#f167a4':'#b5f8dc',2.6,
-          -6+i*5,-51,-9+i*5,-43);
-      }else{
-        oval(-4+i*4,-46,1.6,1.6,s.c2,null);
+        line(moon?'#8ceaff':'#ffe967',2,
+          cos(v)*21,-17+sin(v)*20,
+          cos(v)*28,-17+sin(v)*27);
       }
     }
+  }
 
-    if(giant){
-      shape(
-        'M-12 -50 L-9 -58 L-5 -51 L0 -60 L5 -51 L9 -57 L13 -48 Z',
-        '#f7d54b'
+  /* ==========================================================
+     BEE FAMILY
+     ========================================================== */
+
+  function bee(x,y,k,color,t){
+
+    save(x,y,sin(t*3)*.12,()=>{
+
+      const flap=sin(t*45)*.45;
+
+      oval(-2,-4,4.5,2.5,
+        '#e7f8ffdd','#7795a2',.7,-.6+flap);
+
+      oval(2,-4,4.5,2.5,
+        '#e7f8ffdd','#7795a2',.7,.6-flap);
+
+      oval(0,0,5.5,3.8,color,ink,1.1);
+
+      line(ink,1.5,-2,-3,-2,3);
+      line(ink,1.5,1,-3,1,3);
+
+      oval(4,-.5,2.6,2.6,'#29251c',null);
+      oval(5,-1.2,1,1,'#fff',null);
+
+      line(ink,1,-5,0,-7,0);
+
+      for(let i=-1;i<=1;i++){
+        line(ink,.8,i*2,2,i*2+1,4.5);
+      }
+
+    },k);
+  }
+
+  function hive(u,t){
+
+    const carpenter=u.id==='carpenter_bee';
+    const japanese=u.id==='japanese_bee';
+    const giant=u.id==='giant_bee';
+
+    const attack=u.atkAnim>0;
+
+    limb('#82502e',6,-13,0,-13,-44);
+    limb('#a56b39',5,-15,-43,16,-43);
+
+    line('#d8a264',1.7,-15,-5,-15,-38);
+
+    oval(-18,-40,7,3.5,
+      '#86c25c',ink,1,-.65);
+
+    line('#d8ae75',2.5,5,-43,5,-36);
+
+    save(5,-36,
+      sin(t*2.7)*(attack?.15:.045),
+      ()=>{
+
+        if(carpenter){
+
+          path(
+            'M-15 0 L9 0 Q18 2 18 13 L18 22 L-8 25 Q-18 24 -18 12 Z',
+            '#915426'
+          );
+
+          line('#c78f48',2,-14,6,10,5);
+          line('#c78f48',2,-14,18,10,17);
+
+          oval(11,12,9,13,'#d8a66e');
+          oval(11,12,5.5,8,'#302016');
+
+        }else{
+
+          for(let i=0;i<5;i++){
+
+            const w=[9,14,17,16,11][i]+
+              (giant?2:0);
+
+            oval(0,4+i*5.3,w,6,
+              i%2?u.s.c1:u.s.c2,
+              '#745123',1.3);
+          }
+
+          oval(4,19,5.5,5,'#40280e');
+          oval(2,17,2,1,'#925c25',null);
+
+          if(japanese){
+            oval(-5,9,4.5,4.5,
+              '#ed673c','#fff1a5',1);
+          }
+
+          if(giant){
+            line('#fff0a3',2.5,-14,12,13,12);
+          }
+        }
+      });
+
+    const count=giant?5:3;
+
+    for(let i=0;i<count;i++){
+
+      const a=t*(3.2+i*.4)+i*TAU/count;
+      const r=attack?25:19;
+
+      bee(
+        5+cos(a)*r,
+        -24+sin(a*1.3)*11,
+        giant?.9:.7,
+        carpenter?'#b5a1ed':
+          japanese?'#ff9b40':'#ffda4c',
+        t+i
       );
     }
 
-    if(holding){
-      oval(-13,-38,9,8+sin(t*8),
-        '#f9a6b8',INK,1.3);
-      oval(-15,-40,4,3,'#ffd7d9',null);
+    if(attack){
+      star(25,-31,4+sin(t*11)*1.5);
+    }
+  }
+
+  /* ==========================================================
+     OX FAMILY
+     ========================================================== */
+
+  function ox(u,t){
+
+    const a=u.s.c1;
+    const b=u.s.c2;
+
+    const buffalo=u.id==='water_buffalo';
+    const gaur=u.id==='gaur';
+    const musk=u.id==='musk_ox';
+
+    const charge=u.ox==='chg';
+    const state=mood(u);
+
+    const stride=(charge||u.ret)?
+      sin(t*22)*5.5:0;
+
+    const bounce=charge?
+      Math.abs(sin(t*22))*3.5:
+      sin(t*3.3)*.65;
+
+    const wag=charge?-7:sin(t*3.6)*4;
+
+    limb(a,2.5,
+      -20,-24,-28,-19+wag,-29,-11+wag);
+
+    oval(-29,-10+wag,3.5,5,'#34231a');
+
+    /* Four independently animated legs */
+
+    for(let i=0;i<4;i++){
+
+      const x=[-17,-9,7,15][i];
+      const off=(i%2?1:-1)*stride;
+      const foot=-1-Math.max(0,off*.65);
+
+      limb(i%2?a:'#493932',5.4,
+        x,-17-bounce,
+        x+off*.5,-8,
+        x+off,foot);
+
+      if(gaur){
+        line('#f2dfb4',4.2,
+          x+off*.5,-8,x+off,foot);
+      }
+
+      oval(x+off,foot,4.5,2.5,'#25211d');
+    }
+
+    save(0,-bounce,0,()=>{
+
+      oval(-3,-22,gaur?25:23,
+        gaur?16:14,a);
+
+      oval(8,-27,gaur?16:13,
+        gaur?14:11,a);
+
+      oval(-8,-29,13,5,
+        '#ffffff25',null,0,-.15);
+
+      if(musk){
+        for(let i=0;i<8;i++){
+
+          save(-23+i*5.7,-21,
+            sin(t*4+i)*.07,()=>{
+
+              path(
+                'M-4 0 L4 0 L3 11 L0 17 L-3 12 Z',
+                i%2?'#694533':'#835941',
+                '#432e25',.9
+              );
+            });
+        }
+      }
+
+      save(19,charge?-17:-25,
+        charge?.3:sin(t*2.1)*.04,
+        ()=>{
+
+          if(buffalo){
+            path(
+              'M-7 -7 Q-28 -21 -18 -26 Q-18 -17 1 -13 Z',
+              '#d0d9d9'
+            );
+          }else{
+            path(
+              'M-7 -6 Q-15 -16 -9 -21 Q-7 -13 2 -11 Z',
+              b
+            );
+          }
+
+          oval(-9,-4,6,3.5,
+            a,ink,1.3,sin(t*4)*.2);
+
+          oval(0,0,12,12,a);
+
+          if(buffalo){
+            path(
+              'M0 -9 Q15 -25 20 -19 Q13 -17 8 -5 Z',
+              '#c2d1d7'
+            );
+          }else if(musk){
+            path(
+              'M-7 -12 Q12 -18 14 -3 Q15 5 8 7 Q12 -8 1 -8 Z',
+              '#f2dcb4'
+            );
+          }else{
+            path(
+              'M-2 -9 Q5 -21 10 -19 Q7 -12 12 -7 Z',
+              b
+            );
+          }
+
+          eye(4,-3,4.2,1,state,t);
+
+          const chew=charge?0:sin(t*4.5)*.7;
+
+          oval(7,6+chew,9,6,
+            musk?'#cfac88':'#dfa987');
+
+          oval(5,5+chew,1.5,1.1,ink,null);
+          oval(11,5+chew,1.5,1.1,ink,null);
+
+          line('#815039',1.1,
+            4,9+chew,10,9+chew);
+        });
+
+      if(charge){
+        line('#ffe5ac',2.5,-39,-27,-23,-27);
+        line('#ffa355',2,-44,-20,-27,-20);
+        line('#fff0cc',1.5,-35,-14,-22,-14);
+      }
+    });
+  }
+
+  /* ==========================================================
+     PANGOLIN FAMILY
+     ========================================================== */
+
+  function pangolin(u,t){
+
+    const a=u.s.c1;
+    const b=u.s.c2;
+
+    const giant=u.id==='giant_pangolin';
+    const sunda=u.id==='sunda_pangolin';
+    const ground=u.id==='ground_pangolin';
+
+    const state=mood(u);
+
+    const activated=ground&&u.sqd;
+    const armor=activated?'#ffcf5b':b;
+
+    const retract=u.fl>0;
+
+    save(0,sin(t*2.7)*.55,0,()=>{
+
+      /* Scaled tail */
+
+      save(-9,-15,sin(t*2.3)*.035,()=>{
+
+        path(
+          'M0 -4 Q-16 -7 -23 2 Q-14 1 -19 11 Q-1 11 5 3 Z',
+          a
+        );
+
+        line(armor,2,-16,2,-9,5,-3,1);
+      });
+
+      oval(-10,-3,7,3.5,a);
+      oval(12,-3,7,3.5,a);
+
+      for(let i=0;i<3;i++){
+        line('#f3e2bc',1.2,
+          11+i*2,-3,13+i*2,-.5);
+      }
+
+      oval(0,-16,giant?25:21,
+        giant?20:17,a);
+
+      const rows=giant?4:3;
+
+      for(let row=0;row<rows;row++){
+
+        const count=row===0?3:4;
+
+        for(let i=0;i<count;i++){
+
+          const x=(i-(count-1)*.5)*9;
+          const y=-30+row*7-(giant?5:0);
+
+          save(x,y,0,()=>{
+
+            path(
+              'M-6 0 Q0 -5 6 0 L5 4 Q0 10 -5 4 Z',
+              (row+i)%2?a:armor,
+              '#283837',1.1
+            );
+
+            path(
+              'M-4 0 Q0 -3 4 0',
+              null,'#ffffff77',1.2
+            );
+          });
+        }
+      }
+
+      if(sunda){
+        for(let i=0;i<5;i++){
+          save(-17+i*8,-28,0,()=>{
+            path(
+              'M-4 2 L0 -9 L4 2 Z',
+              '#c0ebff'
+            );
+          });
+        }
+      }
+
+      save(retract?12:20,-11,
+        retract?-.3:0,()=>{
+
+          oval(0,0,9,7,armor);
+
+          path(
+            'M3 -4 L12 0 L4 4 Z',
+            armor
+          );
+
+          eye(2,-2,3.2,1,state,t);
+          oval(11,0,2.1,1.8,ink,null);
+
+          if(!retract&&sin(t*2)>.8){
+            line('#f19ca4',1.1,
+              10,2,15,3,17,2);
+          }
+        });
+
+      if(activated){
+        for(let i=0;i<3;i++){
+          star(-14+i*13,
+            -34-sin(t*3+i)*3,
+            3.3,'#ffe59c');
+        }
+      }
+    });
+  }
+
+  /* ==========================================================
+     TYCOON FULL-BODY GRAPHICS
+     ========================================================== */
+
+  function humanBody(e,t,stride,pulse){
+
+    const d=e.d;
+
+    const boss=e.tp==='boss';
+    const runner=e.tp==='contractor';
+    const spray=e.tp==='sprayer';
+    const dump=e.tp==='dumper';
+
+    const state=e.st>0?'critical':
+      e.fl>0?'hurt':
+      e.ret?'idle':'attack';
+
+    /* Walking legs */
+
+    for(const side of [-1,1]){
+
+      const x=side*4;
+      const swing=side*stride;
+
+      limb('#293a51',4.8,
+        x,-15,
+        x+swing*.45,-8,
+        x+swing,-1);
+
+      oval(x+swing-2,-1,
+        5,2.7,'#121a26');
+    }
+
+    /* Rear arm */
+
+    limb(d.coat,4.5,
+      6,-27,
+      12+stride*.4,-16);
+
+    oval(12+stride*.4,-16,
+      3.3,3.4,'#f7c59e');
+
+    if(spray){
+
+      box(7,-34,12,22,'#30444d');
+
+      box(9,-30,8,14,
+        '#a1d53c','#597845');
+
+      oval(13,-34,5,3,'#8c9ba3');
+
+      path(
+        'M14 -16 Q18 -5 -5 -14 L-10 -22',
+        null,'#182f27',2.5
+      );
+    }
+
+    if(dump){
+      save(11,-25,sin(t*5)*.09,()=>{
+
+        oval(3,0,12,14,'#673889');
+        oval(0,-3,7,9,'#934fb0',null);
+
+        path(
+          'M-1 -13 L-5 -19 L2 -17 L8 -21 L7 -13 Z',
+          '#ab65d2'
+        );
+
+        line('#d3afe8',1.8,-3,-13,7,-13);
+      });
+    }
+
+    /* Torso */
+
+    oval(0,-22,boss?14:11,
+      boss?14:12,d.coat);
+
+    if(e.tp==='surveyor'||boss){
+
+      path(
+        'M-6 -32 L0 -21 L5 -32 Z',
+        '#fcfbef'
+      );
+
+      path(
+        'M-2 -30 L2 -30 L3 -19 L0 -16 L-3 -19 Z',
+        boss?'#e8b731':'#e54a56'
+      );
+    }
+
+    if(runner){
+
+      path(
+        'M-10 -30 L-3 -33 L0 -24 L4 -33 L10 -29 L9 -14 L-9 -14 Z',
+        '#fa792f'
+      );
+
+      line('#fff091',2.4,-7,-29,-6,-17);
+      line('#fff091',2.4,7,-29,6,-17);
+      line('#fff091',2.4,-9,-20,9,-20);
+    }
+
+    if(spray){
+
+      line('#c8e885',2.2,-9,-22,9,-22);
+      line('#c8e885',2.2,0,-31,0,-15);
+    }
+
+    line('#1f2937',3,-8,-14,8,-14);
+    box(-2,-16,5,4,'#e1b46b');
+
+    /* Tool hand */
+
+    const ax=-12-pulse*8;
+    const ay=-21+stride*.35;
+
+    limb(d.coat,4.8,-5,-27,ax,ay);
+    oval(ax,ay,3.5,3.5,'#ffd4ac');
+
+    if(e.tp==='surveyor'){
+
+      save(ax-2,ay,-.45-pulse*.45,()=>{
+
+        box(-4,-11,8,18,'#68b6eb');
+
+        oval(0,-11,4,2,'#dbeafe');
+
+        line('#e0f2fe',1,-2,-6,2,-6,2,-2);
+        line('#e0f2fe',1,-2,-3,-2,2,2,2);
+      });
+
+    }else if(runner){
+
+      save(ax,ay,-.45-pulse*.9,()=>{
+
+        limb('#b6c5ce',2.8,
+          0,4,-2,-13,-6,-15,-8,-12);
+
+        line('#eaf4f6',1,-3,-11,-2,-4);
+      });
+
+    }else if(dump){
+
+      save(ax,ay,sin(t*4)*.08,()=>{
+
+        limb('#a06f40',2.2,0,7,0,-15);
+
+        box(-10,-18,20,10,'#ffe09a');
+
+        g.fillStyle='#572a1a';
+        g.font='900 6px system-ui';
+        g.textAlign='center';
+        g.fillText('SOLD',0,-11);
+      });
+
+    }else if(spray){
+
+      limb('#aebac6',2.8,
+        ax,ay,ax-13,-24);
+
+      box(ax-17,-27,6,6,'#4d7c0f');
+
+      oval(ax-17,-24,
+        2+pulse*3,2+pulse*3,'#b8f459');
+
+    }else if(boss){
+
+      save(ax-5,ay+1,-.07,()=>{
+
+        path(
+          'M-7 -13 L6 -13 L9 -8 L8 12 L-7 12 Z',
+          '#f4b92d'
+        );
+
+        for(let i=0;i<3;i++){
+          line('#252523',3.5,
+            -4,-10+i*8,5,-5+i*8);
+        }
+
+        oval(-5,-10,1.2,1.2,'#fff',null);
+        oval(5,9,1.2,1.2,'#fff',null);
+      });
     }
 
     /* Head */
 
-    oval(-15,-46,giant?12:10,9,s.c2);
-
-    if(parsons){
-      limb('#bef5d8',2.6,-20,-50,-27,-56);
-      limb('#bef5d8',2.6,-21,-47,-28,-49);
-    }
-
-    oval(-15,-48,6.9,6.9,s.c1);
-    eye(-15,-48,4.8,holding?-.9:sin(t*2),state);
-
-    if(holding){
-      oval(-22,-42,3,2,'#802545');
-    }else{
-      line(INK,1.3,-24,-43,-19,-42,-15,-43);
-    }
-  });
-}
-
-/* ============================================================
-   HEDGEHOG FAMILY
-   ============================================================ */
-
-function drawHedgehog(u){
-  const s=u.s,t=artT;
-  const state=expression(u);
-  const desert=s.id==='desert_hedgehog';
-  const dark=s.id==='brandts_hedgehog';
-  const moon=s.id==='greater_moonrat';
-  const spin=u.spin>0||u.previewState==='attack';
-
-  const a=u.previewState==='attack'
-    ? t*15
-    : (1-(u.spin||0)/.38)*TAU*2;
-
-  const jump=spin?Math.abs(sin(a*.5))*6:0;
-
-  if(moon&&!spin){
-    limb('#d6a59d',2.7,
-      -15,-14,-25,-9,-32,-14+sin(t*4)*3);
-  }
-
-  group(0,-17-jump,spin?a:0,()=>{
-    const n=spin?18:13;
-
-    for(let i=0;i<n;i++){
-      const angle=spin?i*TAU/n:
-        PI*.9+i/(n-1)*PI*1.13;
-
-      group(cos(angle)*14,sin(angle)*12,angle,()=>{
-        shape(
-          'M-5 -4 L11 0 L-5 5 Z',
-          i%2?s.c1:s.c2,INK,1
-        );
-      });
-    }
-
-    oval(-3,0,spin?16:19,15,
-      gradient(-17,13,s.c2,s.c1));
-
-    if(spin){
-      oval(0,0,10,10,s.c2);
-      shape(
-        'M-6 0 Q-3 -10 5 -5 Q12 4 2 7 Q-6 7 -3 0',
-        null,INK,2
-      );
-      return;
-    }
-
-    oval(0,7,15,7,s.c2);
-    oval(-10,14,5,3,'#875e43');
-    oval(9,14,5,3,'#875e43');
-
-    oval(5,-9,desert?7:4.8,desert?10:6,
-      s.c2,INK,1.3,sin(t*4)*.13);
-
-    oval(5,-9,desert?4:2.5,desert?6:3,
-      '#eaa790',null);
-
-    oval(11,1,13,10,s.c2);
-
-    if(moon)oval(12,-1,7,5,'#374151',null);
-
-    eye(13,-2,4.4,1,state);
-
-    if(dark||moon){
-      line(INK,1.8,9,-8,16,-5);
-    }
-
-    oval(23,4+sin(t*7)*.8,4.3,3.5,'#182027');
-    oval(22,3+sin(t*7)*.8,1.3,1,'#fff',null);
-    oval(8,5,3,1.8,'#eaa18a',null);
-    line(INK,1.2,14,7,17,8,20,6);
-  });
-
-  if(spin){
-    for(let i=0;i<7;i++){
-      const an=t*20+i*TAU/7;
-      line(moon?'#8ceaff':'#ffe967',2,
-        cos(an)*21,-17+sin(an)*20,
-        cos(an)*28,-17+sin(an)*27);
-    }
-  }
-}
-
-/* ============================================================
-   BEE FAMILY
-   ============================================================ */
-
-function tinyBee(x,y,scale,color,angle=0){
-  group(x,y,angle,()=>{
-    const flap=sin(artT*46+x)*.45;
-
-    oval(-2,-4,4.5,2.5,'#e7f8ffdd','#7795a2',.7,-.6+flap);
-    oval(2,-4,4.5,2.5,'#e7f8ffdd','#7795a2',.7,.6-flap);
-    oval(0,0,5.5,3.8,color,INK,1.1);
-    line(INK,1.5,-2,-3,-2,3);
-    line(INK,1.5,1,-3,1,3);
-    oval(4,-.5,2.6,2.6,'#29251c',null);
-    oval(5,-1.2,1,1,'#fff',null);
-    line(INK,1,-5,0,-7,0);
-  },scale);
-}
-
-function drawHive(u){
-  const s=u.s,t=artT;
-  const carpenter=s.id==='carpenter_bee';
-  const japanese=s.id==='japanese_bee';
-  const giant=s.id==='giant_bee';
-  const attack=u.attack>0||u.previewState==='attack';
-
-  limb('#82502e',6,-13,0,-13,-49);
-  limb('#a56b39',5,-15,-48,16,-48);
-  line('#d8a264',1.7,-15,-5,-15,-43);
-
-  oval(-18,-45,7,3.5,'#86c25c',INK,1,-.65);
-  line('#d8ae75',2.5,5,-48,5,-40);
-
-  group(5,-40,sin(t*2.7)*(attack?.15:.045),()=>{
-    if(carpenter){
-      shape(
-        'M-15 0 L9 0 Q18 2 18 13 L18 22 L-8 25 Q-18 24 -18 12 Z',
-        '#915426'
-      );
-      line('#c78f48',2,-14,6,10,5);
-      line('#c78f48',2,-14,18,10,17);
-
-      oval(11,12,9,13,'#d8a66e');
-      oval(11,12,5.5,8,'#302016');
-    }else{
-      for(let i=0;i<5;i++){
-        const w=[9,14,17,16,11][i]+(giant?3:0);
-        oval(0,4+i*5.5,w,6,
-          i%2?s.c1:s.c2,'#745123',1.3);
-      }
-
-      oval(4,19,5.5,5,'#40280e');
-      oval(2,17,2,1,'#925c25',null);
-
-      if(japanese)oval(-5,9,4.5,4.5,'#ed673c','#fff1a5',1);
-      if(giant)line('#fff0a3',2.5,-14,12,13,12);
-    }
-  });
-
-  const count=giant?5:3;
-
-  for(let i=0;i<count;i++){
-    const a=t*(3.2+i*.4)+i*TAU/count;
-    const r=attack?25:19;
-
-    tinyBee(
-      5+cos(a)*r,
-      -27+sin(a*1.3)*12,
-      giant?.91:.7,
-      carpenter?'#a891da':japanese?'#ff9b40':'#ffda4c',
-      sin(a)*.2
-    );
-  }
-
-  if(attack)star(25,-34,4+sin(t*11)*1.5);
-}
-
-/* ============================================================
-   OX FAMILY
-   ============================================================ */
-
-function drawOx(u){
-  const s=u.s,t=artT;
-  const state=expression(u);
-  const buffalo=s.id==='water_buffalo';
-  const gaur=s.id==='gaur';
-  const musk=s.id==='musk_ox';
-  const charge=u.charging||u.previewState==='attack';
-
-  const gallop=charge?sin(t*22)*6:0;
-  const bounce=charge?Math.abs(sin(t*22))*4:sin(t*3.3)*.7;
-  const wag=charge?-7:sin(t*3.6)*5;
-
-  limb(s.c1,2.5,-20,-26,-28,-20+wag,-29,-12+wag);
-  oval(-29,-11+wag,3.5,5,'#34231a');
-
-  /* Four independently animated legs */
-
-  for(let i=0;i<4;i++){
-    const x=[-17,-9,7,15][i];
-    const off=(i%2?1:-1)*gallop;
-    const foot=-1-(charge?Math.max(0,off*.75):0);
-
-    limb(i%2?s.c1:'#493932',5.5,
-      x,-18-bounce,x+off*.5,-9,x+off,foot);
-
-    if(gaur){
-      line('#f2dfb4',4.3,x+off*.5,-8,x+off,foot);
-    }
-
-    oval(x+off,foot,4.6,2.5,'#25211d');
-  }
-
-  group(0,-bounce,0,()=>{
-    oval(-3,-24,gaur?25:23,gaur?17:15,s.c1);
-    oval(8,-30,gaur?16:13,gaur?15:12,s.c1);
-
-    oval(-8,-31,13,5,'#ffffff25',null,0,-.15);
-
-    if(musk){
-      for(let i=0;i<8;i++){
-        group(-23+i*5.7,-22,sin(t*4+i)*.07,()=>{
-          shape(
-            'M-4 0 L4 0 L3 11 L0 17 L-3 12 Z',
-            i%2?'#694533':'#835941','#432e25',.9
-          );
-        });
-      }
-    }
-
-    group(19,charge?-18:-27,
-      charge?.3:sin(t*2.1)*.04,()=>{
-
-      if(buffalo){
-        shape(
-          'M-7 -7 Q-28 -21 -18 -28 Q-18 -17 1 -13 Z',
-          '#d0d9d9'
-        );
-      }else{
-        shape(
-          'M-7 -6 Q-15 -16 -9 -22 Q-7 -13 2 -11 Z',
-          s.c2
-        );
-      }
-
-      oval(-9,-4,6,3.5,s.c1,INK,1.3,sin(t*4)*.2);
-      oval(0,0,12,12,s.c1);
-
-      if(buffalo){
-        shape(
-          'M0 -9 Q15 -25 20 -19 Q13 -17 8 -5 Z',
-          '#c2d1d7'
-        );
-      }else if(musk){
-        shape(
-          'M-7 -12 Q12 -18 14 -3 Q15 5 8 7 Q12 -8 1 -8 Z',
-          '#f2dcb4'
-        );
-      }else{
-        shape(
-          'M-2 -9 Q5 -21 10 -19 Q7 -12 12 -7 Z',
-          s.c2
-        );
-      }
-
-      eye(4,-3,4.3,1,state);
-
-      const chew=charge?0:sin(t*4.5)*.7;
-
-      oval(7,6+chew,9,6,musk?'#cfac88':'#dfa987');
-      oval(5,5+chew,1.5,1.1,INK,null);
-      oval(11,5+chew,1.5,1.1,INK,null);
-      line('#815039',1.1,4,9+chew,10,9+chew);
-    });
-
-    if(charge){
-      line('#ffe5ac',2.5,-39,-29,-23,-29);
-      line('#ffa355',2,-44,-22,-27,-22);
-      line('#fff0cc',1.5,-35,-16,-22,-16);
-    }
-  });
-}
-
-/* ============================================================
-   PANGOLIN FAMILY
-   ============================================================ */
-
-function drawPangolin(u){
-  const s=u.s,t=artT;
-  const state=expression(u);
-  const giant=s.id==='giant_pangolin';
-  const sunda=s.id==='sunda_pangolin';
-  const ground=s.id==='ground_pangolin';
-
-  const activated=ground&&(u.quake||u.previewState==='attack');
-  const armor=activated?'#ffcf5b':s.c2;
-  const retract=state==='hurt'||state==='attack';
-
-  group(0,sin(t*2.7)*.65,0,()=>{
-
-    shape(
-      'M-9 -19 Q-25 -22 -32 -13 Q-23 -14 -28 -4 Q-10 -4 -4 -12 Z',
-      s.c1
-    );
-
-    line(armor,2,-25,-13,-18,-10,-12,-14);
-
-    oval(-10,-3,7,3.5,s.c1);
-    oval(12,-3,7,3.5,s.c1);
-
-    oval(0,-16,giant?25:21,giant?20:17,s.c1);
-
-    const rows=giant?4:3;
-
-    for(let row=0;row<rows;row++){
-      const count=row===0?3:4;
-
-      for(let i=0;i<count;i++){
-        const x=(i-(count-1)*.5)*9;
-        const y=-31+row*7-(giant?5:0);
-
-        group(x,y,0,()=>{
-          shape(
-            'M-6 0 Q0 -5 6 0 L5 4 Q0 10 -5 4 Z',
-            (row+i)%2?s.c1:armor,
-            '#283837',1.1
-          );
-
-          shape(
-            'M-4 0 Q0 -3 4 0',
-            null,'#ffffff77',1.2
-          );
-        });
-      }
-    }
-
-    if(sunda){
-      for(let i=0;i<5;i++){
-        group(-17+i*8,-29,0,()=>{
-          shape('M-4 2 L0 -9 L4 2 Z','#c0ebff');
-        });
-      }
-    }
-
-    group(retract?12:20,-11,retract?-.3:0,()=>{
-      oval(0,0,9,7,armor);
-      shape('M3 -4 L12 0 L4 4 Z',armor);
-      eye(2,-2,3.2,1,state);
-      oval(11,0,2.1,1.8,INK,null);
-    });
-
-    if(activated){
-      for(let i=0;i<3;i++){
-        star(-14+i*13,-34-sin(t*3+i)*3,3.5,'#ffe59c');
-      }
-    }
-  });
-}
-
-function animalBody(u,target=null){
-  switch(u.s.fam){
-    case 'Chameleon':drawChameleon(u,target);break;
-    case 'Mantis':drawMantis(u,target);break;
-    case 'Hedgehog':drawHedgehog(u);break;
-    case 'Bee':drawHive(u);break;
-    case 'Ox':drawOx(u);break;
-    case 'Pangolin':drawPangolin(u);break;
-  }
-}
-
-/* ============================================================
-   HUMAN CHARACTER GRAPHICS
-   ============================================================ */
-
-function drawHumanBody(e){
-  const d=e.d;
-  const t=artT;
-  const type=e.tp;
-  const boss=type==='boss';
-  const sprayer=type==='sprayer';
-  const contractor=type==='contractor';
-  const dumper=type==='dumper';
-
-  const attack=e.previewState==='attack'
-    ? (.5+.5*sin(t*7))
-    : e.attack>0?sin(e.attack/.28*PI):0;
-
-  const hurt=e.flash>0||e.previewState==='hurt';
-  const dizzy=e.stun>0||e.previewState==='critical';
-
-  const moving=e.previewState
-    ? e.previewState==='idle'
-    : !e.stun&&!e.pin&&!e.blocked;
-
-  const stride=moving
-    ? sin(t*(e.ret?18:contractor?12:8))*5.5
-    : 0;
-
-  const bounce=Math.abs(stride)*.52;
-
-  group(0,0,0,()=>{
-
-    /* Legs and shoes */
-
-    for(const side of [-1,1]){
-      const x=side*4;
-      const swing=side*stride;
-
-      limb('#293a51',5,
-        x,-16-bounce,x+swing*.45,-8,
-        x+swing,-1);
-
-      oval(x+swing-2,-1,5,2.8,'#121a26');
-    }
-
-    group(-attack*4,-bounce,
-      (contractor?-.09:0)-attack*.13+(hurt?.08:0),
+    save(0,-38,
+      e.st>0?sin(t*10)*.1:0,
       ()=>{
 
-      limb(d.coat,4.5,6,-28,12+stride*.4,-17);
-      oval(12+stride*.4,-17,3.3,3.4,'#f7c59e');
+        oval(0,0,boss?13:11,
+          boss?12:10,'#efbb8d');
 
-      if(sprayer){
-        rect(7,-36,12,23,'#30444d',INK);
-        rect(9,-32,8,15,'#a1d53c','#597845');
-        oval(13,-36,5,3,'#8c9ba3');
-
-        shape(
-          'M14 -17 Q18 -5 -5 -14 L-10 -22',
-          null,'#182f27',2.5
-        );
-      }
-
-      if(dumper){
-        group(11,-27,sin(t*5)*.09,()=>{
-          oval(3,0,12,15,'#673889');
-          oval(0,-3,7,9,'#934fb0',null);
-
-          shape(
-            'M-1 -13 L-5 -19 L2 -17 L8 -21 L7 -13 Z',
-            '#ab65d2'
-          );
-
-          line('#d3afe8',1.8,-3,-13,7,-13);
-        });
-      }
-
-      /* Torso */
-
-      oval(0,-24,boss?15:11.5,boss?15:13,d.coat);
-
-      if(type==='surveyor'||boss){
-        shape('M-6 -34 L0 -23 L5 -34 Z','#fcfbef');
-
-        shape(
-          'M-2 -32 L2 -32 L3 -21 L0 -18 L-3 -21 Z',
-          boss?'#e8b731':'#e54a56'
-        );
-
-        line('#8192a6',1.2,-7,-29,-3,-25);
-      }
-
-      if(contractor){
-        shape(
-          'M-10 -32 L-3 -35 L0 -26 L4 -35 L10 -31 L9 -15 L-9 -15 Z',
-          '#fa792f'
-        );
-        line('#fff091',2.5,-7,-31,-6,-18);
-        line('#fff091',2.5,7,-31,6,-18);
-        line('#fff091',2.5,-9,-21,9,-21);
-      }
-
-      if(sprayer){
-        line('#c8e885',2.2,-9,-23,9,-23);
-        line('#c8e885',2.2,0,-33,0,-16);
-      }
-
-      line('#1f2937',3,-8,-15,8,-15);
-      rect(-2,-17,5,4,'#e1b46b',INK);
-
-      /* Front arm */
-
-      const ax=-12-attack*8;
-      const ay=-22+stride*.35;
-
-      limb(d.coat,5,-5,-29,ax,ay);
-      oval(ax,ay,3.6,3.6,'#ffd4ac');
-
-      /* Individual equipment */
-
-      if(type==='surveyor'){
-        group(ax-2,ay,-.45-attack*.45,()=>{
-          rect(-4,-11,8,18,'#68b6eb',INK);
-          oval(0,-11,4,2,'#dbeafe');
-          line('#e0f2fe',1,-2,-6,2,-6,2,-2);
-          line('#e0f2fe',1,-2,-3,-2,2,2,2);
-        });
-      }else if(contractor){
-        group(ax,ay,-.45-attack*.9,()=>{
-          limb('#b6c5ce',2.8,0,4,-2,-13,-6,-15,-8,-12);
-          line('#eaf4f6',1,-3,-11,-2,-4);
-        });
-      }else if(dumper){
-        group(ax,ay,sin(t*4)*.08,()=>{
-          limb('#a06f40',2.2,0,7,0,-15);
-          rect(-10,-18,20,10,'#ffe09a',INK);
-          caption('SOLD',0,-13,'#fff1af',6.5);
-        });
-      }else if(sprayer){
-        limb('#aebac6',2.8,ax,ay,ax-13,-25);
-        rect(ax-17,-28,6,6,'#4d7c0f',INK);
-        oval(ax-17,-25,2+attack*3,2+attack*3,'#b8f459');
-      }else if(boss){
-        group(ax-5,ay+1,-.07,()=>{
-          shape(
-            'M-7 -13 L6 -13 L9 -8 L8 12 L-7 12 Z',
-            '#f4b92d'
-          );
-
-          for(let i=0;i<3;i++){
-            line('#252523',3.5,-4,-10+i*8,5,-5+i*8);
-          }
-
-          oval(-5,-10,1.2,1.2,'#fff',null);
-          oval(5,9,1.2,1.2,'#fff',null);
-        });
-      }
-
-      /* Head */
-
-      group(0,-41,dizzy?sin(t*10)*.1:0,()=>{
-
-        oval(0,0,boss?14:12,boss?13:11,'#efbb8d');
-        oval(10,1,3.7,4.4,'#e4a57a');
+        oval(9,1,3.5,4,'#e4a57a');
         oval(-3,5,6,3,'#dc986f',null);
-        oval(-10,2,3.9,3,'#edaf7f');
+        oval(-9,2,3.8,3,'#edaf7f');
 
         if(e.ret){
-          eye(-5,-1,4.2,-1);
-          oval(-5,6,3.5,4,'#7e2a36');
-          oval(10,-5,2.5,4,'#7dd3fc','#307da0',1);
-        }else if(sprayer){
-          rect(-11,-5,17,7,'#263842',INK);
-          rect(-10,-4,6,5,'#b6f268','#526d37');
-          rect(-2,-4,6,5,'#b6f268','#526d37');
+
+          eye(-5,-1,4,-1,'idle',t);
+
+          oval(-5,6,3.4,3.8,'#7e2a36');
+
+          oval(10,-5,2.4,4,
+            '#7dd3fc','#307da0',1);
+
+        }else if(spray){
+
+          box(-11,-5,17,7,'#263842');
+
+          box(-10,-4,6,5,
+            '#b6f268','#526d37');
+
+          box(-2,-4,6,5,
+            '#b6f268','#526d37');
+
           oval(-5,5,7,5,'#465763');
-          rect(-13,3,5,5,'#91aa5e',INK);
+          box(-13,3,5,5,'#91aa5e');
+
         }else{
-          eye(-5,-1,4.1,-1,
-            dizzy?'critical':hurt?'hurt':'attack');
+
+          eye(-5,-1,4,-1,state,t);
 
           if(boss){
-            shape(
+
+            path(
               'M-5 4 Q-10 0 -15 5 Q-11 10 -5 7 Q0 10 5 5 Q0 1 -5 4 Z',
               '#5a382b'
             );
-          }else if(hurt||dizzy){
+
+          }else if(e.fl>0||e.st>0){
+
             oval(-7,6,3.5,2.7,'#702637');
+
           }else{
-            line(INK,1.5,-10,6,-6,5,-3,6);
+
+            line(ink,1.5,-10,6,-6,5,-3,6);
           }
         }
 
-        /* Animated safety helmet */
+        /* Safety helmet */
 
-        const lift=e.ret?-8-Math.abs(sin(t*15))*4:0;
+        const lift=e.ret?
+          -7-Math.abs(sin(t*15))*3:0;
 
-        group(0,lift,0,()=>{
-          shape(
-            'M-13 -4 Q-13 -17 0 -17 Q12 -17 13 -4 Z',
+        save(0,lift,0,()=>{
+
+          path(
+            'M-12 -4 Q-12 -16 0 -16 Q11 -16 12 -4 Z',
             d.col
           );
 
-          rect(-15,-6,29,4,d.col,INK);
-          line('#ffffffaa',2.3,-8,-10,-5,-13,-1,-14);
-          line('#321e0f44',2,4,-15,5,-7);
+          box(-14,-6,27,4,d.col);
 
-          if(boss)star(-2,-11,4,'#fff2a1');
-        });
-      });
+          line('#ffffffaa',2.2,
+            -8,-10,-5,-13,-1,-14);
 
-      if(e.slow>0){
-        oval(0,-24,15,17,'#70cdff44',null);
-      }
-    });
+          line('#321e0f44',2,
+            4,-14,5,-7);
 
-    if(dizzy){
-      for(let i=0;i<3;i++){
-        const a=t*6+i*TAU/3;
-        star(cos(a)*13,-64+sin(a)*4,4.3);
-      }
-    }
-
-    if(hurt)star(-17,-31,5.5);
-
-  },e.ret?-1:1,1);
-}
-
-/* ============================================================
-   CHARACTER PORTRAIT SHEETS
-   These are UI portraits only, never battlefield bodies.
-   ============================================================ */
-
-const PHOTO_MAP={
-  giant_mantis:
-    './card/animal/base/mantis/img/Giant_Asian_Mantis.jpeg',
-  common_mantis:
-    './card/animal/base/mantis/img/Eastern_Treerunner_Mantis.jpeg',
-  common_hedgehog:
-    './card/animal/base/hedgehog/img/African_Pygmy_Hedgehog.jpeg'
-};
-
-const portraitImages={};
-
-for(const [id,url] of Object.entries(PHOTO_MAP)){
-  const img=new Image();
-
-  img.onload=()=>{
-    portraitImages[id]=img;
-    if(!sessionBooted)return;
-    updateInspector();
-    if(!$('studio').hidden)studioInfo();
-  };
-
-  img.onerror=()=>{};
-  img.src=url;
-}
-
-function portrait(id,index=0){
-  const img=portraitImages[id];
-
-  if(!img||!img.naturalWidth)return null;
-
-  const canvas=document.createElement('canvas');
-  canvas.width=160;
-  canvas.height=160;
-
-  const c=canvas.getContext('2d');
-  const n=img.naturalWidth>img.naturalHeight*2.1?4:1;
-  const fw=img.naturalWidth/n;
-
-  let centerX=(Math.min(index,n-1)+.5)*fw;
-  let side=Math.min(fw,img.naturalHeight);
-
-  if(id==='giant_mantis'&&n===4){
-    centerX=img.naturalWidth*(.14+index*.24);
-    side=img.naturalWidth*.218;
-  }
-
-  const centerY=img.naturalHeight*.5;
-
-  c.beginPath();
-  c.arc(80,80,79,0,TAU);
-  c.clip();
-
-  c.drawImage(
-    img,
-    centerX-side/2,centerY-side/2,
-    side,side,
-    0,0,160,160
-  );
-
-  return canvas;
-}
-
-function displayUnit(s,state='idle'){
-  return{
-    s,id:s.id,hp:s.hp,
-    x:0,y:0,row:0,uid:0,
-    previewState:state,
-    spin:0,flash:0,
-    charging:false,attack:0,
-    target:null,tongue:0,
-    stealth:false,quake:false
-  };
-}
-
-function displayHuman(tp,state='idle'){
-  return{
-    tp,d:EN[tp],uid:0,
-    previewState:state,
-    attack:0,flash:0,
-    stun:0,slow:0,
-    blocked:false,pin:null,ret:false
-  };
-}
-
-const cardCache=new Map();
-
-function cardArt(id,human=false){
-  const key=(human?'h':'a')+id;
-  const out=document.createElement('canvas');
-
-  out.width=128;
-  out.height=128;
-
-  if(cardCache.has(key)){
-    out.getContext('2d').drawImage(cardCache.get(key),0,0);
-    return out;
-  }
-
-  const oldG=g;
-  const oldT=artT;
-
-  g=out.getContext('2d');
-  artT=.3;
-
-  group(64,111,0,()=>{
-    if(human)drawHumanBody(displayHuman(id));
-    else animalBody(displayUnit(SP[id]));
-  },1.43);
-
-  g=oldG;
-  artT=oldT;
-
-  cardCache.set(key,out);
-  return out;
-}
-
-/* ============================================================
-   GAME SIMULATION
-   ============================================================ */
-
-function makeUnit(b){
-  const s=SP[b.id];
-
-  return{
-    id:b.id,s,uid:nextId++,
-    row:b.r,col:b.c,x:b.c,y:b.r,
-    hp:s.hp,ret:false,
-    target:null,spot:null,
-    hold:0,cooldown:0,
-    tongue:0,tonguePoint:null,
-    grabTime:0,grabDamage:0,
-    stealth:!!s.stl,
-    spin:0,flash:0,attack:0,
-    beeTimer:s.fam==='Bee'?s.cd:0,
-    charging:false,hit:new Set(),
-    quake:false,
-    toxin:0,toxinTick:0,
-    dustTimer:0,biteTimer:0
-  };
-}
-
-function spawn(tp,r){
-  const d=EN[tp];
-  if(!d||!Number.isInteger(r)||r<0||r>=ROWS)return;
-
-  enemies.push({
-    uid:nextId++,tp,d,r,y:r,
-    x:COLS-.15,hp:d.hp,
-    ret:false,held:null,pin:null,
-    cooldown:.35,attack:0,
-    stun:0,slow:0,flash:0,
-    hop:0,blocked:false,
-    immunity:new Map(),distance:0
-  });
-
-  log(`${d.name} entered Lane ${r+1}.`);
-}
-
-function nearest(x,y){
-  let best=null,dist=Infinity;
-
-  for(const e of enemies){
-    if(!active(e))continue;
-    const d=Math.hypot(e.x-x,e.y-y);
-
-    if(d<dist-1e-6||
-      (Math.abs(d-dist)<1e-6&&best&&
-       (e.x<best.x||(e.x===best.x&&e.uid<best.uid)))){
-      best=e;
-      dist=d;
-    }
-  }
-
-  return best;
-}
-
-function release(u,immune=false){
-  const e=u.target;
-
-  if(e){
-    if(e.pin===u)e.pin=null;
-    if(immune)e.immunity.set(u.uid,2);
-  }
-
-  u.target=null;
-  u.grabTime=0;
-  u.grabDamage=0;
-  if(u.s.stl)u.stealth=true;
-}
-
-function unpin(e){
-  if(e.pin)release(e.pin);
-}
-
-function effectText(x,y,value,color='#fff'){
-  const p=project(y+.5,x+.5);
-
-  effects.push({
-    type:'text',x:p.x,y:p.y-27,
-    value,color,life:.9,total:.9
-  });
-}
-
-function burst(x,y,color,n=7){
-  const p=project(y+.65,x+.5);
-
-  for(let i=0;i<n;i++){
-    const a=i*TAU/n;
-    const speed=48+Math.random()*35;
-
-    effects.push({
-      type:'spark',x:p.x,y:p.y-16,
-      vx:cos(a)*speed,
-      vy:sin(a)*speed-18,
-      color,life:.38,total:.38
-    });
-  }
-}
-
-function ring(x,y,color,radius=45){
-  const p=project(y+.8,x+.5);
-
-  effects.push({
-    type:'ring',x:p.x,y:p.y,
-    color,radius,life:.45,total:.45
-  });
-}
-
-function damageEnemy(e,amount,source){
-  if(e.ret||amount<=0)return;
-
-  e.hp-=amount;
-  e.flash=.14;
-
-  if(e.hp<=1e-7){
-    e.hp=0;
-    e.ret=true;
-    e.hop=1;
-
-    unpin(e);
-
-    retreats++;
-    effectText(e.x,e.r,'RETREAT!','#8cf5b2');
-    burst(e.x,e.r,'#b1f1b9',7);
-
-    log(`${e.d.name} retreated — ${source}.`,'lg-g');
-  }
-}
-
-function damageAnimal(u,amount,options={}){
-  if(u.ret||u.s.inv||amount<=0)return;
-  if(options.dot&&(u.s.toxImm||u.s.sim))return;
-
-  u.hp-=amount;
-  u.flash=.16;
-
-  if(options.tox){
-    if(u.s.toxImm||u.s.sim){
-      effectText(u.x,u.row,'IMMUNE','#a7e6ff');
-    }else{
-      u.toxin=3;
-      u.toxinTick=0;
-    }
-  }
-
-  if(u.s.fam==='Hedgehog'&&!options.dot){
-    u.spin=.38;
-    u.attack=.32;
-
-    ring(u.x,u.row,'#ffdd63',62);
-    burst(u.x,u.row,'#ffdf6a',10);
-
-    for(const e of enemies){
-      if(!active(e))continue;
-
-      const dx=e.x-u.x;
-      let dir='';
-
-      if(e.r===u.row&&dx>=-.2&&dx<=1.3)dir='R';
-      else if(e.r===u.row-1&&Math.abs(dx)<=.85)dir='U';
-      else if(e.r===u.row+1&&Math.abs(dx)<=.85)dir='D';
-
-      if(!dir)continue;
-
-      unpin(e);
-
-      if(dir==='R')e.x=Math.min(COLS-.15,e.x+1);
-      else if(dir==='U')e.r=Math.max(0,e.r-1);
-      else e.r=Math.min(ROWS-1,e.r+1);
-
-      e.hop=.9;
-      if(u.s.slow)e.slow=Math.max(e.slow,u.s.slow);
-
-      damageEnemy(e,u.s.rd,u.s.short);
-      effectText(e.x,e.r,'−'+u.s.rd,'#ffe69a');
-    }
-  }
-
-  if(u.s.fam==='Pangolin'){
-    if(u.s.mr&&options.melee&&options.attacker&&
-       active(options.attacker)){
-      damageEnemy(options.attacker,u.s.mr,u.s.short);
-
-      effectText(
-        options.attacker.x,
-        options.attacker.r,
-        'SHARP SCALES','#9de1ff'
-      );
-    }
-
-    if(u.s.sq&&!u.quake&&u.hp<u.s.sq&&u.hp>0){
-      u.quake=true;
-
-      ring(u.x,u.row,'#ffc466',360);
-      effectText(u.x,u.row,'EARTHQUAKE!','#ffe194');
-
-      for(const e of enemies){
-        if(!active(e))continue;
-        unpin(e);
-        e.x=Math.min(COLS-.15,e.x+1);
-        e.hop=.85;
-      }
-    }
-  }
-
-  if(u.hp<=0){
-    u.hp=0;
-    u.ret=true;
-
-    if(u.target)release(u);
-    effectText(u.x,u.row,'RETREAT','#ffabab');
-
-    log(`${u.s.name} retreated from Lane ${u.row+1}.`,'lg-b');
-  }
-}
-
-function updateChameleon(u,dt){
-  if(u.target){
-    u.hold-=dt;
-
-    if(u.hold<=0){
-      const e=u.target;
-
-      const row=u.s.dropMode==='lane'
-        ? u.row
-        : u.spot.r;
-
-      const col=Math.min(COLS-1,
-        u.s.dropMode==='lane'
-          ? u.col+1
-          : u.spot.c+u.s.dropShift);
-
-      e.held=null;
-      e.r=row;
-      e.y=row;
-      e.x=col;
-      e.stun=0;
-      e.hop=1;
-
-      damageEnemy(e,u.s.chDmg,u.s.short);
-
-      effectText(col,row,
-        (u.s.dropMode==='lane'?'FUNNEL ':'SPIT ')+'−'+u.s.chDmg,
-        '#76f4d5');
-
-      ring(col,row,'#5debc2',30);
-      burst(col,row,'#7beed5');
-
-      u.target=null;
-      u.spot=null;
-      u.cooldown=u.s.cd;
-    }
-    return;
-  }
-
-  if(u.cooldown>0){
-    u.cooldown=Math.max(0,u.cooldown-dt);
-    return;
-  }
-
-  let best=null,spot=null;
-
-  for(const pos of ambushSpots(u.row,u.col)){
-    for(const e of enemies){
-      if(!active(e)||e.r!==pos.r||
-         Math.abs(e.x-pos.c)>.48)continue;
-
-      if(!best||e.x<best.x||
-         (e.x===best.x&&e.uid<best.uid)){
-        best=e;
-        spot=pos;
-      }
-    }
-  }
-
-  if(best){
-    unpin(best);
-
-    best.held=u;
-    u.target=best;
-    u.spot=spot;
-    u.hold=u.s.hold;
-    u.tongue=.3;
-    u.attack=.3;
-    u.tonguePoint={x:best.x,y:best.y};
-
-    burst(best.x,best.y,'#79edbb');
-    effectText(u.x,u.row,'ZAP!','#ff9acc');
-
-    log(`${u.s.name} captured ${best.d.name}.`,'lg-g');
-  }
-}
-
-function updateMantis(u,dt){
-  u.cooldown=Math.max(0,u.cooldown-dt);
-
-  if(u.target){
-    const e=u.target;
-
-    if(!active(e)||e.r!==u.row||
-       e.x<u.x-.25||e.x>u.x+1.45){
-      release(u);
-      return;
-    }
-
-    u.stealth=false;
-    e.pin=u;
-    u.grabTime+=dt;
-
-    const damage=Math.min(
-      Math.max(0,u.s.maxD-u.grabDamage),
-      u.s.dps*dt
-    );
-
-    u.grabDamage+=damage;
-
-    if(damage>0)damageEnemy(e,damage,u.s.short);
-
-    if(u.biteTimer<=0){
-      u.biteTimer=.45;
-      u.attack=.22;
-      burst(e.x,e.r,'#d5f6a0',3);
-    }
-
-    if(e.ret){
-      release(u);
-      u.cooldown=.25;
-    }else if(u.grabTime>=u.s.dur||
-             u.grabDamage>=u.s.maxD-1e-6){
-      release(u,true);
-    }
-
-    return;
-  }
-
-  if(u.s.stl)u.stealth=true;
-  if(u.cooldown>0)return;
-
-  let best=null,dist=Infinity;
-
-  for(const e of enemies){
-    if(!active(e)||e.r!==u.row||
-       e.immunity.has(u.uid)||e.pin)continue;
-
-    const dx=e.x-u.x;
-
-    if(dx>=-.05&&dx<=1.25&&dx<dist){
-      best=e;
-      dist=dx;
-    }
-  }
-
-  if(best){
-    u.target=best;
-    u.grabTime=0;
-    u.grabDamage=0;
-    u.stealth=false;
-    best.pin=u;
-
-    effectText(u.x,u.row,
-      u.s.stl?'AMBUSH!':'GRAB!','#cbff99');
-  }
-}
-
-function updateHive(u,dt){
-  u.beeTimer-=dt;
-
-  if(u.beeTimer>0)return;
-
-  const target=nearest(u.x,u.row);
-
-  if(!target){
-    u.beeTimer=0;
-    return;
-  }
-
-  u.beeTimer=u.s.cd;
-  u.attack=.28;
-
-  swarms.push({
-    uid:nextId++,
-    x:u.x+.2,y:u.row,
-    target,
-    speed:2.15,
-    damage:u.s.bd,
-    stun:u.s.st,
-    push:u.s.bp,
-    source:u.s.short,
-    color:u.id==='japanese_bee'?'#ff9a3e':
-          u.id==='carpenter_bee'?'#b5a1ed':'#ffdc52'
-  });
-
-  effectText(u.x,u.row,'SWARM!','#ffe672');
-}
-
-function updateOx(u,dt){
-  if(u.cooldown>0){
-    u.cooldown=Math.max(0,u.cooldown-dt);
-    return;
-  }
-
-  if(!u.charging){
-    const count=enemies.filter(e=>
-      active(e)&&e.r===u.row&&e.x>=u.x-.35
-    ).length;
-
-    if(count>=u.s.tr){
-      u.charging=true;
-      u.hit.clear();
-
-      ring(u.x,u.row,'#ffad62');
-      effectText(u.x,u.row,'STAMPEDE!','#ffbe72');
-      log(`${u.s.name} launched a charge!`,'lg-g');
-    }
-
-    return;
-  }
-
-  u.x+=5*dt;
-  u.dustTimer+=dt;
-
-  if(u.dustTimer>=.07){
-    u.dustTimer=0;
-
-    const p=project(u.row+.8,u.x+.15);
-
-    effects.push({
-      type:'dust',x:p.x,y:p.y,
-      life:.42,total:.42,
-      color:'#e0be8f'
-    });
-  }
-
-  for(const sign of signs){
-    if(!sign.broken&&sign.r===u.row&&
-       Math.abs(sign.x-u.x)<.55){
-      sign.broken=true;
-      effectText(sign.x,sign.r,'SMASH!','#ffe48c');
-    }
-  }
-
-  for(const e of enemies){
-    if(!active(e)||e.r!==u.row||
-       u.hit.has(e.uid)||Math.abs(e.x-u.x)>=.62)continue;
-
-    u.hit.add(e.uid);
-    unpin(e);
-
-    e.x=Math.min(COLS-.15,e.x+u.s.ps);
-    e.hop=1;
-
-    damageEnemy(e,u.s.cdmg,u.s.short);
-    burst(e.x,e.r,'#ffbe72',10);
-    effectText(e.x,e.r,'−'+u.s.cdmg,'#ffc576');
-  }
-
-  if(u.x>=COLS-.15){
-    u.x=u.col;
-    u.y=u.row;
-    u.charging=false;
-    u.cooldown=u.s.rcd;
-    u.hit.clear();
-  }
-}
-
-function updateProjectiles(dt){
-  for(let i=swarms.length-1;i>=0;i--){
-    const b=swarms[i];
-
-    if(!active(b.target)){
-      b.target=nearest(b.x,b.y);
-    }
-
-    const e=b.target;
-
-    if(!e){
-      swarms.splice(i,1);
-      continue;
-    }
-
-    const dx=e.x-b.x;
-    const dy=e.y-b.y;
-    const dist=Math.hypot(dx,dy);
-
-    if(dist<=.32){
-      e.stun=Math.max(e.stun,b.stun);
-
-      if(b.push){
-        e.x=Math.min(COLS-.15,e.x+b.push);
-        e.hop=.75;
-      }
-
-      damageEnemy(e,b.damage,b.source);
-
-      ring(e.x,e.r,'#ffdb4e',30);
-      burst(e.x,e.r,b.color);
-      effectText(e.x,e.r,'−'+b.damage+' STUN','#ffe16f');
-
-      swarms.splice(i,1);
-    }else{
-      b.x+=dx/dist*b.speed*dt;
-      b.y+=dy/dist*b.speed*dt;
-    }
-  }
-
-  for(let i=sprays.length-1;i>=0;i--){
-    const p=sprays[i];
-    p.x-=4.5*dt;
-
-    let hit=false;
-
-    for(const u of units){
-      if(u.ret||u.s.inv||u.row!==p.r||u.stealth)continue;
-
-      if(Math.abs(u.x-p.x)<.42){
-        damageAnimal(u,
-          u.s.ins?p.damage*p.mult:p.damage,
-          {tox:1,attacker:p.attacker});
-
-        burst(u.x,u.row,'#c5ed66',6);
-        hit=true;
-        break;
-      }
-    }
-
-    if(hit||p.x<-.5)sprays.splice(i,1);
-  }
-}
-
-function updateHuman(e,dt){
-  if(e.held)return;
-
-  e.flash=Math.max(0,e.flash-dt);
-  e.attack=Math.max(0,e.attack-dt);
-  e.hop=Math.max(0,e.hop-dt*3.2);
-  e.y+=(e.r-e.y)*Math.min(1,dt*14);
-
-  if(e.ret){
-    e.x+=4.2*dt;
-    return;
-  }
-
-  for(const [key,value] of e.immunity){
-    if(value<=dt)e.immunity.delete(key);
-    else e.immunity.set(key,value-dt);
-  }
-
-  e.slow=Math.max(0,e.slow-dt);
-
-  if(e.stun>0){
-    e.stun=Math.max(0,e.stun-dt);
-    return;
-  }
-
-  if(e.pin&&!e.pin.ret)return;
-  if(e.pin&&e.pin.ret)e.pin=null;
-
-  let target=null,dist=Infinity;
-
-  for(const u of units){
-    if(u.ret||u.s.inv||u.row!==e.r||u.stealth)continue;
-
-    const dx=e.x-u.x;
-
-    if(dx>=-.15&&dx<=e.d.rng&&dx<dist){
-      target=u;
-      dist=dx;
-    }
-  }
-
-  e.blocked=!!target;
-
-  if(target){
-    e.cooldown-=dt;
-
-    if(e.cooldown<=0){
-      e.cooldown=e.d.cd;
-      e.attack=.28;
-
-      if(e.d.r){
-        sprays.push({
-          x:e.x-.25,r:e.r,
-          damage:e.d.dmg,
-          mult:e.d.im,
-          attacker:e
-        });
-      }else{
-        damageAnimal(target,
-          target.s.ins?e.d.dmg*e.d.im:e.d.dmg,
-          {melee:true,attacker:e,tox:e.d.tox});
-
-        burst(target.x,target.row,'#ffb0a0',4);
-      }
-    }
-  }else{
-    const distance=e.d.spd*(e.slow>0?.5:1)*dt;
-
-    e.x-=distance;
-
-    if(e.d.lit){
-      e.distance+=distance;
-
-      if(e.distance>=2.2&&e.x<COLS-1&&e.x>.8){
-        e.distance=0;
-        signs.push({r:e.r,x:e.x+.25,broken:false});
-      }
-    }
-
-    if(e.x<-.35){
-      if(stage().sb){
-        e.ret=true;
-      }else{
-        finish(false,
-          `Lane ${e.r+1} was breached by ${e.d.name}!`);
-      }
-    }
-  }
-}
-
-function step(dt){
-  simT+=dt;
-
-  let timelineChanged=false;
-
-  for(const wave of waves){
-    if(!wave.spawned&&simT>=wave.time){
-      wave.spawned=true;
-      spawn(wave.type,wave.row);
-      timelineChanged=true;
-    }
-  }
-
-  if(timelineChanged)drawTimeline();
-
-  for(const u of units){
-    u.flash=Math.max(0,u.flash-dt);
-    u.spin=Math.max(0,u.spin-dt);
-    u.attack=Math.max(0,u.attack-dt);
-    u.tongue=Math.max(0,u.tongue-dt);
-    u.biteTimer=Math.max(0,u.biteTimer-dt);
-
-    if(u.ret){
-      u.x-=4.2*dt;
-      continue;
-    }
-
-    if(u.toxin>0){
-      u.toxin-=dt;
-      u.toxinTick+=dt;
-
-      if(u.toxinTick>=1){
-        u.toxinTick-=1;
-        damageAnimal(u,u.s.ins?1:.5,{dot:true});
-        if(u.ret)continue;
-      }
-    }
-
-    switch(u.s.fam){
-      case 'Chameleon':updateChameleon(u,dt);break;
-      case 'Mantis':updateMantis(u,dt);break;
-      case 'Bee':updateHive(u,dt);break;
-      case 'Ox':updateOx(u,dt);break;
-    }
-  }
-
-  updateProjectiles(dt);
-
-  for(const e of enemies){
-    updateHuman(e,dt);
-    if(phase==='defeat')return;
-  }
-
-  signs=signs.filter(s=>!s.broken);
-  enemies=enemies.filter(e=>!(e.ret&&e.x>COLS+1.4));
-
-  if(!stage().sb&&waves.length&&
-     waves.every(w=>w.spawned)&&
-     !enemies.some(e=>!e.ret)&&
-     retreats>=waves.length){
-
-    finish(true,
-      `Habitat defended! All ${waves.length} developers retreated in ${simT.toFixed(1)}s.`);
-  }
-}
-
-/* ============================================================
-   COUNTRYSIDE DIORAMA
-   ============================================================ */
-
-function tile(r,c,fill,border=null,width=1,dash=[]){
-  const a=project(r,c);
-  const b=project(r,c+1);
-  const d=project(r+1,c+1);
-  const e=project(r+1,c);
-
-  g.save();
-  g.beginPath();
-  g.moveTo(a.x,a.y);
-  g.lineTo(b.x,b.y);
-  g.lineTo(d.x,d.y);
-  g.lineTo(e.x,e.y);
-  g.closePath();
-
-  if(fill){
-    g.fillStyle=fill;
-    g.fill();
-  }
-
-  if(border){
-    g.setLineDash(dash);
-    g.strokeStyle=border;
-    g.lineWidth=width;
-    g.stroke();
-  }
-
-  g.restore();
-}
-
-const terrain=document.createElement('canvas');
-terrain.width=W*DPR;
-terrain.height=H*DPR;
-
-function buildTerrain(){
-  const old=g;
-  g=terrain.getContext('2d');
-  g.setTransform(DPR,0,0,DPR,0,0);
-
-  rect(0,0,W,H,'#102218');
-
-  const sky=g.createLinearGradient(0,0,W,90);
-  sky.addColorStop(0,'#69b5aa');
-  sky.addColorStop(.45,'#b2d9ad');
-  sky.addColorStop(.75,'#c3b48a');
-  sky.addColorStop(1,'#76675a');
-
-  rect(0,0,W,TOP,sky);
-
-  const sun=g.createRadialGradient(112,26,5,112,26,115);
-  sun.addColorStop(0,'#fffbd5');
-  sun.addColorStop(.3,'#fff4ad88');
-  sun.addColorStop(1,'#fff4ad00');
-
-  rect(0,0,250,TOP,sun);
-  oval(112,26,14,14,'#fff1ab',null);
-
-  /* Distant hills */
-
-  for(let i=0;i<6;i++){
-    oval(i*125,110,150,45+sin(i*2)*14,
-      i%2?'#4d9368':'#397d59',null);
-  }
-
-  /* Forest canopy */
-
-  for(let i=0;i<23;i++){
-    const x=12+i*30;
-    const y=92+sin(i*1.3)*7;
-    const r=17+(i%4)*3;
-
-    oval(x,y,r,r,'#245f3d',null);
-    oval(x-4,y-6,r*.65,r*.6,'#398354',null);
-    oval(x-7,y-10,r*.35,r*.28,'#6aa653',null);
-  }
-
-  /* Construction skyline */
-
-  for(let i=0;i<6;i++){
-    const x=675+i*42;
-    const y=36+(i%3)*13;
-
-    rect(x,y,37,TOP-y,'#4a443d');
-    rect(x+29,y,8,TOP-y,'#322f2a');
-
-    for(let yy=y+8;yy<TOP-7;yy+=12){
-      for(let xx=x+5;xx<x+27;xx+=9){
-        rect(xx,yy,4,6,'#c0a45c');
-      }
-    }
-  }
-
-  /* Crane */
-
-  line('#d58c29',3,784,100,784,19);
-  line('#f7b144',3,792,100,792,19);
-  line('#eb9e2e',3,742,20,882,20);
-  line('#eb9e2e',2,750,20,788,8,858,20);
-
-  for(let i=0;i<7;i++){
-    line('#d89739',1.5,784,25+i*10,792,35+i*10);
-  }
-
-  /* Woodland and road */
-
-  rect(0,TOP,W,BOTTOM-TOP,'#244f31');
-
-  g.beginPath();
-  g.moveTo(782,TOP);
-  g.lineTo(W,TOP);
-  g.lineTo(W,BOTTOM);
-  g.lineTo(834,BOTTOM);
-  g.closePath();
-  g.fillStyle=gradient(TOP,BOTTOM,'#75614a','#3e352d');
-  g.fill();
-
-  /* Meadow tiles */
-
-  for(let r=0;r<ROWS;r++){
-    for(let c=0;c<COLS;c++){
-      const even=(r+c)%2===0;
-      const dry=c>=7;
-
-      const top=project(r,c);
-      const bottom=project(r+1,c);
-
-      let color;
-
-      if(dry){
-        color=gradient(top.y,bottom.y,
-          even?'#899a4b':'#748942',
-          even?'#6c823f':'#5d7337');
-      }else{
-        color=gradient(top.y,bottom.y,
-          even?'#70b956':'#5ba64c',
-          even?'#579f46':'#438b40');
-      }
-
-      tile(r,c,color,'#183c2338',1);
-
-      /* Stable grass details */
-
-      for(let i=0;i<5;i++){
-        const seed=(r*31+c*17+i*13)%37;
-
-        const p=project(
-          r+.13+(seed%7)*.115,
-          c+.1+((seed*5)%9)*.095
-        );
-
-        if(dry){
-          oval(p.x,p.y,2.9,1.6,
-            i%2?'#a79565aa':'#665c3e88',null);
-        }else{
-          line('#b5e58470',1,
-            p.x-2,p.y-4,p.x,p.y,p.x+2,p.y-5);
-
-          if(seed===2||seed===12){
-            oval(p.x+5,p.y-3,1.9,1.9,
-              seed===2?'#fff8ce':'#ffc971',null);
+          if(boss){
+            star(-2,-10,3.8,'#fff2a1');
           }
-        }
-      }
-    }
-  }
-
-  /* Sanctuary fence */
-
-  const a=project(.05,0);
-  const b=project(4.98,0);
-
-  line('#694421',5,a.x-14,a.y-12,b.x-14,b.y-12);
-  line('#976338',3,a.x-14,a.y-5,b.x-14,b.y-5);
-
-  for(let r=0;r<ROWS;r++){
-    const p=project(r+.55,0);
-
-    oval(p.x-34,p.y,16,11,'#276a3e',null);
-    oval(p.x-36,p.y-5,11,8,'#4c9c50',null);
-
-    rect(p.x-18,p.y-22,8,26,'#9e6639','#553319');
-    rect(p.x-13,p.y-22,3,26,'#6e4223');
-
-    caption('L'+(r+1),p.x-34,p.y-5,'#e2ffe6',12);
-
-    const road=project(r+.15,COLS);
-
-    group(road.x+7,road.y,0,()=>{
-      shape('M-6 0 L0 -15 L6 0 Z','#fa812c','#713b1b',1);
-      line('#fff',2,-3,-6,3,-6);
-      rect(-7,0,14,3,'#bb5328');
-    });
-  }
-
-  for(let c=0;c<COLS;c++){
-    const p=project(0,c+.5);
-    caption('C'+(c+1),p.x,TOP-26,'#f0ffe8',11);
-  }
-
-  /* Foreground earth cliff */
-
-  const cliff=gradient(BOTTOM,H,'#83552f','#382314');
-
-  g.beginPath();
-  g.moveTo(52,BOTTOM);
-  g.lineTo(834,BOTTOM);
-  g.lineTo(824,H-5);
-  g.lineTo(62,H-5);
-  g.closePath();
-  g.fillStyle=cliff;
-  g.fill();
-
-  for(let x=73;x<822;x+=36){
-    oval(x,BOTTOM+17+x%13,5,2.8,'#ab885a66',null);
-  }
-
-  rect(52,BOTTOM-3,782,7,'#76b954');
-
-  for(let x=60;x<830;x+=17){
-    oval(x,BOTTOM+4,6,5,'#559c46',null);
-  }
-
-  g=old;
-}
-
-function drawLandscape(){
-  g=ctx;
-  g.drawImage(terrain,0,0,W,H);
-
-  /* Moving clouds */
-
-  for(let i=0;i<4;i++){
-    const x=((i*270+visualT*(4+i))%(W+120))-60;
-    const y=24+i%2*13;
-
-    oval(x,y,19,9,'#fffce492',null);
-    oval(x+15,y-5,15,12,'#fffce492',null);
-    oval(x+29,y,16,8,'#fffce492',null);
-  }
-
-  const sway=sin(visualT*1.2)*5;
-
-  line('#d5e1de',1.4,856,20,856+sway,46);
-  rect(852+sway,45,9,6,'#f2aa38');
-
-  const s=eraser?null:SP[selected];
-
-  if(phase==='planning'&&s){
-    for(let r=0;r<ROWS;r++){
-      for(let c=0;c<COLS;c++){
-        if(c<s.minC||c>s.mc){
-          tile(r,c,'#0c1b1277');
-        }else if(s.fam==='Bee'){
-          tile(r,c,'#ffec721f');
-        }
-      }
-    }
-  }
-
-  for(const u of units){
-    if(u.ret||u.s.fam!=='Chameleon')continue;
-
-    for(const spot of ambushSpots(u.row,u.col)){
-      tile(spot.r,spot.c,
-        phase==='planning'?'#16c9bc36':'#16c9bc18',
-        '#74f5dbbb',1.5,[5,3]);
-    }
-  }
-
-  if(phase==='planning'&&hover){
-    const valid=eraser||(s&&hover.c>=s.minC&&
-      hover.c<=s.mc&&remaining(selected)>0);
-
-    if(s&&s.fam==='Chameleon'&&valid){
-      for(const spot of ambushSpots(hover.r,hover.c)){
-        tile(spot.r,spot.c,'#2ee2ca44','#bcfff1',2,[4,3]);
-      }
-    }
-
-    tile(hover.r,hover.c,
-      valid?'#bbff9c33':'#f56a6a44',
-      valid?'#e3ffaf':'#ff8f8f',2.5);
-  }
-
-  /* Lane schedules */
-
-  for(let r=0;r<ROWS;r++){
-    const p=project(r+.55,COLS);
-
-    const x=p.x+12;
-    const y=p.y-25;
-
-    rect(x,y,72,51,'#112219dd','#729881');
-
-    const next=waves.filter(w=>w.row===r&&!w.spawned).slice(0,3);
-
-    if(next.length){
-      next.forEach((w,i)=>{
-        caption(
-          `${w.time.toFixed(1)}s ${EN[w.type].ic}`,
-          x+36,y+10+i*15,'#eef8eb',10
-        );
+        });
       });
-    }else{
-      caption('Clear',x+36,y+25,'#a3c3a8',11);
-    }
-  }
-}
 
-/* ============================================================
-   WORLD CHARACTER PLACEMENT
-   ============================================================ */
-
-function healthBar(x,y,width,hp,max,color){
-  rect(x-width/2-1,y-1,width+2,7,'#102118');
-  rect(x-width/2,y,width,5,'#393f40');
-  rect(x-width/2,y,
-    width*clamp(hp/max,0,1),5,color);
-}
-
-function worldAnimal(u){
-  if(u.ret&&u.x< -1.5)return;
-
-  g=ctx;
-  artT=visualT+u.uid*1.731;
-
-  const p=project(u.y+.8,u.x+.5);
-  const scale=p.s;
-  const fam=u.s.fam;
-
-  let target=null;
-
-  const victim=fam==='Chameleon'
-    ? u.tonguePoint
-    : u.target;
-
-  if(victim){
-    const tp=project(victim.y+.8,victim.x+.5);
-
-    target={
-      x:(tp.x-p.x)/scale,
-      y:(tp.y-p.y-24*tp.s)/scale
-    };
-  }
-
-  shadow(p.x,p.y,
-    (fam==='Ox'?29:23)*scale,
-    8*scale,u.spin>0?6:0);
-
-  group(p.x,p.y,0,()=>{
-    if(u.ret){
-      g.globalAlpha=.55;
-      g.scale(-1,1);
+    if(e.sl>0){
+      oval(0,-22,15,17,'#70cdff44',null);
     }
 
-    animalBody(u,target);
-
-    if(u.flash>0&&!u.ret){
-      star(-17,-32,5.5,'#ffe090');
-    }
-
-    if(!u.s.inv&&!u.ret&&u.hp<=u.s.hp*.25){
-      oval(20,-34+sin(artT*6)*2,
-        2.4,4,'#a0e6ff','#3c8cad',1);
-    }
-  },scale);
-
-  if(u.ret)return;
-
-  const heights={
-    Chameleon:78,
-    Mantis:70,
-    Hedgehog:48,
-    Bee:58,
-    Ox:59,
-    Pangolin:49
-  };
-
-  const topY=p.y-heights[fam]*scale;
-
-  if(fam==='Chameleon'){
-    if(u.target){
-      caption(
-        `${u.target.d.ic} ${u.hold.toFixed(1)}s`,
-        p.x,topY,'#ffb5d1',11
-      );
-    }else if(u.cooldown>0){
-      caption('CD '+u.cooldown.toFixed(1)+'s',
-        p.x,topY,'#91ffde',10);
-    }
-  }else{
-    const ratio=u.hp/u.s.hp;
-
-    healthBar(p.x,topY,37*scale,u.hp,u.s.hp,
-      ratio>.5?'#5ce67b':ratio>.25?'#ffd44e':'#fa6868');
-
-    if(fam==='Bee'){
-      const progress=clamp(1-u.beeTimer/u.s.cd,0,1);
-
-      rect(p.x-18*scale,topY-5,36*scale,3,'#1d241c');
-      rect(p.x-18*scale,topY-5,36*scale*progress,3,'#ffdb45');
-    }
-
-    if(fam==='Ox'&&u.cooldown>0){
-      caption(u.cooldown.toFixed(1)+'s',
-        p.x,p.y-22*scale,'#ffdc9b',11);
-    }
-
-    if(u.toxin>0){
-      caption('☠',p.x+24*scale,topY,'#c9fa67',14);
-    }
-  }
-
-  if(labels){
-    caption(u.s.short,p.x,p.y+12*scale,
-      '#f0ffed',Math.max(9,10*scale));
-  }
-}
-
-function worldHuman(e){
-  if(e.held)return;
-
-  g=ctx;
-  artT=visualT+e.uid*1.31;
-
-  const p=project(e.y+.8,e.x+.5);
-  const scale=p.s*(e.tp==='boss'?1.16:1);
-  const jump=sin(e.hop*PI)*20;
-
-  shadow(p.x,p.y,18*scale,7*scale,jump);
-
-  group(p.x,p.y-jump*p.s,0,()=>{
-    if(e.ret)g.globalAlpha=.88;
-    drawHumanBody(e);
-  },scale);
-
-  if(!e.ret){
-    const y=p.y-jump*p.s-66*scale;
-
-    healthBar(p.x,y,35*p.s,e.hp,e.d.hp,'#f36262');
-
-    caption(
-      Math.ceil(e.hp)+'/'+e.d.hp,
-      p.x,y-7,'#fff8ef',10
-    );
-
-    if(e.pin)caption('🔒',p.x+23*p.s,y,'#fff',12);
-    if(e.slow>0)caption('❄',p.x-23*p.s,y,'#b7efff',13);
-  }
-}
-
-function worldSign(s){
-  const p=project(s.r+.8,s.x+.5);
-
-  shadow(p.x,p.y,12*p.s,4*p.s);
-
-  group(p.x,p.y,0,()=>{
-    limb('#8b542d',3,0,0,0,-28);
-    rect(-16,-35,32,16,'#ffe19a','#9a6225');
-    caption('SOLD',0,-27,'#fff4cb',9);
-  },p.s);
-}
-
-function animateEffects(dt){
-  for(let i=effects.length-1;i>=0;i--){
-    const p=effects[i];
-    p.life-=dt;
-
-    if(p.type==='text')p.y-=25*dt;
-
-    if(p.type==='spark'){
-      p.x+=p.vx*dt;
-      p.y+=p.vy*dt;
-      p.vy+=110*dt;
-    }
-
-    if(p.type==='dust'){
-      p.x-=24*dt;
-      p.y-=13*dt;
-    }
-
-    if(p.life<=0)effects.splice(i,1);
-  }
-}
-
-function render(){
-  g=ctx;
-  drawLandscape();
-
-  for(const p of effects){
-    if(p.type!=='ring')continue;
-
-    const life=clamp(p.life/p.total,0,1);
-    const radius=6+p.radius*(1-life);
-
-    g.save();
-    g.globalAlpha=life;
-    oval(p.x,p.y,radius,radius*.35,null,p.color,3);
-    g.restore();
-  }
-
-  /* Painter's algorithm */
-
-  const list=[];
-
-  for(const s of signs){
-    list.push({y:s.r+.75,x:s.x,draw:()=>worldSign(s)});
-  }
-
-  for(const u of units){
-    list.push({y:u.y+.8,x:u.x,draw:()=>worldAnimal(u)});
-  }
-
-  for(const e of enemies){
-    if(!e.held){
-      list.push({y:e.y+.81,x:e.x,draw:()=>worldHuman(e)});
-    }
-  }
-
-  list.sort((a,b)=>a.y-b.y||a.x-b.x);
-  list.forEach(item=>item.draw());
-
-  /* Flying bees */
-
-  for(const b of swarms){
-    const p=project(b.y+.78,b.x+.5);
-    const z=34+sin(visualT*14+b.uid)*4;
-
-    artT=visualT+b.uid;
-
-    shadow(p.x,p.y,12*p.s,4*p.s,z);
-
-    group(p.x,p.y-z*p.s,0,()=>{
+    if(e.st>0){
       for(let i=0;i<3;i++){
-        const a=artT*5+i*TAU/3;
-        tinyBee(cos(a)*8,sin(a)*5,.85,b.color,sin(a)*.2);
+
+        const a=t*6+i*TAU/3;
+
+        star(cos(a)*13,
+          -59+sin(a)*3,3.7);
       }
-    },p.s);
-  }
-
-  /* Sprayer projectiles */
-
-  for(const shot of sprays){
-    const p=project(shot.r+.75,shot.x+.5);
-
-    shadow(p.x,p.y,8*p.s,3*p.s,22);
-
-    group(p.x,p.y-24*p.s,0,()=>{
-      oval(5,0,11,7,'#b3ef4d55',null);
-      oval(0,0,7,6,'#b7e84f','#5c7b27',1);
-      oval(-2,-2,2,1.5,'#f0fbc5',null);
-    },p.s);
-  }
-
-  for(const p of effects){
-    if(p.type==='ring')continue;
-
-    const life=clamp(p.life/p.total,0,1);
-
-    g.save();
-    g.globalAlpha=life;
-
-    if(p.type==='text'){
-      caption(p.value,p.x,p.y,p.color,12);
-    }else if(p.type==='spark'){
-      oval(p.x,p.y,3*life,3*life,p.color,null);
-    }else if(p.type==='dust'){
-      oval(p.x,p.y,6+(1-life)*7,5+(1-life)*5,
-        p.color,null);
     }
 
-    g.restore();
-  }
-}
-
-/* ============================================================
-   AUDIO, HUD AND CAMPAIGN
-   ============================================================ */
-
-const audio=$('simMusic');
-audio.volume=.55;
-
-let music=true;
-let sessionBooted=false;
-
-function syncMusic(reset=false){
-  if(reset){
-    try{audio.currentTime=0;}catch{}
-  }
-
-  if(phase==='running'&&music&&$('studio').hidden){
-    const promise=audio.play();
-    if(promise)promise.catch(()=>{});
-  }else{
-    audio.pause();
-  }
-}
-
-function log(message,style=''){
-  const item=document.createElement('div');
-  item.className=style;
-  item.textContent=`[${simT.toFixed(1)}s] ${message}`;
-
-  const box=$('logBox');
-
-  box.appendChild(item);
-
-  while(box.children.length>130){
-    box.removeChild(box.firstChild);
-  }
-
-  box.scrollTop=box.scrollHeight;
-}
-
-function hud(){
-  $('phaseVal').textContent=phase.toUpperCase();
-  $('phaseVal').style.color=
-    phase==='defeat'?'#ff8b8b':
-    phase==='planning'?'#ffcf78':'#8ef3a3';
-
-  $('clockVal').textContent=simT.toFixed(1)+'s';
-  $('retreatedVal').textContent=stage().sb
-    ? String(retreats)
-    : `${retreats} / ${waves.length}`;
-
-  $('placedVal').textContent=blueprint.length;
-
-  $('btnRun').disabled=phase==='running';
-  $('btnRun').textContent=phase==='paused'?'▶ RESUME':'▶ RUN';
-  $('btnPause').disabled=phase!=='running';
-}
-
-function drawTimeline(){
-  const box=$('timelineItems');
-  box.replaceChildren();
-
-  if(!waves.length){
-    box.textContent='No incoming developers scheduled.';
-    return;
-  }
-
-  for(const w of waves){
-    const d=EN[w.type];
-    const button=document.createElement('button');
-
-    button.className='chip'+(w.spawned?' done':'');
-    button.textContent=`${w.time.toFixed(1)}s L${w.row+1} ${d.ic}`;
-    button.title=d.name+' · '+d.hp+' HP';
-
-    button.onclick=()=>{
-      selectedHuman=w.type;
-      switchTab('humans');
-    };
-
-    box.appendChild(button);
-  }
-}
-
-function reset(clearLog=false){
-  phase='planning';
-  simT=0;
-  accumulator=0;
-  nextId=1;
-
-  units=blueprint.map(makeUnit);
-  enemies=[];
-  swarms=[];
-  sprays=[];
-  signs=[];
-  effects=[];
-  retreats=0;
-
-  waves=stage().waves
-    .filter(w=>
-      Number.isFinite(Number(w[0]))&&
-      Number.isInteger(Number(w[1]))&&
-      Number(w[1])>=0&&Number(w[1])<ROWS&&
-      Object.prototype.hasOwnProperty.call(EN,w[2])
-    )
-    .map(w=>({
-      time:Number(w[0]),
-      row:Number(w[1]),
-      type:w[2],
-      spawned:false
-    }));
-
-  if(clearLog)$('logBox').replaceChildren();
-
-  $('resultBanner').hidden=true;
-  $('sandboxBar').hidden=!stage().sb;
-  $('stageHint').textContent=stage().hint;
-
-  syncMusic(true);
-  updateInspector();
-  drawDeck();
-  drawTimeline();
-  hud();
-}
-
-function loadStage(index){
-  draft=null;
-  stageIndex=clamp(index,0,stages.length-1);
-  blueprint=[];
-  eraser=false;
-  hover=null;
-
-  selected=Object.keys(stage().inv)
-    .find(id=>SP[id]&&stage().inv[id]>0)||'common_chameleon';
-
-  $('stageSelect').value=String(stageIndex);
-  $('btnEraser').classList.remove('on');
-
-  switchTab('animals');
-  reset(true);
-}
-
-function loadDraft(obj){
-  draft=obj;
-  blueprint=[];
-  eraser=false;
-
-  selected=Object.keys(obj.inv)
-    .find(id=>SP[id]&&obj.inv[id]>0)||'common_chameleon';
-
-  $('btnEraser').classList.remove('on');
-
-  switchTab('animals');
-  reset(true);
-
-  $('stageHint').textContent='DRAFT · '+obj.hint;
-
-  log('Loaded puzzle draft for testing.','lg-w');
-}
-
-function finish(win,message){
-  phase=win?'victory':'defeat';
-
-  $('resultBanner').hidden=false;
-  $('resultBanner').className='banner '+(win?'win':'lose');
-  $('resultText').textContent=(win?'🏆 ':'⚠️ ')+message;
-
-  $('btnNext').hidden=!win||!!draft||
-    stageIndex>=stages.length-1;
-
-  syncMusic();
-  hud();
-}
-
-function populateStages(){
-  if(manager)stages=manager.getAllStages();
-
-  const select=$('stageSelect');
-  select.replaceChildren();
-
-  const built=document.createElement('optgroup');
-  built.label=manager
-    ? `Built Stages (${manager.countBuilt()} / 50)`
-    : 'Campaign';
-
-  const empty=document.createElement('optgroup');
-  empty.label='Empty Stage Slots';
-
-  const free=document.createElement('optgroup');
-  free.label='Free Play';
-
-  stages.forEach((s,i)=>{
-    const option=document.createElement('option');
-    option.value=i;
-
-    if(s.isSandbox||s.sb){
-      option.textContent='🧪 '+s.name;
-      free.appendChild(option);
-    }else if(s.isEmpty){
-      option.textContent=`Stage ${s.stageNum} (Empty)`;
-      empty.appendChild(option);
-    }else{
-      option.textContent=s.name+(s.isCustom?' ★':'');
-      built.appendChild(option);
+    if(e.fl>0){
+      star(-17,-29,5.2);
     }
-  });
+  }
 
-  select.appendChild(built);
-  if(empty.children.length)select.appendChild(empty);
-  select.appendChild(free);
+  /* ==========================================================
+     ORIGINAL WORLD COORDINATE ADAPTER
+     No game logic is modified here.
+     ========================================================== */
 
-  select.value=String(stageIndex);
-}
+  function animal(u,p,s){
 
-/* ============================================================
-   ANIMAL CARDS AND TYCOON GUIDE
-   ============================================================ */
+    const t=visT+u.uid*1.731;
+    const fam=u.s.fam;
 
-function drawDeck(){
-  const deck=$('deckContainer');
-  const scroll=deck.scrollTop;
+    let target=null;
 
-  deck.replaceChildren();
+    if(fam==='Mantis'&&u.gt!==null){
 
-  for(const fam of FAMS){
-    const list=Object.values(SP).filter(s=>
-      s.fam===fam&&(stage().inv[s.id]||0)>0
+      const victim=enemies.find(e=>
+        e.uid===u.gt&&!e.ret&&e.heldBy===null
+      );
+
+      if(victim){
+
+        const tp=g2s(victim.y+.78,victim.x+.5);
+
+        const jump=sin(victim.hop*PI)*20;
+
+        const height=victim.tp==='boss'?27:22;
+
+        target={
+          x:(tp.x-p.x)/s,
+          y:(tp.y-p.y-(height+jump)*tp.sc)/s
+        };
+      }
+    }
+
+    if(fam==='Chameleon'&&u.tAnim>0&&u.tPt){
+
+      const tp=g2s(u.tPt.y+.78,u.tPt.x+.5);
+
+      target={
+        x:(tp.x-p.x)/s,
+        y:(tp.y-p.y-22*tp.sc)/s
+      };
+    }
+
+    const shadowWidth=
+      fam==='Ox'?29:
+      fam==='Chameleon'?24:
+      fam==='Pangolin'?25:22;
+
+    drawGroundShadow(
+      p.x,p.y,
+      shadowWidth*s,7.8*s,
+      u.spin>0?6:0
     );
 
-    if(!list.length)continue;
+    save(p.x,p.y,0,()=>{
 
-    const label=document.createElement('div');
-    label.className='flbl';
-    label.style.color=FCOL[fam];
-    label.textContent=fam;
+      if(u.ret){
+        g.globalAlpha=.55;
+        g.scale(-1,1);
+      }
 
-    deck.appendChild(label);
+      switch(fam){
 
-    const grid=document.createElement('div');
-    grid.className='ugrid';
+        case 'Mantis':
+          mantis(u,t,target);
+          break;
 
-    for(const s of list){
-      const button=document.createElement('button');
-      const count=remaining(s.id);
+        case 'Chameleon':
+          chameleon(u,t,target);
+          break;
 
-      button.className='ubtn'+
-        (!eraser&&selected===s.id?' sel':'')+
-        (count<=0?' empty':'');
+        case 'Hedgehog':
+          hedgehog(u,t);
+          break;
 
-      const top=document.createElement('div');
-      top.className='unitTop';
+        case 'Bee':
+          hive(u,t);
+          break;
 
-      const name=document.createElement('span');
-      name.className='unitName';
-      name.textContent=s.short;
+        case 'Ox':
+          ox(u,t);
+          break;
 
-      const stock=document.createElement('span');
-      stock.className='count';
-      stock.textContent=stage().sb?'∞':'×'+count;
+        case 'Pangolin':
+          pangolin(u,t);
+          break;
+      }
 
-      top.append(cardArt(s.id),name,stock);
+      if(u.fl>0&&!u.ret){
+        star(-17,-30,5,'#ffe694');
+      }
 
-      const sub=document.createElement('div');
-      sub.className='unitSub';
-      sub.textContent=s.sum;
+      if(!u.s.inv&&!u.ret&&u.hp<=u.mhp*.25){
+        oval(20,-31+sin(t*6)*2,
+          2.2,3.8,'#a0e6ff','#3c8cad',1);
+      }
 
-      button.append(top,sub);
-
-      button.onclick=()=>{
-        selected=s.id;
-        eraser=false;
-        $('btnEraser').classList.remove('on');
-        updateInspector();
-        drawDeck();
-      };
-
-      grid.appendChild(button);
-    }
-
-    deck.appendChild(grid);
+    },s);
   }
 
-  deck.scrollTop=scroll;
+  function human(e,p,s,jumpY){
+
+    const t=visT+e.uid*1.31;
+
+    const moving=
+      e.ret||
+      !(e.st>0||e.pin!==null||e.atkAnim>0);
+
+    const freq=e.ret?19:
+      e.tp==='contractor'?12:9;
+
+    const stride=moving?sin(t*freq)*5.4:0;
+
+    const walk=Math.abs(stride)*.5;
+
+    const pulse=e.atkAnim>0?
+      sin(e.atkAnim/.28*PI):0;
+
+    drawGroundShadow(
+      p.x,p.y,
+      17*s,6.8*p.sc,
+      walk+jumpY
+    );
+
+    save(
+      p.x-pulse*6*p.sc,
+      p.y-(walk+jumpY)*p.sc,
+      0,
+      ()=>{
+
+        if(e.ret){
+          g.globalAlpha=.88;
+          g.scale(-1,1);
+        }
+
+        if(e.tp==='contractor'&&!e.ret){
+          g.rotate(-.08);
+        }
+
+        if(pulse>0){
+          g.rotate(-.12*pulse);
+        }
+
+        humanBody(e,t,stride,pulse);
+      },
+      s
+    );
+  }
+
+  return {animal,human};
 }
 
-function drawGuide(){
-  const guide=$('humanPanel');
-  const scroll=guide.scrollTop;
-  guide.replaceChildren();
+/* ============================================================
+   TEMPORARY BROWSER VERIFICATION
+   Only inserted into the isolated test copy.
+   Never included in the downloaded game.
+   ============================================================ */
 
-  for(const [id,d] of Object.entries(EN)){
-    const button=document.createElement('button');
+function testRecoveredGame(){
 
-    button.className='hcard'+(id===selectedHuman?' sel':'');
+  function check(condition,message){
+    if(!condition)throw new Error(message);
+  }
 
-    const top=document.createElement('div');
-    top.className='unitTop';
+  function report(type,message){
+    parent.postMessage({
+      a2Verification:true,
+      type,
+      message
+    },'*');
+  }
 
-    const name=document.createElement('span');
-    name.className='unitName';
-    name.textContent=d.name;
+  try{
 
-    const tag=document.createElement('span');
-    tag.className='tag';
-    tag.style.background=d.col;
-    tag.textContent=d.hp+' HP';
+    check(
+      Object.keys(SP).length===23,
+      'Animal roster mismatch.'
+    );
 
-    top.append(cardArt(id,true),name,tag);
+    check(
+      Object.keys(EN).length===5,
+      'Tycoon roster mismatch.'
+    );
 
-    const desc=document.createElement('div');
-    desc.className='hdesc';
-    desc.textContent=d.behavior;
+    check(
+      DEFAULT_STAGES.length===5,
+      'Original stage count mismatch.'
+    );
 
-    const counter=document.createElement('div');
-    counter.className='hcounter';
-    counter.textContent='Counter: '+d.counter;
+    check(
+      STAGES.length===51,
+      'Expected 50 campaign slots and Sandbox.'
+    );
 
-    button.append(top,desc,counter);
+    check(
+      stageMgr.MAX_STAGES===50,
+      'Puzzle Builder configuration mismatch.'
+    );
 
-    button.onclick=()=>{
-      selectedHuman=id;
-      drawGuide();
-      updateInspector();
+    check(
+      pbApi&&typeof pbApi.open==='function',
+      'Puzzle Builder did not initialize.'
+    );
+
+    pbApi.open(0);
+
+    check(
+      pbApi.isOpen(),
+      'Puzzle Builder could not open.'
+    );
+
+    check(
+      $('pbSlotSelect').options.length===50,
+      'Puzzle Builder stage selector is incomplete.'
+    );
+
+    pbApi.close();
+
+    report('progress',
+      '✓ Original campaign and Puzzle Builder initialized.');
+
+    loadStage(50);
+
+    check(
+      st().sb===1,
+      'Sandbox could not initialize.'
+    );
+
+    for(const id of Object.keys(SP)){
+
+      const u=mkUnit({
+        id,
+        r:2,
+        c:3
+      });
+
+      drawAnimal(u);
+
+      u.fl=.1;
+      drawAnimal(u);
+
+      u.fl=0;
+
+      if(!u.s.inv){
+        u.hp=Math.max(.1,u.mhp*.2);
+      }
+
+      drawAnimal(u);
+
+      u.hp=u.mhp;
+      u.atkAnim=.2;
+
+      if(u.s.fam==='Mantis'){
+        u.stl=false;
+      }
+
+      if(u.s.fam==='Hedgehog'){
+        u.spin=.2;
+      }
+
+      if(u.s.fam==='Ox'){
+        u.ox='chg';
+      }
+
+      if(u.s.fam==='Pangolin'){
+        u.sqd=1;
+      }
+
+      if(u.s.fam==='Chameleon'){
+        u.tPt={x:1,y:2};
+        u.tAnim=.15;
+        u.cTarget=999;
+        u.cHold=1;
+      }
+
+      drawAnimal(u);
+    }
+
+    report('progress',
+      '✓ All 23 animal renderers executed.');
+
+    for(const tp of Object.keys(EN)){
+
+      spawnEn(tp,2);
+
+      const e=enemies[enemies.length-1];
+
+      drawEnemy(e);
+
+      e.atkAnim=.14;
+      drawEnemy(e);
+
+      e.st=1;
+      drawEnemy(e);
+
+      e.fl=.1;
+      drawEnemy(e);
+
+      e.ret=1;
+      drawEnemy(e);
+    }
+
+    report('progress',
+      '✓ All five Tycoon renderers executed.');
+
+    loadStage(50);
+
+    bp=[{
+      id:'giant_mantis',
+      r:2,
+      c:7
+    }];
+
+    resetPlan(true);
+
+    spawnEn('surveyor',2);
+
+    enemies[0].x=8;
+
+    phase='running';
+
+    step(DT);
+    step(DT);
+
+    check(
+      units[0].gt!==null,
+      'Giant Mantis did not capture its target.'
+    );
+
+    check(
+      enemies[0].pin===units[0].uid,
+      'Original mantis pin mechanic failed.'
+    );
+
+    check(
+      enemies[0].hp<enemies[0].mhp,
+      'Original mantis damage calculation failed.'
+    );
+
+    render();
+
+    report('progress',
+      '✓ Live mantis capture, damage and rendering executed.');
+
+    for(let i=0;i<120;i++){
+      step(DT);
+    }
+
+    render();
+
+    check(
+      retC>=1,
+      'Captured Surveyor did not retreat.'
+    );
+
+    report('progress',
+      '✓ Original combat simulation advanced successfully.');
+
+    loadStage(0);
+
+    check(
+      wq.length===7,
+      'Original Stage 1 wave schedule mismatch.'
+    );
+
+    render();
+
+    const waitStart=Date.now();
+
+    const waitForIntro=setInterval(()=>{
+
+      if($('errBox').textContent.trim()){
+
+        clearInterval(waitForIntro);
+
+        report('error',
+          $('errBox').textContent);
+
+        return;
+      }
+
+      if($('loadingScreen').classList.contains('hidden')){
+
+        clearInterval(waitForIntro);
+
+        $('btnPlayGame').click();
+
+        loadStage(50);
+
+        bp=[
+          {id:'giant_mantis',r:2,c:5},
+          {id:'common_mantis',r:1,c:4},
+          {id:'common_hedgehog',r:3,c:4},
+          {id:'common_ox',r:4,c:2},
+          {id:'common_chameleon',r:0,c:5}
+        ];
+
+        resetPlan(true);
+
+        musicEnabled=false;
+
+        phase='running';
+
+        spawnEn('surveyor',2);
+        spawnEn('contractor',1);
+        spawnEn('dumper',3);
+
+        updHud();
+
+        render();
+
+        report('success',
+          '✓ Loading completed and game entered successfully.');
+
+        return;
+      }
+
+      if(Date.now()-waitStart>10000){
+
+        clearInterval(waitForIntro);
+
+        report('error',
+          'Game loading did not complete within 10 seconds.');
+      }
+
+    },150);
+
+  }catch(error){
+
+    report('error',
+      error.message+'\n'+(error.stack||''));
+  }
+}
+
+/* ============================================================
+   HISTORICAL SOURCE RECOVERY
+   ============================================================ */
+
+const root=
+  'https://raw.githubusercontent.com/terzzzz/sphish_dev/eccea76/';
+
+const button=document.getElementById('build');
+const output=document.getElementById('report');
+const download=document.getElementById('download');
+const preview=document.getElementById('preview');
+const previewBox=document.getElementById('previewBox');
+
+const openScript='<scr'+'ipt>';
+const closeScript='</scr'+'ipt>';
+
+let finalHTML='';
+let blobURL='';
+let verifying=false;
+let timeoutID=0;
+
+function write(message){
+  output.textContent+=message+'\n';
+}
+
+function requireCheck(condition,message){
+  if(!condition)throw new Error(message);
+}
+
+function fail(message){
+
+  clearTimeout(timeoutID);
+
+  verifying=false;
+
+  download.hidden=true;
+
+  button.disabled=false;
+
+  output.classList.add('error');
+
+  write('');
+  write('BUILD STOPPED');
+  write(message);
+  write('');
+  write('No existing files were modified.');
+}
+
+async function readSource(relative){
+
+  const controller=new AbortController();
+
+  const timer=setTimeout(()=>{
+    controller.abort();
+  },20000);
+
+  try{
+
+    const response=await fetch(root+relative,{
+      cache:'no-store',
+      signal:controller.signal
+    });
+
+    if(!response.ok){
+      throw new Error(
+        relative+' returned HTTP '+response.status
+      );
+    }
+
+    return (await response.text()).replace(/\r\n?/g,'\n');
+
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
+function replaceSection(source,start,end,replacement){
+
+  const i=source.indexOf(start);
+
+  requireCheck(
+    i>=0,
+    'Missing source marker: '+start
+  );
+
+  const j=source.indexOf(end,i+start.length);
+
+  requireCheck(
+    j>i,
+    'Missing closing source marker: '+end
+  );
+
+  return source.slice(0,i)+replacement+source.slice(j);
+}
+
+function replaceOnce(source,needle,replacement){
+
+  const i=source.indexOf(needle);
+
+  requireCheck(
+    i>=0,
+    'Missing original instruction: '+needle
+  );
+
+  requireCheck(
+    source.indexOf(needle,i+needle.length)<0,
+    'Ambiguous source instruction: '+needle
+  );
+
+  return source.slice(0,i)+
+    replacement+
+    source.slice(i+needle.length);
+}
+
+function buildGame(original,builder){
+
+  let html=original;
+
+  requireCheck(
+    html.includes('Animals vs. Tycoons'),
+    'Wrong project retrieved.'
+  );
+
+  requireCheck(
+    html.includes('function mkUnit(b)'),
+    'Original unit constructor not found.'
+  );
+
+  requireCheck(
+    html.includes('const DEFAULT_STAGES = ['),
+    'Original stage database not found.'
+  );
+
+  requireCheck(
+    html.includes('function drawAnimal(u)'),
+    'Original animal renderer not found.'
+  );
+
+  requireCheck(
+    html.includes('function drawEnemy(e)'),
+    'Original Tycoon renderer not found.'
+  );
+
+  requireCheck(
+    !html.includes('studioCanvas'),
+    'Refusing to patch the previous rewritten game.'
+  );
+
+  requireCheck(
+    builder.includes("avt_custom_stages_v1"),
+    'Puzzle Builder storage key mismatch.'
+  );
+
+  requireCheck(
+    builder.includes('window.PuzzleBuilder'),
+    'Puzzle Builder module is incomplete.'
+  );
+
+  write('✓ Historical source structure verified.');
+
+  /* Preserve a copy of the original simulation for comparison. */
+
+  const physicsStart=html.indexOf('function step(dt)');
+
+  const physicsEnd=html.indexOf(
+    'function polyQuad(',
+    physicsStart
+  );
+
+  requireCheck(
+    physicsStart>=0&&physicsEnd>physicsStart,
+    'Simulation boundaries could not be identified.'
+  );
+
+  const originalPhysics=
+    html.slice(physicsStart,physicsEnd);
+
+  /* Remove only the original animal photo loader. */
+
+  html=replaceSection(
+    html,
+    '// --- ANIMAL PHOTO SPRITE LOADER',
+    'function chamSpots(r, c)',
+    '// Full-body characters are drawn internally.\n  '
+  );
+
+  write('✓ Removed animal JPEG loader and all portrait requests.');
+
+  /* Prepare new art engine. */
+
+  const artSource=
+    '\n  const habitatArt = ('+
+    createHabitatArt.toString()+
+    ')();\n\n';
+
+  /* Preserve original animal HP bars and labels. */
+
+  const oldAnimalStart=
+    html.indexOf('function drawAnimal(u)');
+
+  const oldAnimalEnd=
+    html.indexOf('function drawEnemy(e)',oldAnimalStart);
+
+  requireCheck(
+    oldAnimalStart>=0&&oldAnimalEnd>oldAnimalStart,
+    'Animal renderer boundaries missing.'
+  );
+
+  const oldAnimal=
+    html.slice(oldAnimalStart,oldAnimalEnd);
+
+  const overheadMarker=
+    oldAnimal.indexOf(
+      '// Overhead status / cooldown / HP bar'
+    );
+
+  requireCheck(
+    overheadMarker>=0,
+    'Original animal status renderer missing.'
+  );
+
+  const overheadStart=
+    oldAnimal.indexOf(
+      "if (fam === 'Chameleon') {",
+      overheadMarker
+    );
+
+  requireCheck(
+    overheadStart>overheadMarker,
+    'Original animal status body missing.'
+  );
+
+  const preservedAnimalStatus=
+    oldAnimal.slice(overheadStart);
+
+  const newAnimal=
+    artSource+
+    `
+  function drawAnimal(u) {
+
+    if (u.ret && u.x < -1.2) return;
+
+    const p = g2s(u.y + 0.78, u.x + 0.5);
+
+    const s = p.sc;
+    const fam = u.s.fam;
+
+    habitatArt.animal(u,p,s);
+
+    const heights = {
+      Chameleon: 76,
+      Mantis: 64,
+      Hedgehog: 47,
+      Bee: 55,
+      Ox: 57,
+      Pangolin: 46
     };
 
-    guide.appendChild(button);
+    const topY = p.y - (heights[fam] || 55) * s;
+
+    `+
+    preservedAnimalStatus;
+
+  html=html.slice(0,oldAnimalStart)+
+    newAnimal+
+    html.slice(oldAnimalEnd);
+
+  write('✓ Installed six full-body animal families.');
+  write('✓ Preserved original animal HP, cooldown and name labels.');
+
+  /* Preserve original human HP and status icons. */
+
+  const oldHumanStart=
+    html.indexOf('function drawEnemy(e)');
+
+  const oldHumanEnd=
+    html.indexOf('function drawSign(sn)',oldHumanStart);
+
+  requireCheck(
+    oldHumanStart>=0&&oldHumanEnd>oldHumanStart,
+    'Tycoon renderer boundaries missing.'
+  );
+
+  const oldHuman=
+    html.slice(oldHumanStart,oldHumanEnd);
+
+  const stunMarker=
+    oldHuman.indexOf('// Orbiting Stun Stars');
+
+  requireCheck(
+    stunMarker>=0,
+    'Original Tycoon status marker missing.'
+  );
+
+  const statusStart=
+    oldHuman.indexOf('if (!e.ret) {',stunMarker);
+
+  requireCheck(
+    statusStart>stunMarker,
+    'Original Tycoon HP renderer missing.'
+  );
+
+  const originalHumanStatus=
+    oldHuman.slice(statusStart);
+
+  const newHuman=
+    `
+  function drawEnemy(e) {
+
+    if (e.heldBy !== null) return;
+
+    const p = g2s(e.y + 0.78, e.x + 0.5);
+
+    const s = p.sc * (e.tp === 'boss' ? 1.24 : 1);
+
+    const jumpY = Math.sin(e.hop * Math.PI) * 20;
+
+    habitatArt.human(e,p,s,jumpY);
+
+    `+
+    originalHumanStatus;
+
+  html=html.slice(0,oldHumanStart)+
+    newHuman+
+    html.slice(oldHumanEnd);
+
+  write('✓ Installed all five full-body Tycoon renderers.');
+
+  /* Safety timeout for the original intro image loading flow. */
+
+  html=replaceOnce(
+    html,
+    'let imgReady = !!(introBg && introBg.complete);',
+    `let imgReady = !introBg || introBg.complete;
+
+  // Missing or unavailable intro artwork must not block gameplay.
+  setTimeout(() => { imgReady = true; }, 3500);
+
+  if (introBg) {
+
+    const hideBrokenIntro = () => {
+      if (!introBg.naturalWidth) {
+        introBg.style.display = 'none';
+      }
+    };
+
+    introBg.addEventListener('error', hideBrokenIntro);
+
+    if (introBg.complete) hideBrokenIntro();
+  }`
+  );
+
+  write('✓ Added non-blocking intro artwork fallback.');
+
+  /* A2: embed the original Puzzle Builder instead of loading JS. */
+
+  const legacyTag=
+    '<scr'+'ipt src="./js/puzzle_builder.js">'+
+    closeScript;
+
+  requireCheck(
+    !builder.toLowerCase().includes(closeScript),
+    'Unexpected HTML script terminator inside Puzzle Builder.'
+  );
+
+  const embeddedBuilder=
+    openScript+
+    '\n'+
+    builder+
+    '\n'+
+    closeScript;
+
+  html=replaceOnce(
+    html,
+    legacyTag,
+    embeddedBuilder
+  );
+
+  write('✓ Embedded original 50-stage Puzzle Builder.');
+
+  /* Verify that no simulation code was changed. */
+
+  const newPhysicsStart=
+    html.indexOf('function step(dt)');
+
+  const newPhysicsEnd=
+    html.indexOf('function polyQuad(',newPhysicsStart);
+
+  const recoveredPhysics=
+    html.slice(newPhysicsStart,newPhysicsEnd);
+
+  requireCheck(
+    recoveredPhysics===originalPhysics,
+    'Simulation changed unexpectedly. Refusing to continue.'
+  );
+
+  write('✓ Original simulation function preserved exactly.');
+
+  /* Reject all legacy animal file dependencies. */
+
+  const forbidden=[
+    'PHOTO_MAP',
+    'getCleanSprite(',
+    'processSpriteSlice(',
+    'photoFrames',
+    'Giant_Asian_Mantis.jpeg',
+    'Eastern_Treerunner_Mantis.jpeg',
+    'African_Pygmy_Hedgehog.jpeg',
+    './card/animal/',
+    'unit_art.js',
+    'studioCanvas',
+    'mell ers_chameleon',
+    'to x:1'
+  ];
+
+  for(const text of forbidden){
+
+    requireCheck(
+      !html.includes(text),
+      'Unwanted reference remains: '+text
+    );
   }
 
-  guide.scrollTop=scroll;
-}
+  requireCheck(
+    !/<script\b[^>]*\bsrc\s*=/i.test(html),
+    'External JavaScript dependency remains.'
+  );
 
-function updateInspector(){
-  const box=$('inspectorBox');
-  box.replaceChildren();
+  requireCheck(
+    html.includes('./assets/intro_bg.jpg'),
+    'Original intro artwork reference missing.'
+  );
 
-  if(eraser&&tab==='animals'){
-    box.textContent='🧹 Eraser: tap any placed animal to return it to your inventory.';
-    return;
-  }
+  requireCheck(
+    html.includes('./music/duringplay.mp3'),
+    'Original gameplay music reference missing.'
+  );
 
-  const human=tab==='humans';
-  const id=human?selectedHuman:selected;
-  const s=human?EN[id]:SP[id];
+  write('✓ No external JavaScript or legacy animal assets.');
+  write('✓ Original intro artwork and music retained.');
 
-  if(!s)return;
+  /* Parse-check both JavaScript blocks without executing them. */
 
-  const top=document.createElement('div');
-  top.className='inspectorTop';
+  const scriptPattern=new RegExp(
+    '<scr'+'ipt\\b[^>]*>([\\s\\S]*?)<\\/scr'+'ipt>',
+    'gi'
+  );
 
-  const image=human
-    ? cardArt(id,true)
-    : portrait(id,0)||cardArt(id);
+  const scripts=[...html.matchAll(scriptPattern)];
 
-  const details=document.createElement('div');
+  requireCheck(
+    scripts.length===2,
+    'Expected two embedded script blocks.'
+  );
 
-  const name=document.createElement('h3');
-  name.textContent=s.name;
+  scripts.forEach((match,index)=>{
 
-  const tag=document.createElement('span');
-  tag.className='tag';
-  tag.style.background=human?s.col:FCOL[s.fam];
-  tag.textContent=human?s.role:s.fam;
+    try{
+      new Function(match[1]);
+    }catch(error){
+      throw new Error(
+        'Syntax error in embedded script '+
+        (index+1)+': '+error.message
+      );
+    }
+  });
 
-  const stats=document.createElement('div');
-  stats.style.color='var(--wn)';
-  stats.style.fontWeight='700';
+  write('✓ Both embedded JavaScript blocks passed syntax checks.');
 
-  stats.textContent=human
-    ? `${s.hp} HP · ${s.speedLabel}`
-    : s.inv
-      ? 'Invincible · Columns 2–9'
-      : `${s.hp} HP · ${s.ins?'Insect':'Mammal'}`;
-
-  details.append(name,tag,stats);
-  top.append(image,details);
-
-  const desc=document.createElement('div');
-  desc.textContent=human?s.behavior:s.desc;
-
-  const inspect=document.createElement('button');
-  inspect.textContent='🔍 View full-body animation';
-  inspect.style.cssText='width:100%;margin-top:8px';
-  inspect.onclick=()=>openStudio(id);
-
-  box.append(top,desc);
-
-  if(human){
-    const attack=document.createElement('div');
-    attack.style.color='var(--wn)';
-    attack.textContent=s.attackStyle;
-    box.appendChild(attack);
-  }
-
-  box.appendChild(inspect);
-}
-
-function switchTab(value){
-  tab=value;
-
-  $('tabAnimals').classList.toggle('on',tab==='animals');
-  $('tabHumans').classList.toggle('on',tab==='humans');
-
-  $('animalPanel').hidden=tab!=='animals';
-  $('humanPanel').hidden=tab!=='humans';
-
-  if(tab==='humans')drawGuide();
-
-  updateInspector();
+  return html;
 }
 
 /* ============================================================
-   CHARACTER STUDIO
+   ISOLATED BROWSER TEST
    ============================================================ */
 
-const studioCanvas=$('studioCanvas');
-const studioContext=studioCanvas.getContext('2d');
+function verifyInBrowser(html){
 
-const roster=[
-  ...Object.keys(SP),
-  ...Object.keys(EN)
-];
+  let test=html;
 
-let studioAction='idle';
-let studioIndex=roster.indexOf('giant_mantis');
-let resumeAfterStudio=false;
+  /*
+     Remove external media only from the temporary test copy.
+     The final downloaded game retains both original media paths.
+  */
 
-for(const id of roster){
-  const option=document.createElement('option');
-  option.value=id;
-  option.textContent=SP[id]
-    ? SP[id].name
-    : '👷 '+EN[id].name;
-
-  $('studioSelect').appendChild(option);
-}
-
-function studioInfo(){
-  const id=roster[studioIndex];
-  const s=SP[id]||EN[id];
-
-  $('studioSelect').value=id;
-  $('studioDesc').textContent=SP[id]
-    ? `${s.name} — ${s.desc}`
-    : `${s.name} — ${s.behavior} ${s.attackStyle}`;
-
-  $('expressionPreview').replaceChildren();
-  $('expressionCaption').textContent='';
-
-  if(portraitImages[id]){
-    const img=portraitImages[id];
-    const n=img.naturalWidth>img.naturalHeight*2.1?4:1;
-
-    for(let i=0;i<n;i++){
-      const p=portrait(id,i);
-      if(p)$('expressionPreview').appendChild(p);
-    }
-
-    $('expressionCaption').textContent=
-      'Original illustrated portraits · Calm / Attack / Hurt / Dizzy';
-  }
-}
-
-function openStudio(id='giant_mantis'){
-  if(!$('studio').hidden)return;
-
-  resumeAfterStudio=phase==='running';
-
-  if(resumeAfterStudio){
-    phase='paused';
-    hud();
-  }
-
-  $('studio').hidden=false;
-  studioIndex=Math.max(0,roster.indexOf(id));
-  studioAction='idle';
-  studioT=0;
-
-  document.querySelectorAll('[data-action]').forEach(b=>{
-    b.classList.toggle('on',b.dataset.action==='idle');
-  });
-
-  studioInfo();
-  syncMusic();
-}
-
-function closeStudio(){
-  $('studio').hidden=true;
-
-  if(resumeAfterStudio){
-    phase='running';
-    syncMusic();
-    hud();
-  }
-
-  resumeAfterStudio=false;
-}
-
-function renderStudio(){
-  const id=roster[studioIndex];
-  const oldG=g;
-  const oldT=artT;
-
-  g=studioContext;
-  artT=studioT;
-
-  g.setTransform(2,0,0,2,0,0);
-  g.clearRect(0,0,480,285);
-
-  const sky=gradient(0,285,'#3b6950','#142e20');
-  rect(0,0,480,285,sky);
-
-  for(let i=0;i<12;i++){
-    oval(i*44,267,35,20+sin(i)*9,'#2b5130',null);
-  }
-
-  oval(240,230,163,30,'#457d44','#75aa60',2);
-  oval(240,227,145,23,'#639b52',null);
-
-  const isMantis=SP[id]?.fam==='Mantis';
-  const isTree=SP[id]?.fam==='Chameleon';
-  const attack=studioAction==='attack';
-
-  const scale=isTree?2.7:isMantis?2.85:3;
-  const x=attack&&isMantis?175:240;
-
-  shadow(x,226,65,15);
-
-  group(x,225,0,()=>{
-    if(SP[id]){
-      const u=displayUnit(SP[id],studioAction);
-
-      let target=null;
-
-      if(attack&&isMantis){
-        target={x:55,y:-25};
-      }
-
-      if(attack&&isTree){
-        target={x:-68,y:-21};
-      }
-
-      animalBody(u,target);
-    }else{
-      drawHumanBody(displayHuman(id,studioAction));
-    }
-  },scale);
-
-  if(attack&&isMantis){
-    const targetX=x+55*scale;
-    const targetY=225;
-
-    shadow(targetX,targetY,28,10);
-
-    group(targetX,targetY,0,()=>{
-      const e=displayHuman('surveyor','hurt');
-      e.pin=true;
-      drawHumanBody(e);
-    },2.25);
-  }
-
-  if(attack&&isTree){
-    group(53,169,.1,()=>{
-      drawHumanBody(displayHuman('surveyor','hurt'));
-    },1.2);
-  }
-
-  caption(
-    (studioIndex+1)+' / '+roster.length,
-    42,20,'#e5f5db',12
+  test=test.replace(
+    'src="./assets/intro_bg.jpg"',
+    ''
   );
 
-  caption(
-    studioAction.toUpperCase(),
-    415,20,'#ffe0a2',12
+  test=test.replace(
+    'src="./music/duringplay.mp3"',
+    ''
   );
 
-  caption(
-    (SP[id]||EN[id]).name,
-    240,264,'#fff9dc',17
+  const closing=test.lastIndexOf('})();');
+
+  requireCheck(
+    closing>=0,
+    'Main game closure missing.'
   );
 
-  g=oldG;
-  artT=oldT;
-}
+  const testHook=
+    '\n;('+
+    testRecoveredGame.toString()+
+    ')();\n';
 
-$('studioClose').onclick=closeStudio;
-$('btnStudio').onclick=()=>openStudio('giant_mantis');
-$('introStudio').onclick=()=>openStudio('giant_mantis');
+  test=test.slice(0,closing)+
+    testHook+
+    test.slice(closing);
 
-$('studioSelect').onchange=e=>{
-  studioIndex=roster.indexOf(e.target.value);
-  studioInfo();
-};
+  const errorHandler=
+    openScript+
+    `
+    window.addEventListener('error',function(event){
 
-$('studioPrev').onclick=()=>{
-  studioIndex=(studioIndex-1+roster.length)%roster.length;
-  studioInfo();
-};
+      if(!event.message)return;
 
-$('studioNext').onclick=()=>{
-  studioIndex=(studioIndex+1)%roster.length;
-  studioInfo();
-};
+      parent.postMessage({
+        a2Verification:true,
+        type:'error',
+        message:'Runtime error at line '+
+          event.lineno+': '+event.message
+      },'*');
 
-document.querySelectorAll('[data-action]').forEach(button=>{
-  button.onclick=()=>{
-    studioAction=button.dataset.action;
-
-    document.querySelectorAll('[data-action]').forEach(b=>{
-      b.classList.toggle('on',b===button);
     });
-  };
-});
+    `+
+    closeScript;
 
-/* ============================================================
-   PLACEMENT AND PLAYER CONTROLS
-   ============================================================ */
-
-function refreshPlacement(){
-  units=blueprint.map(makeUnit);
-  drawDeck();
-  hud();
-}
-
-cv.onmousemove=e=>hover=cellFromEvent(e);
-cv.onmouseleave=()=>hover=null;
-
-cv.oncontextmenu=e=>{
-  e.preventDefault();
-
-  if(phase!=='planning')return;
-
-  const cell=cellFromEvent(e);
-  if(!cell)return;
-
-  const index=blueprint.findIndex(b=>
-    b.r===cell.r&&b.c===cell.c
+  test=test.replace(
+    '</head>',
+    errorHandler+'</head>'
   );
 
-  if(index>=0){
-    blueprint.splice(index,1);
-    refreshPlacement();
-  }
-};
+  verifying=true;
 
-cv.onclick=e=>{
-  if(phase!=='planning')return;
+  previewBox.hidden=false;
 
-  const cell=cellFromEvent(e);
+  timeoutID=setTimeout(()=>{
 
-  if(!cell)return;
-
-  const index=blueprint.findIndex(b=>
-    b.r===cell.r&&b.c===cell.c
-  );
-
-  if(eraser||(index>=0&&blueprint[index].id===selected)){
-    if(index>=0){
-      blueprint.splice(index,1);
-      refreshPlacement();
-    }
-    return;
-  }
-
-  const s=SP[selected];
-  if(!s)return;
-
-  if(cell.c<s.minC||cell.c>s.mc){
-    effectText(cell.c,cell.r,
-      s.minC?'COLS 2–9 ONLY':
-      s.mc===0?'COL 1 ONLY':'COLS 1–3 ONLY',
-      '#ffaeae');
-    return;
-  }
-
-  if(remaining(selected)<=0){
-    effectText(cell.c,cell.r,'NONE LEFT','#ffaeae');
-    return;
-  }
-
-  if(index>=0)blueprint.splice(index,1);
-
-  blueprint.push({
-    id:selected,
-    r:cell.r,
-    c:cell.c
-  });
-
-  refreshPlacement();
-};
-
-$('stageSelect').onchange=e=>loadStage(Number(e.target.value));
-
-$('tabAnimals').onclick=()=>switchTab('animals');
-$('tabHumans').onclick=()=>switchTab('humans');
-
-$('btnEraser').onclick=()=>{
-  eraser=!eraser;
-  $('btnEraser').classList.toggle('on',eraser);
-  updateInspector();
-  drawDeck();
-};
-
-$('btnRun').onclick=()=>{
-  if(phase==='paused'){
-    phase='running';
-    syncMusic();
-    hud();
-    return;
-  }
-
-  if(!stage().sb&&!waves.length){
-    if(builder){
-      builder.open(stageIndex);
-      $('btnPuzzleBuilder').classList.add('on');
+    if(verifying){
+      fail(
+        'Browser verification timed out. '+
+        'The download has not been released.'
+      );
     }
 
-    log('This stage has no developer waves.','lg-w');
+  },20000);
+
+  preview.srcdoc=test;
+}
+
+window.addEventListener('message',event=>{
+
+  if(!verifying)return;
+
+  if(event.source!==preview.contentWindow)return;
+
+  const data=event.data;
+
+  if(!data||data.a2Verification!==true)return;
+
+  if(data.type==='error'){
+
+    fail(data.message);
     return;
   }
 
-  reset(true);
-  phase='running';
-  syncMusic(true);
-  hud();
+  if(data.type==='progress'){
 
-  log(`Started ${stage().name}, ${units.length} animals.`,'lg-g');
-};
-
-$('btnPause').onclick=()=>{
-  if(phase==='running'){
-    phase='paused';
-    syncMusic();
-    hud();
+    write(data.message);
+    return;
   }
-};
 
-$('btnSpeed').onclick=()=>{
-  speed=speed===1?2:1;
+  if(data.type==='success'){
 
-  $('btnSpeed').textContent=speed+'× Speed';
-  $('btnSpeed').classList.toggle('on',speed===2);
-};
+    clearTimeout(timeoutID);
 
-$('btnReset').onclick=()=>reset(false);
+    verifying=false;
 
-$('btnClear').onclick=()=>{
-  blueprint=[];
-  reset(true);
-};
+    write(data.message);
 
-$('btnLog').onclick=()=>{
-  $('logBox').hidden=!$('logBox').hidden;
-  $('btnLog').classList.toggle('on',!$('logBox').hidden);
-};
-
-$('btnMusic').onclick=()=>{
-  music=!music;
-
-  $('btnMusic').textContent=music?'🔊 Music':'🔇 Muted';
-  $('btnMusic').classList.toggle('on',music);
-
-  syncMusic();
-};
-
-$('btnRetry').onclick=()=>reset(false);
-
-$('btnNext').onclick=()=>{
-  if(stageIndex<stages.length-1)loadStage(stageIndex+1);
-};
-
-$('btnFit').onclick=()=>{
-  const fit=$('boardWrap').classList.toggle('fit');
-  $('btnFit').textContent=fit?'Enlarge Board':'Fit Board';
-};
-
-$('btnLabels').onclick=()=>{
-  labels=!labels;
-  $('btnLabels').classList.toggle('on',labels);
-};
-
-document.querySelectorAll('#sandboxBar [data-sp]').forEach(button=>{
-  button.onclick=()=>{
-    if(!stage().sb)return;
-
-    if(phase==='planning'){
-      phase='running';
-      hud();
-      syncMusic(true);
+    if(blobURL){
+      URL.revokeObjectURL(blobURL);
     }
 
-    spawn(button.dataset.sp,Number($('sbRow').value));
-  };
-});
+    const blob=new Blob(
+      [finalHTML],
+      {type:'text/html;charset=utf-8'}
+    );
 
-$('sbClear').onclick=()=>{
-  for(const u of units){
-    if(u.s.fam==='Mantis')release(u);
-    if(u.s.fam==='Chameleon'){
-      u.target=null;
-      u.hold=0;
-      u.tongue=0;
-      u.spot=null;
-    }
-  }
+    blobURL=URL.createObjectURL(blob);
 
-  enemies=[];
-  swarms=[];
-  sprays=[];
-  signs=[];
-  effects=[];
-};
+    download.href=blobURL;
+    download.hidden=false;
 
-$('btnPlayGame').onclick=()=>{
-  $('introScreen').hidden=true;
-};
+    button.disabled=false;
 
-$('btnShowIntro').onclick=()=>{
-  if(phase==='running'){
-    phase='paused';
-    syncMusic();
-    hud();
-  }
-
-  $('introScreen').hidden=false;
-};
-
-document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!$('studio').hidden){
-    closeStudio();
+    write('');
+    write('======================================');
+    write('A2 BUILD READY');
+    write('======================================');
+    write('Output: index.html');
+    write('Size: '+(blob.size/1024).toFixed(1)+' KB');
+    write('Lines: '+finalHTML.split('\n').length);
+    write('External JavaScript: none');
+    write('Animal image dependencies: none');
+    write('Puzzle Builder: embedded');
+    write('');
+    write('Download the file using the green button.');
   }
 });
 
 /* ============================================================
-   EXISTING 50-STAGE PUZZLE BUILDER INTEGRATION
+   BUILD BUTTON
    ============================================================ */
 
-populateStages();
+button.addEventListener('click',async()=>{
 
-if(PB&&manager){
-  builder=PB.initPuzzleBuilder({
-    SP,EN,FAMS,FCOL,
-    stageManager:manager,
+  clearTimeout(timeoutID);
 
-    onStagesChanged:()=>{
-      populateStages();
-      if(!draft)loadStage(stageIndex);
-    },
+  verifying=false;
 
-    onTestDraft:loadDraft,
+  button.disabled=true;
 
-    onSelectStageIndex:index=>{
-      loadStage(index);
-    },
+  download.hidden=true;
+  previewBox.hidden=true;
 
-    getCurrentStageIndex:()=>stageIndex
-  });
+  output.classList.remove('error');
+  output.textContent='';
 
-  $('btnPuzzleBuilder').onclick=()=>{
-    const open=builder.toggle();
-    $('btnPuzzleBuilder').classList.toggle('on',open);
-  };
+  try{
 
-  $('pbBtnClose').onclick=()=>{
-    builder.close();
-    $('btnPuzzleBuilder').classList.remove('on');
-  };
-}else{
-  $('btnPuzzleBuilder').disabled=true;
-  $('btnPuzzleBuilder').title=
-    'Missing ./js/puzzle_builder.js';
-}
+    write('Animals vs. Tycoons — A2');
+    write('Recovering historical source...');
+    write('Commit: eccea76');
+    write('');
 
-/* ============================================================
-   MAIN ANIMATION LOOP
-   ============================================================ */
+    const [original,builder]=await Promise.all([
 
-function loop(ms){
-  if(!previousMs)previousMs=ms;
+      readSource('index.html'),
 
-  const dt=Math.min(.08,(ms-previousMs)/1000);
-  previousMs=ms;
+      readSource('js/puzzle_builder.js')
 
-  if(!$('studio').hidden){
-    studioT+=dt;
-    renderStudio();
-    requestAnimationFrame(loop);
-    return;
+    ]);
+
+    write(
+      '✓ Original index.html retrieved ('+
+      original.split('\n').length+
+      ' lines).'
+    );
+
+    write(
+      '✓ Original Puzzle Builder retrieved ('+
+      builder.split('\n').length+
+      ' lines).'
+    );
+
+    finalHTML=buildGame(original,builder);
+
+    write('');
+    write('Starting isolated browser verification...');
+
+    verifyInBrowser(finalHTML);
+
+  }catch(error){
+
+    fail(error.message);
   }
-
-  if(!$('introScreen').hidden||!$('loadingScreen').hidden){
-    requestAnimationFrame(loop);
-    return;
-  }
-
-  if(phase==='running'){
-    accumulator+=dt*speed;
-
-    while(accumulator>=DT&&phase==='running'){
-      step(DT);
-      visualT+=DT;
-      animateEffects(DT);
-      accumulator-=DT;
-    }
-
-    hud();
-  }else if(phase!=='paused'){
-    visualT+=dt;
-    animateEffects(dt);
-
-    if(phase==='victory'){
-      for(const e of enemies){
-        if(e.ret)e.x+=4.2*dt;
-      }
-
-      enemies=enemies.filter(e=>e.x<COLS+1.5);
-    }
-  }
-
-  render();
-
-  requestAnimationFrame(loop);
-}
-
-/* ============================================================
-   INITIALISATION AND LOADING SCREEN
-   ============================================================ */
-
-buildTerrain();
-loadStage(0);
-sessionBooted=true;
-
-let progress=0;
-
-const introImage=new Image();
-let introReady=false;
-
-introImage.onload=()=>introReady=true;
-introImage.onerror=()=>introReady=true;
-introImage.src='./assets/intro_bg.jpg';
-
-setTimeout(()=>introReady=true,4000);
-
-const loadingTimer=setInterval(()=>{
-  progress=Math.min(introReady?100:85,progress+9);
-
-  $('loadFill').style.width=progress+'%';
-
-  $('loadStatus').textContent=
-    progress<30?'Gathering 23 wild species…':
-    progress<60?'Preparing full-body character animations…':
-    progress<90?'Preparing the countryside battlefield…':
-    'Ready to defend the habitat!';
-
-  if(progress>=100){
-    clearInterval(loadingTimer);
-
-    setTimeout(()=>{
-      $('loadingScreen').hidden=true;
-      $('introScreen').hidden=false;
-    },250);
-  }
-},100);
-
-requestAnimationFrame(loop);
-
-})();
+});
 </script>
 </body>
 </html>
+
