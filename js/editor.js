@@ -55,10 +55,15 @@
     function populateStageSelect() {
       const stages = api.refreshStages();
       sel.innerHTML = '';
-      const p1Grp = document.createElement('optgroup'); p1Grp.label = 'Stages 1–30 (Cap 7)';
-      const p2Grp = document.createElement('optgroup'); p2Grp.label = 'Stages 31–50 (Cap 8)';
-      const p3Grp = document.createElement('optgroup'); p3Grp.label = 'Stages 51–100 (Cap 9)';
-      const sbGrp = document.createElement('optgroup'); sbGrp.label = 'Free Play';
+      const grps = [
+        { max: 10, el: Object.assign(document.createElement('optgroup'), { label: 'Stages 1–10 (Deploy Cap 4)' }) },
+        { max: 20, el: Object.assign(document.createElement('optgroup'), { label: 'Stages 11–20 (Deploy Cap 5)' }) },
+        { max: 30, el: Object.assign(document.createElement('optgroup'), { label: 'Stages 21–30 (Deploy Cap 6)' }) },
+        { max: 40, el: Object.assign(document.createElement('optgroup'), { label: 'Stages 31–40 (Deploy Cap 7)' }) },
+        { max: 50, el: Object.assign(document.createElement('optgroup'), { label: 'Stages 41–50 (Deploy Cap 8)' }) },
+        { max: 100, el: Object.assign(document.createElement('optgroup'), { label: 'Stages 51–100 (Deploy Cap 9)' }) }
+      ];
+      const sbGrp = Object.assign(document.createElement('optgroup'), { label: 'Free Play' });
 
       stages.forEach((s, i) => {
         const o = document.createElement('option');
@@ -68,14 +73,11 @@
           sbGrp.appendChild(o);
         } else {
           o.textContent = `Stage ${s.stageNum} (${s.waves.length} foes)` + (s.isCustom ? ' ★' : '');
-          if (s.stageNum <= 30) p1Grp.appendChild(o);
-          else if (s.stageNum <= 50) p2Grp.appendChild(o);
-          else p3Grp.appendChild(o);
+          const target = grps.find(g => s.stageNum <= g.max) || grps[grps.length - 1];
+          target.el.appendChild(o);
         }
       });
-      sel.appendChild(p1Grp);
-      sel.appendChild(p2Grp);
-      sel.appendChild(p3Grp);
+      grps.forEach(g => sel.appendChild(g.el));
       sel.appendChild(sbGrp);
       sel.value = String(api.getStageIndex());
     }

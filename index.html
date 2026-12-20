@@ -210,7 +210,11 @@
   .sq-card:hover{border-color:#86efac;transform:translateY(-2px)}
   .sq-card.picked{border-color:#52d17c;background:#1e3f2d;box-shadow:0 0 0 2px rgba(82,209,124,.35)}
   .sq-card.dim{opacity:.42}
-  .sq-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:1.12rem;font-weight:900;color:#fff}
+  .sq-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:1.08rem;font-weight:900;color:#fff}
+  .sq-step{display:inline-flex;align-items:center;gap:6px}
+  .sq-step button{padding:3px 10px;font-size:1rem;font-weight:900;border-radius:8px;background:#0e1b14;border:1px solid var(--bd);color:#fff}
+  .sq-step button:hover:not(:disabled){border-color:var(--ac);background:#1f402e}
+  .sq-step span{min-width:22px;text-align:center;font-size:1.05rem;font-weight:900;color:var(--ac)}
   .sq-meta{display:flex;flex-wrap:wrap;gap:6px;font-size:.86rem;font-weight:700;color:#fde68a}
   .sq-desc{font-size:.94rem;line-height:1.45;color:#d6ebe0}
   .squad-bar{position:fixed;left:0;right:0;bottom:0;z-index:985;background:rgba(11,20,15,.96);border-top:2px solid var(--ac);padding:12px 18px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px;backdrop-filter:blur(8px)}
@@ -297,8 +301,7 @@
   <img id="storyBgImg" class="story-img" src="./assets/story_1.jpg" alt="Story scene" />
   <div class="story-scrim"></div>
   <div class="story-wrap">
-    <div class="story-top">
-      <span id="storyStepBadge" class="story-step">SCENE 1 / 2</span>
+    <div class="story-top" style="justify-content:flex-end">
       <button id="btnSkipStory" class="story-skip" type="button">Skip Story ⏭</button>
     </div>
     <div class="story-box">
@@ -355,25 +358,26 @@
   <div id="editorCornerHost" class="editor-corner-host"></div>
 </div>
 
-<!-- Pre-Game 4-Species Squad Selection Screen (Desktop & Mobile Portrait) -->
-<div id="squadScreen" class="screen-overlay hidden" role="dialog" aria-modal="true" aria-label="Select Your 4 Species">
+<!-- Pre-Game 9-Animal Team Builder Screen (Desktop & Mobile Portrait) -->
+<div id="squadScreen" class="screen-overlay hidden" role="dialog" aria-modal="true" aria-label="Build Your 9-Animal Team">
   <div class="squad-shell">
     <div class="squad-top">
       <div>
-        <h2 id="squadTitle">🐾 Choose Your 4 Species</h2>
+        <h2 id="squadTitle">🐾 Build Your 9-Animal Team</h2>
         <div id="squadSub" style="color:var(--mu);font-size:.96rem;margin-top:3px"></div>
       </div>
       <button id="btnSquadBack" type="button">← Back to Menu</button>
     </div>
     <div class="squad-warn">
-      <strong>⚠️ Permanent Squad Lock:</strong> Once selected, you <strong>cannot switch your 4 species</strong> during the entire 100-stage run (you may reposition them freely before each stage within the 100s countdown).<br/>
-      <strong>📉 Same-Animal Overcrowding HP Penalty:</strong> Placing <strong>0–2</strong> of the same animal family = <strong>100% HP</strong> (no penalty). Placing <strong>3</strong> = <strong>-50% HP</strong>, <strong>4</strong> = <strong>-75% HP</strong>, <strong>5</strong> = <strong>-87.5% HP</strong> (halving remaining HP each extra copy).
+      <strong>⚠️ Permanent 9-Animal Team Lock:</strong> Pick up to <strong>9 animals</strong> (repeating species is allowed!). This 9-animal roster stays locked for the entire run. Each stage lets you deploy up to that stage's population cap (<strong>4</strong> in Stages 1–10 → <strong>5</strong> in 11–20 → <strong>6</strong> in 21–30 → <strong>7</strong> in 31–40 → <strong>8</strong> in 41–50 → <strong>9</strong> in 51–100) at any position you choose!<br/>
+      <strong>📉 Same-Animal Overcrowding HP Penalty:</strong> Deploying <strong>0–2</strong> of the same animal family on a stage = <strong>100% HP</strong>. Deploying <strong>3</strong> = <strong>-50% HP</strong>, <strong>4</strong> = <strong>-75% HP</strong>, <strong>5</strong> = <strong>-87.5% HP</strong> (halving remaining HP each extra copy).
     </div>
     <div id="squadCatalog"></div>
   </div>
   <div class="squad-bar">
-    <span id="squadBarInfo" class="squad-bar-info">Selected: 0 / 4 species</span>
-    <button id="btnSquadConfirm" class="run" type="button" disabled>✅ Lock Squad &amp; Start Stage 1</button>
+    <span id="squadBarInfo" class="squad-bar-info">Team: 0 / 9 animals</span>
+    <button id="btnSquadClear" class="danger" type="button">↺ Clear</button>
+    <button id="btnSquadConfirm" class="run" type="button" disabled>✅ Lock Team &amp; Start Stage 1</button>
   </div>
 </div>
 
@@ -470,7 +474,9 @@
       <button id="btnMusic" class="on" title="Toggle Background Music">🔊 Music</button>
     </div>
   </header>
-  <audio id="simMusic" src="./music/duringplay.mp3" loop preload="auto"></audio>
+  <audio id="bgmStory" src="./music/gamestart_story.mp3" loop preload="auto"></audio>
+  <audio id="bgmDeploy" src="./music/deployment.mp3" loop preload="auto"></audio>
+  <audio id="bgmSim" src="./music/whenrunsimulation.mp3" loop preload="auto"></audio>
 
   <!-- Self-Service 100-Stage Puzzle Builder Module -->
   <section id="puzzleBuilderPanel" class="pb-panel" aria-label="Puzzle Builder">
@@ -551,8 +557,8 @@
       <span id="phasePill" class="pill plan">Phase: <strong>PLANNING</strong></span>
       <span class="pill">Clock: <strong id="clockVal">0.0s</strong></span>
       <span class="pill">KO'd: <strong id="retreatedVal">0 / 0</strong></span>
-      <span class="pill">Species: <strong id="speciesVal">0 / 4</strong></span>
-      <span class="pill">Animals: <strong id="placedVal">0 / 7</strong></span>
+      <span class="pill">Team: <strong id="speciesVal">0 / 9</strong></span>
+      <span class="pill">Deployed: <strong id="placedVal">0 / 4</strong></span>
       <span id="lockPill" class="pill lock-pill" style="display:none">🔒 Fixed</span>
       <button id="btnUnlockRebuild" type="button" class="warn" style="display:none;padding:2px 8px;font-size:.74rem">🛠️ Rebuild at Stage 1</button>
     </div>
@@ -574,11 +580,11 @@
         <select id="sbRow">
           <option value="0">L1</option><option value="1">L2</option><option value="2" selected>L3</option><option value="3">L4</option><option value="4">L5</option>
         </select>
-        <button data-sp="surveyor">+👷3</button>
-        <button data-sp="contractor">+🏃6</button>
-        <button data-sp="dumper">+🗑️5</button>
-        <button data-sp="sprayer">+🧴4</button>
-        <button data-sp="boss">+🚜10</button>
+        <button data-sp="surveyor">+👷7</button>
+        <button data-sp="contractor">+🏃10</button>
+        <button data-sp="dumper">+🗑️9</button>
+        <button data-sp="sprayer">+🧴8</button>
+        <button data-sp="boss">+🚜14</button>
         <button id="sbClear" class="danger">Clear</button>
       </div>
       <div class="wrap"><canvas id="gameCanvas" width="920" height="476"></canvas></div>
@@ -586,7 +592,7 @@
       <div class="tl">
         <div class="tl-h">
           <strong>Incoming Developer Schedule</strong>
-          <span>👷3HP · 🏃6HP · 🗑️5HP · 🧴4HP(2×Insect) · 🚜10HP</span>
+          <span>👷7HP · 🏃10HP · 🗑️9HP · 🧴8HP(2×Insect) · 🚜14HP</span>
         </div>
         <div id="timelineItems" class="chips"></div>
       </div>
@@ -661,37 +667,37 @@ window.onerror = function(msg, src, line) {
   const EN = {
     surveyor:{
       name:'Surveyor',ic:'👷',role:'Scout Trespasser',col:'#facc15',coat:'#eab308',
-      hp:3,spd:.56,rng:.72,dmg:1,cd:1.25,r:0,tox:0,im:1,lit:0,
+      hp:7,spd:.56,rng:.72,dmg:1,cd:1.25,r:0,tox:0,im:1,lit:0,
       speedLabel:'Normal (0.56)',attackStyle:'Melee · 1 dmg / 1.25s',
-      behavior:'Marches steadily down its lane with blueprints to claim territory. Low HP and basic melee swings.',
-      counter:'Easily stopped by a single Mantis grab, Meller’s Chameleon (3 dmg one-shot), or Japanese Honeybee.'
+      behavior:'Marches steadily down its lane with blueprints to claim territory. Sturdy 7 HP scout with basic melee swings.',
+      counter:'Combine Mantis grabs, Chameleon loops, or Bee stuns to wear down their 7 HP before they reach the left edge.'
     },
     contractor:{
       name:'Contractor',ic:'🏃',role:'Fast Bruiser',col:'#ef4444',coat:'#334155',
-      hp:6,spd:.82,rng:.72,dmg:1.5,cd:1.05,r:0,tox:0,im:1,lit:0,
+      hp:10,spd:.82,rng:.72,dmg:1.5,cd:1.05,r:0,tox:0,im:1,lit:0,
       speedLabel:'Fast (0.82)',attackStyle:'Melee · 1.5 dmg / 1.05s',
-      behavior:'Sprints ahead in a high-vis vest swinging a crowbar. Rapid speed and heavy swings quickly shred unprotected animals.',
+      behavior:'Sprints ahead in a high-vis vest swinging a crowbar. Rapid speed, 10 HP, and heavy swings quickly shred unprotected animals.',
       counter:'Slow with Greater Moonrat, stun with Bee Hives, or redirect & loop back using Chameleons and Hedgehogs.'
     },
     dumper:{
       name:'Litter Dumper',ic:'🗑️',role:'Habitat Polluter',col:'#c084fc',coat:'#6b21a8',
-      hp:5,spd:.50,rng:.72,dmg:1,cd:1.25,r:0,tox:0,im:1,lit:1,
+      hp:9,spd:.50,rng:.72,dmg:1,cd:1.25,r:0,tox:0,im:1,lit:1,
       speedLabel:'Steady (0.50)',attackStyle:'Melee · 1 dmg + Plants SOLD Signs',
-      behavior:'Hauls a trash sack and plants "SOLD" signs on the meadow every 2.2 tiles as it walks, marking land for development.',
+      behavior:'Hauls a trash sack (9 HP) and plants "SOLD" signs on the meadow every 2.2 tiles as it walks, marking land for development.',
       counter:'Intercept early with Mantises or let a charging Ox stampede straight through its lane to smash every sign!'
     },
     sprayer:{
       name:'Sprayer',ic:'🧴',role:'Ranged Exterminator',col:'#a3e635',coat:'#4d7c0f',
-      hp:4,spd:.48,rng:2.35,dmg:1,cd:1.5,r:1,tox:1,im:2,lit:0,
+      hp:8,spd:.48,rng:2.35,dmg:1,cd:1.5,r:1,tox:1,im:2,lit:0,
       speedLabel:'Slow (0.48)',attackStyle:'Ranged (2.35 tiles) · 1 dmg (2× Insects) + Toxin',
-      behavior:'Halts 2.35 tiles ahead to fire toxic chemical mist. Deals 2× damage to Insects (Mantis & Bee) and applies poison damage over time.',
+      behavior:'Halts 2.35 tiles ahead (8 HP) to fire toxic chemical mist. Deals 2× damage to Insects (Mantis & Bee) and applies poison damage over time.',
       counter:'Orchid Mantis stays hidden in flower stealth from sprays; Desert Hedgehog and all Pangolins completely ignore toxin.'
     },
     boss:{
       name:'Foreman',ic:'🚜',role:'Heavy Boss',col:'#fb923c',coat:'#9a3412',
-      hp:10,spd:.38,rng:.78,dmg:2,cd:1.15,r:0,tox:0,im:1,lit:0,
+      hp:14,spd:.38,rng:.78,dmg:2,cd:1.15,r:0,tox:0,im:1,lit:0,
       speedLabel:'Slow Tank (0.38)',attackStyle:'Melee · 2 dmg / 1.15s',
-      behavior:'Armored site boss carrying a bulldozer bumper shield. Slow march, huge 10 HP pool, and crushing 2-damage swings that break weak walls.',
+      behavior:'Armored site boss carrying a bulldozer bumper shield. Slow march, huge 14 HP pool, and crushing 2-damage swings that break weak walls.',
       counter:'Layer Bee stuns with high-DPS Giant/Orchid Mantis, Gaur/Ox charges, or tank with Giant/Ground Pangolin.'
     }
   };
@@ -700,11 +706,14 @@ window.onerror = function(msg, src, line) {
     'common_chameleon', 'common_mantis', 'common_hedgehog',
     'common_bee', 'common_ox', 'common_pangolin'
   ]);
-  const MAX_SPECIES = 4;
+  const MAX_ROSTER = 9;
   function maxAnimalsFor(stageNum = stIdx + 1) {
-    if (stageNum >= 51) return 9;
-    if (stageNum >= 31) return 8;
-    return 7;
+    if (stageNum <= 10) return 4;
+    if (stageNum <= 20) return 5;
+    if (stageNum <= 30) return 6;
+    if (stageNum <= 40) return 7;
+    if (stageNum <= 50) return 8;
+    return 9;
   }
 
   const SANDBOX_STAGE = {
@@ -720,7 +729,7 @@ window.onerror = function(msg, src, line) {
   let activeDraft = null;
   let appMode = 'play'; // 'play' | 'editor'
   let gameMode = 'basic'; // 'basic' | 'advanced'
-  let lockedSquad = null; // Set<string> of 1..4 species locked for the whole Play Mode run
+  let lockedRoster = null; // Map { speciesId: count } summing up to 9 animals locked for the whole Play Mode run
   let fixedFormation = null; // Used only in Editor Mode if desired
   let deployLeft = 100.0; // 100s deployment countdown in Play Mode
   let deployTimerActive = false;
@@ -738,9 +747,13 @@ window.onerror = function(msg, src, line) {
   let simT = 0, visT = 0, nid = 1, bp = [], units = [], enemies = [], swarms = [], projs = [], signs = [], pts = [], wq = [];
   let totW = 0, retC = 0, lastMs = 0, acc = 0;
 
+  function rosterTotal(r = lockedRoster) {
+    if (!r) return 0;
+    return Object.values(r).reduce((a, b) => a + b, 0);
+  }
   function isSpeciesAllowed(id) {
     if (st().sb || activeDraft) return (st().inv[id] || 0) > 0;
-    if (appMode === 'play' && lockedSquad && !lockedSquad.has(id)) return false;
+    if (appMode === 'play' && lockedRoster) return (lockedRoster[id] || 0) > 0;
     if (gameMode === 'basic' && !COMMON_IDS.has(id)) return false;
     return (st().inv[id] || 0) > 0;
   }
@@ -757,8 +770,7 @@ window.onerror = function(msg, src, line) {
   function enemyHpMult() { return (!st().sb && gameMode === 'advanced') ? 1.5 : 1.0; }
   function fmtHp(v) { const r = Math.round(v * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); }
   function isFormationLocked() {
-    if (appMode === 'play') return false; // Play mode allows fresh deployment every stage during 100s countdown
-    return !st().sb && !activeDraft && stIdx >= 1 && stIdx <= 49 && stIdx !== 30 && Array.isArray(fixedFormation) && fixedFormation.length > 0;
+    return false; // Every stage allows fresh deployment from your 9-animal team
   }
 
   // --- 2.5D PERSPECTIVE PROJECTION ---
@@ -791,10 +803,9 @@ window.onerror = function(msg, src, line) {
   const rem = id => {
     if (st().sb) return 99;
     if (!isSpeciesAllowed(id)) return 0;
-    const stockLeft = Math.max(0, (st().inv[id] || 0) - bp.filter(b => b.id === id).length);
+    const maxForId = (appMode === 'play' && lockedRoster) ? (lockedRoster[id] || 0) : (st().inv[id] || 0);
+    const stockLeft = Math.max(0, maxForId - bp.filter(b => b.id === id).length);
     const totalLeft = Math.max(0, maxAnimalsFor() - bp.length);
-    const spSet = placedSpeciesSet();
-    if (!spSet.has(id) && spSet.size >= MAX_SPECIES) return 0;
     return Math.min(stockLeft, totalLeft);
   };
   const log = (m, c='') => {
@@ -903,16 +914,17 @@ window.onerror = function(msg, src, line) {
     if (appMode === 'play' && editorApi) editorApi.closeBuilder();
   }
 
-  function startPlayRun(mode, chosenSpeciesIds) {
+  function startPlayRun(mode, rosterMap) {
     setAppMode('play');
     gameMode = mode === 'advanced' ? 'advanced' : 'basic';
-    lockedSquad = new Set(chosenSpeciesIds);
+    lockedRoster = {};
+    for (const [k, v] of Object.entries(rosterMap)) { if (v > 0) lockedRoster[k] = v; }
     fixedFormation = null;
     totalScore = 0;
     stagesCleared = 0;
     totalCampaignKo = 0;
     bp = [];
-    selId = chosenSpeciesIds[0] || 'common_chameleon';
+    selId = Object.keys(lockedRoster)[0] || 'common_chameleon';
     $('menuScreen').classList.add('hidden');
     $('squadScreen').classList.add('hidden');
     $('victoryScreen').classList.add('hidden');
@@ -923,7 +935,7 @@ window.onerror = function(msg, src, line) {
 
   function enterEditorMode() {
     setAppMode('editor');
-    lockedSquad = null;
+    lockedRoster = null;
     deployTimerActive = false;
     $('menuScreen').classList.add('hidden');
     $('squadScreen').classList.add('hidden');
@@ -940,7 +952,7 @@ window.onerror = function(msg, src, line) {
     if (editorApi) editorApi.syncModeBtn();
     const tab = $('tabAnimals');
     if (tab) {
-      if (appMode === 'play' && lockedSquad) tab.textContent = `🐾 My Squad (${lockedSquad.size})`;
+      if (appMode === 'play' && lockedRoster) tab.textContent = `🐾 My Team (${rosterTotal(lockedRoster)})`;
       else tab.textContent = (isAdv || st().sb || activeDraft) ? '🐾 Animals (23)' : '🐾 Common (6)';
     }
     if (sideTab === 'humans') { drawHumanGuide(); updInsp(); }
@@ -1707,9 +1719,9 @@ window.onerror = function(msg, src, line) {
       for (const s of list) {
         const placedCnt = bp.filter(b => b.id === s.id).length;
         const c = rem(s.id), b = document.createElement('button');
-        const spCapped = !st().sb && !spSet.has(s.id) && spSet.size >= MAX_SPECIES;
-        b.className = 'ubtn' + (!erase && selId === s.id ? ' sel' : '') + ((c <= 0 || locked) ? ' empty' : '') + (spCapped ? ' capped' : '');
-        const badge = st().sb ? '∞' : (placedCnt > 0 ? `${placedCnt} placed` : (spCapped ? '4/4 cap' : 'pick'));
+        const rosterAmt = (appMode === 'play' && lockedRoster) ? (lockedRoster[s.id] || 0) : null;
+        b.className = 'ubtn' + (!erase && selId === s.id ? ' sel' : '') + ((c <= 0 || locked) ? ' empty' : '');
+        const badge = st().sb ? '∞' : (rosterAmt !== null ? `${placedCnt}/${rosterAmt}` : (placedCnt > 0 ? `${placedCnt} placed` : 'pick'));
         b.innerHTML = `<div class="utop"><span>${s.ic} ${s.short}</span><span class="ucnt">${badge}</span></div><div class="usub">${s.sum}</div>`;
         b.onclick = () => { erase=false; selId=s.id; $('btnEraser').classList.remove('on'); updInsp(); drawDeck(); };
         g.appendChild(b);
@@ -1792,27 +1804,66 @@ window.onerror = function(msg, src, line) {
     }
   }
 
-  // --- Background Music (plays during active puzzle simulation) ---
-  const simMusic = $('simMusic');
+  // --- 3-Track Dynamic Background Music ---
+  // 1) gamestart_story.mp3: game start, 2-scene story, title screen, main menu & squad select
+  // 2) deployment.mp3: start of each stage & during animal deployment (planning)
+  // 3) whenrunsimulation.mp3: active simulation after READY / RUN is pressed
+  const BGM = {
+    story: $('bgmStory'),
+    deploy: $('bgmDeploy'),
+    sim: $('bgmSim')
+  };
   let musicEnabled = true;
-  if (simMusic) simMusic.volume = 0.55;
+  let currentBgmKey = null;
+  Object.values(BGM).forEach(a => { if (a) a.volume = 0.55; });
+
+  function desiredBgmKey() {
+    if (!musicEnabled) return null;
+    const onFrontScreen =
+      !$('loadingScreen').classList.contains('hidden') ||
+      !$('storyScreen').classList.contains('hidden') ||
+      !$('introScreen').classList.contains('hidden') ||
+      !$('menuScreen').classList.contains('hidden') ||
+      !$('squadScreen').classList.contains('hidden');
+    if (onFrontScreen) return 'story';
+    if (phase === 'running') return 'sim';
+    if (phase === 'planning') return 'deploy';
+    return null; // paused / victory / defeat
+  }
+
   function syncMusic(resetTime = false) {
-    if (!simMusic) return;
-    if (resetTime) {
-      try { simMusic.currentTime = 0; } catch {}
+    const want = desiredBgmKey();
+    for (const [key, audio] of Object.entries(BGM)) {
+      if (!audio) continue;
+      if (key !== want) {
+        if (!audio.paused) audio.pause();
+        if (resetTime && key !== 'story') {
+          try { audio.currentTime = 0; } catch {}
+        }
+      }
     }
-    if (phase === 'running' && musicEnabled) {
-      if (simMusic.paused) {
-        const p = simMusic.play();
+    if (want && BGM[want]) {
+      const active = BGM[want];
+      if (resetTime && want !== currentBgmKey) {
+        try { active.currentTime = 0; } catch {}
+      }
+      currentBgmKey = want;
+      if (active.paused) {
+        const p = active.play();
         if (p && typeof p.catch === 'function') p.catch(() => {});
       }
     } else {
-      if (!simMusic.paused) simMusic.pause();
-      if (phase === 'planning' && simMusic.currentTime > 0) {
-        try { simMusic.currentTime = 0; } catch {}
-      }
+      currentBgmKey = null;
     }
   }
+
+  // Unlock autoplay on the very first user gesture if browser blocked initial play
+  const unlockBgmOnGesture = () => {
+    const want = desiredBgmKey();
+    if (want && BGM[want] && BGM[want].paused) syncMusic(false);
+  };
+  window.addEventListener('pointerdown', unlockBgmOnGesture, { passive: true });
+  window.addEventListener('keydown', unlockBgmOnGesture, { passive: true });
 
   function updHud() {
     const spCnt = placedSpeciesSet().size;
@@ -1824,7 +1875,7 @@ window.onerror = function(msg, src, line) {
     $('scoreVal').textContent = totalScore.toLocaleString();
     $('clockVal').textContent = `${simT.toFixed(1)}s`;
     $('retreatedVal').textContent = st().sb ? `${retC}` : `${retC} / ${totW}`;
-    $('speciesVal').textContent = st().sb ? `${spCnt}` : `${spCnt} / ${MAX_SPECIES}`;
+    $('speciesVal').textContent = st().sb ? '∞' : (appMode === 'play' && lockedRoster ? `${rosterTotal(lockedRoster)} / ${MAX_ROSTER}` : `${spCnt} sp`);
     $('placedVal').textContent = st().sb ? `${bp.length}` : `${bp.length} / ${maxAnimalsFor()}`;
     $('phasePill').className = 'pill '+(phase==='planning'?'plan':phase==='defeat'?'lose':'');
     $('phasePill').innerHTML = `Phase: <strong>${phase.toUpperCase()}</strong>`;
@@ -1971,14 +2022,15 @@ window.onerror = function(msg, src, line) {
       const nextBp = i !== -1 ? bp.filter((_, idx) => idx !== i) : bp.slice();
       const anCap = maxAnimalsFor();
       if (nextBp.length >= anCap) {
-        ftxt(cl.c, cl.r, `MAX ${anCap} ANIMALS!`, '#fca5a5', 12);
+        ftxt(cl.c, cl.r, `STAGE CAP: ${anCap} ANIMALS!`, '#fca5a5', 12);
         return;
       }
-      const nextSp = new Set(nextBp.map(b => b.id));
-      nextSp.add(selId);
-      if (nextSp.size > MAX_SPECIES) {
-        ftxt(cl.c, cl.r, `MAX ${MAX_SPECIES} SPECIES!`, '#fca5a5', 12);
-        return;
+      if (appMode === 'play' && lockedRoster) {
+        const usedOfId = nextBp.filter(b => b.id === selId).length;
+        if (usedOfId >= (lockedRoster[selId] || 0)) {
+          ftxt(cl.c, cl.r, `ALL ${lockedRoster[selId] || 0} DEPLOYED!`, '#fca5a5', 12);
+          return;
+        }
       }
     }
     if (rem(selId)<=0 && i===-1) { ftxt(cl.c, cl.r, 'LIMIT REACHED!', '#fca5a5', 12); return; }
@@ -2217,13 +2269,13 @@ window.onerror = function(msg, src, line) {
     const img = $('storyBgImg');
     img.classList.remove('zoom');
     img.src = sl.img;
-    $('storyStepBadge').textContent = sl.step;
     $('storyShout').textContent = sl.shout;
     $('storyShout').className = sl.shoutClass;
     $('storyNarr').textContent = sl.narr;
     $('btnStoryNext').textContent = idx === 0 ? 'Next →' : 'Continue →';
     storyEl.classList.remove('hidden');
     requestAnimationFrame(() => img.classList.add('zoom'));
+    syncMusic(false);
   }
 
   function advanceStory() {
@@ -2248,6 +2300,7 @@ window.onerror = function(msg, src, line) {
     $('tutorialOverlay').classList.add('hidden');
     menuEl.classList.remove('hidden');
     renderMenuDetails(selectedMenuMode);
+    syncMusic(false);
   }
 
   // Title Screen ("Press any key or tap to start")
@@ -2267,22 +2320,22 @@ window.onerror = function(msg, src, line) {
     basic: {
       title: '🌿 Basic Mode — Countryside Defenders',
       bullets: [
-        'Choose up to <strong>4 Common species</strong> (from 6 classics) before Stage 1.',
-        '<strong>Permanent Species Lock:</strong> Your 4 chosen species stay with you all 100 stages — reposition them freely before each stage!',
-        '<strong>Squad Cap by Phase:</strong> 7 animals (Stages 1–30) → 8 (Stages 31–50) → 9 (Stages 51–100).',
-        '<strong>100s Deployment Countdown:</strong> Place faster and click <em>READY!</em> for up to +200 time bonus; win under the cap for <strong>+30% bonus score</strong>!'
+        'Build a <strong>9-animal team</strong> from the 6 Common species before Stage 1 (repeating species is allowed!).',
+        '<strong>Permanent 9-Animal Team:</strong> Your 9 animals stay locked all run — deploy different subsets and positions on every stage!',
+        '<strong>Escalating Stage Pop Cap:</strong> Deploy <strong>4</strong> (Stages 1–10) → <strong>5</strong> (11–20) → <strong>6</strong> (21–30) → <strong>7</strong> (31–40) → <strong>8</strong> (41–50) → <strong>9</strong> (51–100).',
+        '<strong>100s Deployment Countdown:</strong> Place faster and click <em>READY!</em> for +200 time bonus; win under the stage cap for <strong>+30% bonus score</strong>!'
       ],
-      penalty: '⚠️ <strong>3+ Same-Animal HP Penalty:</strong> 0–2 of one animal family = 100% HP. 3 = -50% HP, 4 = -75% HP, 5 = -87.5% HP…'
+      penalty: '⚠️ <strong>3+ Same-Animal HP Penalty:</strong> 0–2 deployed of one animal family = 100% HP. 3 = -50% HP, 4 = -75% HP, 5 = -87.5% HP…'
     },
     advanced: {
       title: '⚡ Advanced Mode — Full Wildlife Alliance',
       bullets: [
-        'Unlock <strong>all 23 specialized species</strong> (Meller’s Chameleon, Orchid Mantis, Japanese Bee, Moonrat, Gaur, Ground Pangolin & more) — pick up to <strong>4 species</strong>.',
-        '<strong>+50% Enemy HP:</strong> Tougher Tycoons, Sprayers & Foremen test your tactical synergies!',
-        '<strong>Permanent Species Lock</strong> for all 100 stages with free deployment before every stage (100s countdown).',
-        '<strong>Squad Cap by Phase:</strong> 7 → 8 → 9 animals. Earn 800 base + time bonus + 30% under-cap bonus per stage!'
+        'Build a <strong>9-animal team</strong> from <strong>all 23 specialized species</strong> before Stage 1 (repeating species is allowed!).',
+        '<strong>+50% Enemy HP:</strong> Tougher Tycoons (10.5 to 21 HP!) test your tactical synergies!',
+        '<strong>Escalating Stage Pop Cap:</strong> Deploy <strong>4 → 5 → 6 → 7 → 8 → 9</strong> out of your 9 animals as stages progress, with fresh placement every stage.',
+        '<strong>100s Deployment Countdown:</strong> Earn 800 base + time bonus + 30% under-cap bonus per stage!'
       ],
-      penalty: '⚠️ <strong>3+ Same-Animal HP Penalty:</strong> 0–2 of one animal family = 100% HP. 3 = -50% HP, 4 = -75% HP, 5 = -87.5% HP…'
+      penalty: '⚠️ <strong>3+ Same-Animal HP Penalty:</strong> 0–2 deployed of one animal family = 100% HP. 3 = -50% HP, 4 = -75% HP, 5 = -87.5% HP…'
     }
   };
 
@@ -2302,15 +2355,22 @@ window.onerror = function(msg, src, line) {
   $('btnMenuAdvanced').onmouseenter = () => renderMenuDetails('advanced');
   $('btnMenuStart').onclick = () => openSquadSelection(selectedMenuMode);
 
-  // Pre-Game 4-Species Squad Selection Screen
-  let draftSquad = [];
+  // Pre-Game 9-Animal Team Builder (repeats allowed!)
+  let draftRoster = {};
+  function draftTotal() { return Object.values(draftRoster).reduce((a, b) => a + b, 0); }
+  function draftFamCount(fam) {
+    let n = 0;
+    for (const [id, cnt] of Object.entries(draftRoster)) if (SP[id]?.fam === fam) n += cnt;
+    return n;
+  }
+
   function openSquadSelection(mode) {
     gameMode = mode === 'advanced' ? 'advanced' : 'basic';
-    draftSquad = [];
-    $('squadTitle').textContent = gameMode === 'advanced' ? '⚡ Advanced Mode — Choose Your 4 Species' : '🌿 Basic Mode — Choose Your 4 Common Species';
+    draftRoster = {};
+    $('squadTitle').textContent = gameMode === 'advanced' ? '⚡ Advanced Mode — Build Your 9-Animal Team' : '🌿 Basic Mode — Build Your 9-Animal Team';
     $('squadSub').textContent = gameMode === 'advanced'
-      ? 'Pick up to 4 of all 23 species (+50% Enemy HP · Squad Cap 7 → 8 → 9)'
-      : 'Pick up to 4 of 6 Common species (Standard Enemy HP · Squad Cap 7 → 8 → 9)';
+      ? 'Pick up to 9 animals from all 23 species (repeats allowed · +50% Enemy HP · Deploy Cap 4 → 9)'
+      : 'Pick up to 9 animals from 6 Common species (repeats allowed · Standard Enemy HP · Deploy Cap 4 → 9)';
     menuEl.classList.add('hidden');
     squadEl.classList.remove('hidden');
     renderSquadCatalog();
@@ -2319,46 +2379,55 @@ window.onerror = function(msg, src, line) {
   function renderSquadCatalog() {
     const host = $('squadCatalog');
     host.innerHTML = '';
+    const tot = draftTotal();
     const pool = Object.values(SP).filter(s => gameMode === 'advanced' || COMMON_IDS.has(s.id));
     for (const fam of FAMS) {
       const list = pool.filter(s => s.fam === fam);
       if (!list.length) continue;
+      const fCnt = draftFamCount(fam);
+      const pen = fCnt >= 3 ? Math.round((1 - Math.pow(0.5, fCnt - 2)) * 10000) / 100 : 0;
       const block = document.createElement('div');
       block.className = 'squad-fam-block';
-      block.innerHTML = `<div class="squad-fam-hdr" style="color:${FCOL[fam]}">${fam} Family</div>`;
+      block.innerHTML = `<div class="squad-fam-hdr" style="color:${pen > 0 ? '#fbbf24' : FCOL[fam]}">${fam} Family · ${fCnt} in team${pen > 0 ? ` (if all deployed: -${pen}% HP)` : ' (100% HP)'}</div>`;
       const grid = document.createElement('div');
       grid.className = 'squad-grid';
       for (const s of list) {
-        const picked = draftSquad.includes(s.id);
-        const full = draftSquad.length >= MAX_SPECIES && !picked;
+        const cnt = draftRoster[s.id] || 0;
+        const full = tot >= MAX_ROSTER && cnt === 0;
         const cr = s.minC ? 'Cols 2–9' : (s.mc === 0 ? 'Col 1 Only' : (s.mc === 2 ? 'Cols 1–3' : 'Any Col'));
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = 'sq-card' + (picked ? ' picked' : '') + (full ? ' dim' : '');
+        const card = document.createElement('div');
+        card.className = 'sq-card' + (cnt > 0 ? ' picked' : '') + (full ? ' dim' : '');
         card.innerHTML =
-          `<div class="sq-head"><span>${s.ic} ${s.name}</span><span>${picked ? '✅ PICKED' : '+ Pick'}</span></div>` +
+          `<div class="sq-head"><span>${s.ic} ${s.name}</span><span class="sq-step"><button type="button" class="sq-minus" ${cnt <= 0 ? 'disabled' : ''}>−</button><span>${cnt}</span><button type="button" class="sq-plus" ${tot >= MAX_ROSTER ? 'disabled' : ''}>+</button></span></div>` +
           `<div class="sq-meta"><span>❤️ HP ${s.hp}</span><span>📍 ${cr}</span><span>${s.ins ? '⚠️ 2× Spray' : '🛡️ Standard'}</span></div>` +
           `<div class="sq-desc">${s.desc}</div>`;
-        card.onclick = () => {
-          const idx = draftSquad.indexOf(s.id);
-          if (idx !== -1) draftSquad.splice(idx, 1);
-          else if (draftSquad.length < MAX_SPECIES) draftSquad.push(s.id);
-          renderSquadCatalog();
+        card.onclick = (ev) => {
+          if (ev.target.closest('.sq-minus')) {
+            if ((draftRoster[s.id] || 0) > 0) draftRoster[s.id]--;
+            if (draftRoster[s.id] <= 0) delete draftRoster[s.id];
+            renderSquadCatalog();
+            return;
+          }
+          if (draftTotal() < MAX_ROSTER) {
+            draftRoster[s.id] = (draftRoster[s.id] || 0) + 1;
+            renderSquadCatalog();
+          }
         };
         grid.appendChild(card);
       }
       block.appendChild(grid);
       host.appendChild(block);
     }
-    const pickedNames = draftSquad.map(id => `${SP[id].ic} ${SP[id].short}`).join(' · ');
-    $('squadBarInfo').textContent = `Selected: ${draftSquad.length} / ${MAX_SPECIES}` + (pickedNames ? ` — ${pickedNames}` : '');
-    $('btnSquadConfirm').disabled = draftSquad.length === 0;
+    const summary = Object.entries(draftRoster).filter(([, v]) => v > 0).map(([id, v]) => `${SP[id].ic} ${SP[id].short}×${v}`).join(' · ');
+    $('squadBarInfo').textContent = `Team: ${tot} / ${MAX_ROSTER}` + (summary ? ` — ${summary}` : '');
+    $('btnSquadConfirm').disabled = tot === 0;
   }
 
+  $('btnSquadClear').onclick = () => { draftRoster = {}; renderSquadCatalog(); };
   $('btnSquadBack').onclick = () => { squadEl.classList.add('hidden'); menuEl.classList.remove('hidden'); };
   $('btnSquadConfirm').onclick = () => {
-    if (!draftSquad.length) return;
-    startPlayRun(gameMode, draftSquad);
+    if (draftTotal() === 0) return;
+    startPlayRun(gameMode, draftRoster);
   };
   $('btnShowIntro').onclick = openMainMenu;
 
@@ -2397,12 +2466,13 @@ window.onerror = function(msg, src, line) {
     }
     if (pct >= 100) {
       clearInterval(loadTimer);
+      showStorySlide(0);
       setTimeout(() => {
         loadEl.classList.add('hidden');
-        showStorySlide(0);
       }, 240);
     }
   }, 100);
+  syncMusic(false);
 })();
 </script>
 </body>

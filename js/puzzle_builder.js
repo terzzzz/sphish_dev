@@ -24,7 +24,7 @@
 
   const TUTORIAL_STAGES = {
     1: {
-      hint: 'Stage 1 — 3 Surveyors. Pick up to 4 species (squad cap: 7 in 1–30, 8 in 31–50, 9 in 51–100; 0–2 per animal = full HP, 3+ = -50%/-75%/-87.5%… HP).',
+      hint: 'Stage 1 — 3 Surveyors (7 HP). Deploy up to 4 animals from your 9-animal team!',
       waves: [[1.0, 1, 'surveyor'], [3.5, 2, 'surveyor'], [6.0, 3, 'surveyor']]
     },
     2: {
@@ -36,7 +36,7 @@
       waves: [[1.0, 0, 'surveyor'], [2.8, 4, 'surveyor'], [5.0, 0, 'surveyor'], [6.8, 4, 'surveyor']]
     },
     4: {
-      hint: 'Stage 4 — Fast Contractors (6 HP) join the Surveyors on L2 & L4.',
+      hint: 'Stage 4 — Fast Contractors (10 HP) join the Surveyors on L2 & L4.',
       waves: [[1.0, 1, 'surveyor'], [2.8, 3, 'contractor'], [5.2, 1, 'contractor'], [7.4, 3, 'surveyor']]
     },
     5: {
@@ -60,7 +60,7 @@
       waves: [[1.0, 0, 'dumper'], [2.4, 0, 'sprayer'], [4.4, 2, 'dumper'], [5.8, 2, 'sprayer'], [7.8, 4, 'sprayer']]
     },
     10: {
-      hint: 'Stage 10 — First Foreman (10 HP) leads an escort down L3!',
+      hint: 'Stage 10 — First Foreman (14 HP) leads an escort down L3!',
       waves: [[1.0, 1, 'surveyor'], [2.5, 3, 'surveyor'], [4.2, 2, 'boss'], [6.2, 2, 'sprayer'], [8.0, 1, 'contractor']]
     }
   };
@@ -100,15 +100,11 @@
     const arch = isMilestoneBoss ? 'BOSS_SIEGE' : archetypes[(num - 11) % archetypes.length];
 
     let hint = '';
-    const capNote = num <= 30 ? 'Squad cap: 7' : (num <= 50 ? 'Squad cap: 8' : 'Squad cap: 9 · Redeploy Open');
-    if (num === 31) {
-      hint = `Stage 31 — Phase 2! Squad cap raised to 8 (edit formation here, then locked through Stage 50) · ${enemyCount} tycoons.`;
-    } else if (num === 51) {
-      hint = `Stage 51 — Phase 3! Squad cap raised to 9 & Redeploy unlocked · ${enemyCount} tycoons.`;
-    } else if (num === 100) {
-      hint = `Stage 100 — Final Battle! All 30 tycoons & 6 Foremen incoming (${capNote}).`;
+    const stageCap = num <= 10 ? 4 : (num <= 20 ? 5 : (num <= 30 ? 6 : (num <= 40 ? 7 : (num <= 50 ? 8 : 9))));
+    if (num === 100) {
+      hint = `Stage 100 — Final Battle! All 30 tycoons & 6 Foremen incoming (Deploy cap: ${stageCap}/9).`;
     } else {
-      hint = `Stage ${num} — ${enemyCount} tycoons incoming (${capNote}).`;
+      hint = `Stage ${num} — ${enemyCount} tycoons incoming (Deploy cap: ${stageCap}/9).`;
     }
 
     // 1. Build enemy-type composition based on archetype & stage tier
