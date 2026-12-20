@@ -189,11 +189,11 @@
       <div class="mode-grid">
         <button id="btnModeBasic" class="mode-btn" type="button">
           <strong>🌿 BASIC MODE</strong>
-          <span>Up to 4 Common species · Max 2 per animal · Max 7 total</span>
+          <span>Up to 4 Common species · Cap 7→8→9 · 3+ same animal: -50%/-75%/-87.5%… HP</span>
         </button>
         <button id="btnModeAdvanced" class="mode-btn adv" type="button">
           <strong>⚡ ADVANCED MODE</strong>
-          <span>Up to 4 of all 23 species · Max 2 per animal · Max 7 total · +50% Enemy HP</span>
+          <span>Up to 4 of all 23 species · Cap 7→8→9 · 3+ same animal HP penalty · +50% Enemy HP</span>
         </button>
       </div>
     </div>
@@ -252,7 +252,7 @@
       <button id="btnModeToggle" class="mode-pill" title="Switch between Basic Mode and Advanced Mode">🌿 Basic</button>
       <select id="stageSelect" aria-label="Stage"></select>
       <button id="btnPuzzleBuilder" class="warn" title="Open 100-Stage Puzzle Builder">🛠️ Puzzle Builder</button>
-      <button id="btnSolution" title="Load Verified Solution (Stages 1–40)">💡 Solution</button>
+      <button id="btnSolution" title="Load Verified Solution (Stages 1–60)">💡 Solution</button>
       <button id="btnRun" class="run">▶ RUN</button>
       <button id="btnPause" disabled>⏸ Pause</button>
       <button id="btnSpeed">1× Speed</button>
@@ -431,10 +431,10 @@ window.onerror = function(msg, src, line) {
     brandts_hedgehog:{id:'brandts_hedgehog',name:"Brandt's Hedgehog",short:"Brandt's",fam:'Hedgehog',ic:'✴️',ins:0,hp:7,mc:8,rd:2,c1:'#374151',c2:'#9ca3af',sum:'7HP · Hit: 2+push R/U/D',desc:'Same as Common Hedgehog, deals 2 HP instead of 1 + 1-step push (R/U/D, no CD).'},
     greater_moonrat:{id:'greater_moonrat',name:'Greater Moonrat',short:'Moonrat',fam:'Hedgehog',ic:'🦡',ins:0,hp:7,mc:8,rd:2,slow:2,c1:'#1f2937',c2:'#f3f4f6',sum:'7HP · 2+push+50% slow',desc:"Same as Brandt's (2 HP + 1-step push R/U/D) + pushed targets move 50% slower for 2s."},
 
-    common_bee:{id:'common_bee',name:'Common Bee Hive',short:'Bee Hive',fam:'Bee',ic:'🐝',ins:1,hp:5,mc:0,cd:5,bd:2,st:3,bp:0,c1:'#eab308',c2:'#fef08a',sum:'5HP · Col 1 · 2+3s stun',desc:'Col 1 only. Every 5s spawns slow homing bees to nearest enemy: 2 HP + 3s stun.'},
-    carpenter_bee:{id:'carpenter_bee',name:'Eastern Carpenter Bee',short:'Carpenter',fam:'Bee',ic:'🪵',ins:1,hp:5,mc:2,cd:5,bd:2,st:3,bp:0,c1:'#92400e',c2:'#fcd34d',sum:'5HP · Col 1–3 · 2+stun',desc:'Cols 1–3! Faster bee arrival: 2 HP + 3s stun every 5s.'},
-    japanese_bee:{id:'japanese_bee',name:'Japanese Honeybee',short:'Jap. Bee',fam:'Bee',ic:'🔥',ins:1,hp:5,mc:0,cd:5,bd:3,st:3,bp:0,c1:'#ea580c',c2:'#fed7aa',sum:'5HP · Col 1 · 3+3s stun',desc:'Col 1 only. Deals +1 HP (3 HP total — one-shots 3HP gang) + 3s stun every 5s.'},
-    giant_bee:{id:'giant_bee',name:'Giant Honeybee',short:'Giant Bee',fam:'Bee',ic:'💨',ins:1,hp:5,mc:0,cd:5,bd:2,st:3,bp:1,c1:'#ca8a04',c2:'#a5f3fc',sum:'5HP · Col 1 · 2+push',desc:'Col 1 only. 2 HP + 3s stun + 1-step pushback every 5s.'},
+    common_bee:{id:'common_bee',name:'Common Bee Hive',short:'Bee Hive',fam:'Bee',ic:'🐝',ins:1,hp:5,mc:0,cd:7,bd:2,st:3,bp:0,c1:'#eab308',c2:'#fef08a',sum:'5HP · Col 1 · 2+3s stun (7s)',desc:'Col 1 only. Every 7s spawns slow homing bees to nearest enemy: 2 HP + 3s stun.'},
+    carpenter_bee:{id:'carpenter_bee',name:'Eastern Carpenter Bee',short:'Carpenter',fam:'Bee',ic:'🪵',ins:1,hp:5,mc:2,cd:7,bd:2,st:3,bp:0,c1:'#92400e',c2:'#fcd34d',sum:'5HP · Col 1–3 · 2+stun (7s)',desc:'Cols 1–3! Faster bee arrival: 2 HP + 3s stun every 7s.'},
+    japanese_bee:{id:'japanese_bee',name:'Japanese Honeybee',short:'Jap. Bee',fam:'Bee',ic:'🔥',ins:1,hp:5,mc:0,cd:7,bd:3,st:3,bp:0,c1:'#ea580c',c2:'#fed7aa',sum:'5HP · Col 1 · 3+3s stun (7s)',desc:'Col 1 only. Deals +1 HP (3 HP total — one-shots 3HP gang) + 3s stun every 7s.'},
+    giant_bee:{id:'giant_bee',name:'Giant Honeybee',short:'Giant Bee',fam:'Bee',ic:'💨',ins:1,hp:5,mc:0,cd:7,bd:2,st:3,bp:1,c1:'#ca8a04',c2:'#a5f3fc',sum:'5HP · Col 1 · 2+push (7s)',desc:'Col 1 only. 2 HP + 3s stun + 1-step pushback every 7s.'},
 
     common_ox:{id:'common_ox',name:'Common Ox',short:'Common Ox',fam:'Ox',ic:'🐂',ins:0,hp:12,mc:8,tr:3,cdmg:3,ps:2,rcd:10,c1:'#9a4d22',c2:'#e5c39c',sum:'12HP · 3+row: 3+2push',desc:'Triggers on 3+ enemies in row: unstoppable charge Right (3 dmg + 2-step push, smashes signs). Respawns at start (10s CD).'},
     water_buffalo:{id:'water_buffalo',name:'Water Buffalo',short:'Buffalo',fam:'Ox',ic:'🐃',ins:0,hp:15,mc:8,tr:3,cdmg:3,ps:3,rcd:10,c1:'#334155',c2:'#cbd5e1',sum:'15HP · 3+row: 3+3push',desc:'Same unstoppable charge (3 dmg, smashes signs, 10s CD respawn) with 3-step pushback.'},
@@ -490,8 +490,11 @@ window.onerror = function(msg, src, line) {
     'common_bee', 'common_ox', 'common_pangolin'
   ]);
   const MAX_SPECIES = 4;
-  const MAX_ANIMALS = 7;
-  const MAX_PER_FAMILY = 2;
+  function maxAnimalsFor(stageNum = stIdx + 1) {
+    if (stageNum >= 51) return 9;
+    if (stageNum >= 31) return 8;
+    return 7;
+  }
 
   const SANDBOX_STAGE = {
     name:'Sandbox Lab (All 23 ∞)',
@@ -523,10 +526,18 @@ window.onerror = function(msg, src, line) {
   }
   function placedSpeciesSet() { return new Set(bp.map(b => b.id)); }
   function familyCount(fam, list = bp) { return list.filter(b => SP[b.id]?.fam === fam).length; }
+  function familyHpMult(fam, list = bp) {
+    if (st().sb) return 1.0;
+    const cnt = familyCount(fam, list);
+    return cnt <= 2 ? 1.0 : Math.pow(0.5, cnt - 2);
+  }
+  function familyPenaltyPct(fam, list = bp) {
+    return Math.round((1 - familyHpMult(fam, list)) * 10000) / 100;
+  }
   function enemyHpMult() { return (!st().sb && gameMode === 'advanced') ? 1.5 : 1.0; }
   function fmtHp(v) { const r = Math.round(v * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); }
   function isFormationLocked() {
-    return !st().sb && !activeDraft && stIdx >= 1 && stIdx <= 49 && Array.isArray(fixedFormation) && fixedFormation.length > 0;
+    return !st().sb && !activeDraft && stIdx >= 1 && stIdx <= 49 && stIdx !== 30 && Array.isArray(fixedFormation) && fixedFormation.length > 0;
   }
 
   // --- 2.5D PERSPECTIVE PROJECTION ---
@@ -559,11 +570,10 @@ window.onerror = function(msg, src, line) {
     if (st().sb) return 99;
     if (!isSpeciesAllowed(id)) return 0;
     const stockLeft = Math.max(0, (st().inv[id] || 0) - bp.filter(b => b.id === id).length);
-    const totalLeft = Math.max(0, MAX_ANIMALS - bp.length);
-    const famLeft = Math.max(0, MAX_PER_FAMILY - familyCount(SP[id].fam));
+    const totalLeft = Math.max(0, maxAnimalsFor() - bp.length);
     const spSet = placedSpeciesSet();
     if (!spSet.has(id) && spSet.size >= MAX_SPECIES) return 0;
-    return Math.min(stockLeft, totalLeft, famLeft);
+    return Math.min(stockLeft, totalLeft);
   };
   const log = (m, c='') => {
     const d = document.createElement('div'); d.className = c; d.textContent = `[${simT.toFixed(1)}s] ${m}`;
@@ -604,8 +614,9 @@ window.onerror = function(msg, src, line) {
 
   function mkUnit(b) {
     const s = SP[b.id];
+    const effHp = s.hp * familyHpMult(s.fam);
     return {
-      uid:nid++, id:b.id, s, row:b.r, col:b.c, hr:b.r, hc:b.c, x:b.c, y:b.r, hp:s.hp, mhp:s.hp,
+      uid:nid++, id:b.id, s, row:b.r, col:b.c, hr:b.r, hc:b.c, x:b.c, y:b.r, hp:effHp, mhp:effHp,
       ret:0, gt:null, gtm:0, gd:0, mcd:0, stl:!!s.stl, spin:0, btm:s.fam==='Bee'?s.cd:0,
       ox:'idle', ocd:0, ohit:new Set(), sqd:0, tox:0, ttk:0, fl:0,
       cCd:0, cHold:0, cTarget:null, gSpot:null, tAnim:0, tPt:null, dustT:0, atkAnim:0, biteFxT:0
@@ -640,11 +651,11 @@ window.onerror = function(msg, src, line) {
     } else if (stIdx >= 1 && stIdx <= 49 && Array.isArray(fixedFormation) && fixedFormation.length > 0) {
       bp = fixedFormation.filter(b => isSpeciesAllowed(b.id)).map(b => ({ id: b.id, r: b.r, c: b.c }));
     } else if (stIdx >= 50 && stIdx <= 99 && bp.length > 0) {
-      bp = bp.filter(b => isSpeciesAllowed(b.id)).slice(0, MAX_ANIMALS);
+      bp = bp.filter(b => isSpeciesAllowed(b.id)).slice(0, maxAnimalsFor());
     } else if (stIdx === 0 && !opts.keepBp) {
       bp = Array.isArray(fixedFormation) ? fixedFormation.filter(b => isSpeciesAllowed(b.id)).map(b => ({ id: b.id, r: b.r, c: b.c })) : [];
     } else {
-      bp = bp.filter(b => isSpeciesAllowed(b.id)).slice(0, MAX_ANIMALS);
+      bp = bp.filter(b => isSpeciesAllowed(b.id)).slice(0, maxAnimalsFor());
     }
 
     if (!isSpeciesAllowed(selId)) {
@@ -758,7 +769,7 @@ window.onerror = function(msg, src, line) {
       dmgEn(o.atk, u.s.mr, u.s.short);
       ftxt(o.atk.x, o.atk.r, '-1 SCALES', '#38bdf8', 11);
     }
-    if (u.s.fam==='Pangolin' && u.s.sq>0 && !u.sqd && u.hp<u.s.sq && u.hp>0) {
+    if (u.s.fam==='Pangolin' && u.s.sq>0 && !u.sqd && u.hp < u.s.sq * (u.mhp / u.s.hp) && u.hp>0) {
       u.sqd = 1; ring(u.x, u.row, 320, '#38bdf8', 4); ftxt(u.x, u.row, 'QUAKE PUSH ALL!', '#38bdf8', 14);
       for (const e of enemies) if (activeEn(e)) {
         if (e.pin!==null) { const h=units.find(m=>m.uid===e.pin); if (h) relMantis(h,e,0); }
@@ -871,7 +882,7 @@ window.onerror = function(msg, src, line) {
           const t = nearestEn(u.x, u.row);
           if (t) {
             u.btm = u.s.cd; u.atkAnim = 0.28;
-            swarms.push({id:nid++,x:u.x+.2,y:u.row,spd:2.15,tid:t.uid,dmg:u.s.bd,st:u.s.st,ps:u.s.bp,src:u.s.short,col:u.id==='japanese_bee'?'#fb923c':'#fde047'});
+            swarms.push({id:nid++,x:u.x+.2,y:u.row,spd:1.505,tid:t.uid,dmg:u.s.bd,st:u.s.st,ps:u.s.bp,src:u.s.short,col:u.id==='japanese_bee'?'#fb923c':'#fde047'});
             ftxt(u.x,u.row,'🐝 SWARM','#fde047',10);
           } else u.btm = 0;
         }
@@ -1433,17 +1444,17 @@ window.onerror = function(msg, src, line) {
       const list = Object.values(SP).filter(s => s.fam === f && isSpeciesAllowed(s.id));
       if (!list.length) continue;
       const fCnt = familyCount(f);
-      const famCapped = !st().sb && fCnt >= MAX_PER_FAMILY;
-      const lb = document.createElement('div'); lb.className='flbl'; lb.style.color=FCOL[f];
-      lb.textContent = st().sb ? f : `${f} (${fCnt}/${MAX_PER_FAMILY})`;
+      const penPct = familyPenaltyPct(f);
+      const lb = document.createElement('div'); lb.className='flbl'; lb.style.color = penPct > 0 ? '#fbbf24' : FCOL[f];
+      lb.textContent = st().sb ? f : (penPct > 0 ? `${f} (${fCnt} · -${penPct}% HP!)` : `${f} (${fCnt} · 100% HP)`);
       d.appendChild(lb);
       const g = document.createElement('div'); g.className='ugrid';
       for (const s of list) {
         const placedCnt = bp.filter(b => b.id === s.id).length;
         const c = rem(s.id), b = document.createElement('button');
         const spCapped = !st().sb && !spSet.has(s.id) && spSet.size >= MAX_SPECIES;
-        b.className = 'ubtn' + (!erase && selId === s.id ? ' sel' : '') + ((c <= 0 || locked) ? ' empty' : '') + ((spCapped || famCapped) ? ' capped' : '');
-        const badge = st().sb ? '∞' : (placedCnt > 0 ? `${placedCnt} placed` : (famCapped ? '2/2 fam' : (spCapped ? '4/4 cap' : 'pick')));
+        b.className = 'ubtn' + (!erase && selId === s.id ? ' sel' : '') + ((c <= 0 || locked) ? ' empty' : '') + (spCapped ? ' capped' : '');
+        const badge = st().sb ? '∞' : (placedCnt > 0 ? `${placedCnt} placed` : (spCapped ? '4/4 cap' : 'pick'));
         b.innerHTML = `<div class="utop"><span>${s.ic} ${s.short}</span><span class="ucnt">${badge}</span></div><div class="usub">${s.sum}</div>`;
         b.onclick = () => { erase=false; selId=s.id; $('btnEraser').classList.remove('on'); updInsp(); drawDeck(); };
         g.appendChild(b);
@@ -1502,7 +1513,10 @@ window.onerror = function(msg, src, line) {
     const s = SP[selId]; if (!s) return;
     const cr = s.minC ? 'Cols 2–9' : (s.mc===0?'Col 1 Only':(s.mc===2?'Cols 1–3':'Any Col'));
     const kind = s.ins ? 'Insect (2× Spray)' : (s.fam === 'Chameleon' ? 'Reptile' : 'Mammal');
-    const statLine = s.inv ? `Invincible Tree · Non-Blocking · ${cr}` : `HP ${s.hp} · ${kind} · ${cr}`;
+    const fCnt = familyCount(s.fam);
+    const penPct = familyPenaltyPct(s.fam);
+    const effHpStr = penPct > 0 ? `${fmtHp(s.hp * familyHpMult(s.fam))}/${s.hp} (-${penPct}% for ${fCnt})` : `${s.hp}`;
+    const statLine = s.inv ? `Invincible Tree · Non-Blocking · ${cr}` : `HP ${effHpStr} · ${kind} · ${cr}`;
     $('inspectorBox').innerHTML = `<h3><span>${s.ic} ${s.name}</span><span class="tag" style="background:${FCOL[s.fam]}">${s.fam}</span></h3><div style="color:var(--wn);font-weight:600;margin-bottom:3px">${statLine}</div><div>${s.desc}</div>`;
   }
 
@@ -1551,7 +1565,7 @@ window.onerror = function(msg, src, line) {
     $('clockVal').textContent = `${simT.toFixed(1)}s`;
     $('retreatedVal').textContent = st().sb ? `${retC}` : `${retC} / ${totW}`;
     $('speciesVal').textContent = st().sb ? `${spCnt}` : `${spCnt} / ${MAX_SPECIES}`;
-    $('placedVal').textContent = st().sb ? `${bp.length}` : `${bp.length} / ${MAX_ANIMALS}`;
+    $('placedVal').textContent = st().sb ? `${bp.length}` : `${bp.length} / ${maxAnimalsFor()}`;
     $('phasePill').className = 'pill '+(phase==='planning'?'plan':phase==='defeat'?'lose':'');
     $('phasePill').innerHTML = `Phase: <strong>${phase.toUpperCase()}</strong>`;
     $('lockPill').style.display = locked ? 'inline-block' : 'none';
@@ -1645,12 +1659,9 @@ window.onerror = function(msg, src, line) {
     }
     if (!st().sb) {
       const nextBp = i !== -1 ? bp.filter((_, idx) => idx !== i) : bp.slice();
-      if (nextBp.length >= MAX_ANIMALS) {
-        ftxt(cl.c, cl.r, `MAX ${MAX_ANIMALS} ANIMALS!`, '#fca5a5', 12);
-        return;
-      }
-      if (familyCount(s.fam, nextBp) >= MAX_PER_FAMILY) {
-        ftxt(cl.c, cl.r, `MAX ${MAX_PER_FAMILY} ${s.fam.toUpperCase()}S!`, '#fca5a5', 12);
+      const anCap = maxAnimalsFor();
+      if (nextBp.length >= anCap) {
+        ftxt(cl.c, cl.r, `MAX ${anCap} ANIMALS!`, '#fca5a5', 12);
         return;
       }
       const nextSp = new Set(nextBp.map(b => b.id));
@@ -1663,6 +1674,10 @@ window.onerror = function(msg, src, line) {
     if (rem(selId)<=0 && i===-1) { ftxt(cl.c, cl.r, 'LIMIT REACHED!', '#fca5a5', 12); return; }
     if (i!==-1) bp.splice(i,1);
     bp.push({id:selId, r:cl.r, c:cl.c});
+    const newFamCnt = familyCount(s.fam);
+    if (!st().sb && newFamCnt >= 3) {
+      ftxt(cl.c, cl.r, `${newFamCnt} ${s.fam.toUpperCase()}S: -${familyPenaltyPct(s.fam)}% HP!`, '#fbbf24', 12);
+    }
     units = bp.map(mkUnit); drawDeck(); updHud();
   };
 
@@ -1719,12 +1734,16 @@ window.onerror = function(msg, src, line) {
   $('btnSolution').onclick = () => {
     const stageNum = stIdx + 1;
     if (!window.StageSolutions || st().sb || activeDraft) {
-      log('💡 Switch to Campaign Stages 1–30 to load a verified solution.', 'lg-w');
+      log('💡 Switch to Campaign Stages 1–60 to load a verified solution.', 'lg-w');
       return;
     }
     const sol = window.StageSolutions.getSolution(stageNum, gameMode, false);
     if (!sol) {
       log(`💡 Verified solutions are currently stored for Stages ${window.StageSolutions.SOLVED_START}–${window.StageSolutions.SOLVED_END}.`, 'lg-w');
+      return;
+    }
+    if (!sol.verified) {
+      log(`⚠️ Stage ${stageNum} (${sol.archetype}) currently exceeds the ${sol.mode.toUpperCase()} Mode animal cap — switch to Advanced Mode for the verified 60/60 clear!`, 'lg-w');
       return;
     }
     bp = sol.placement.map(p => ({ id: p.id, r: p.r, c: p.c }));
@@ -1740,9 +1759,10 @@ window.onerror = function(msg, src, line) {
       log('This stage slot is empty! Add human waves in Puzzle Builder first.', 'lg-w');
       return;
     }
-    if (!st().sb && !activeDraft && stIdx >= 0 && stIdx <= 49 && bp.length > 0 && (!fixedFormation || stIdx === 0)) {
+    if (!st().sb && !activeDraft && stIdx >= 0 && stIdx <= 49 && bp.length > 0 && (!fixedFormation || stIdx === 0 || stIdx === 30)) {
       fixedFormation = bp.map(b => ({ id: b.id, r: b.r, c: b.c }));
-      log(`🔒 Fixed placement locked for Stages 1–50 (${bp.length} animals, ${placedSpeciesSet().size} species).`, 'lg-w');
+      const phaseEnd = stIdx >= 30 ? 50 : 30;
+      log(`🔒 Fixed placement locked through Stage ${phaseEnd} (${bp.length}/${maxAnimalsFor()} animals, ${placedSpeciesSet().size} species).`, 'lg-w');
     }
     resetPlan(true); phase='running'; syncMusic(true); log(`Started ${st().name} (${units.length} animals)`, 'lg-g'); updHud();
   };

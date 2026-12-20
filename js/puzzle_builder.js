@@ -22,125 +22,207 @@
     };
   }
 
+  const TUTORIAL_STAGES = {
+    1: {
+      hint: 'Stage 1 — 3 Surveyors. Pick up to 4 species (squad cap: 7 in 1–30, 8 in 31–50, 9 in 51–100; 0–2 per animal = full HP, 3+ = -50%/-75%/-87.5%… HP).',
+      waves: [[1.0, 1, 'surveyor'], [3.5, 2, 'surveyor'], [6.0, 3, 'surveyor']]
+    },
+    2: {
+      hint: 'Stage 2 — 3 Surveyors marching down L3 together.',
+      waves: [[1.0, 2, 'surveyor'], [2.5, 2, 'surveyor'], [4.0, 2, 'surveyor']]
+    },
+    3: {
+      hint: 'Stage 3 — 4 Surveyors pushing the outer lanes L1 & L5.',
+      waves: [[1.0, 0, 'surveyor'], [2.8, 4, 'surveyor'], [5.0, 0, 'surveyor'], [6.8, 4, 'surveyor']]
+    },
+    4: {
+      hint: 'Stage 4 — Fast Contractors (6 HP) join the Surveyors on L2 & L4.',
+      waves: [[1.0, 1, 'surveyor'], [2.8, 3, 'contractor'], [5.2, 1, 'contractor'], [7.4, 3, 'surveyor']]
+    },
+    5: {
+      hint: 'Stage 5 — Litter Dumpers plant SOLD signs along L3 & L2.',
+      waves: [[1.0, 2, 'dumper'], [2.6, 1, 'surveyor'], [4.5, 2, 'dumper'], [6.6, 3, 'surveyor']]
+    },
+    6: {
+      hint: 'Stage 6 — Ranged Sprayers deal 2× damage to Insects + poison.',
+      waves: [[1.0, 1, 'sprayer'], [3.0, 3, 'surveyor'], [5.2, 3, 'sprayer'], [7.4, 1, 'surveyor']]
+    },
+    7: {
+      hint: 'Stage 7 — 4 tycoons stack into L3 with 1 scout on L1.',
+      waves: [[1.0, 2, 'surveyor'], [2.2, 2, 'dumper'], [3.4, 2, 'contractor'], [4.8, 0, 'surveyor'], [6.0, 2, 'surveyor']]
+    },
+    8: {
+      hint: 'Stage 8 — Contractors & Surveyors spread across all 5 lanes.',
+      waves: [[1.0, 0, 'contractor'], [2.8, 4, 'surveyor'], [4.6, 1, 'contractor'], [6.4, 3, 'surveyor'], [8.2, 2, 'contractor']]
+    },
+    9: {
+      hint: 'Stage 9 — Sprayers escort Litter Dumpers on L1, L3 & L5.',
+      waves: [[1.0, 0, 'dumper'], [2.4, 0, 'sprayer'], [4.4, 2, 'dumper'], [5.8, 2, 'sprayer'], [7.8, 4, 'sprayer']]
+    },
+    10: {
+      hint: 'Stage 10 — First Foreman (10 HP) leads an escort down L3!',
+      waves: [[1.0, 1, 'surveyor'], [2.5, 3, 'surveyor'], [4.2, 2, 'boss'], [6.2, 2, 'sprayer'], [8.0, 1, 'contractor']]
+    }
+  };
+
   function buildCampaignStage(num, allSpeciesIds) {
+    const inv = {};
+    for (const id of allSpeciesIds) inv[id] = 9;
+
+    if (TUTORIAL_STAGES[num]) {
+      const tut = TUTORIAL_STAGES[num];
+      return {
+        name: `Stage ${num}`,
+        hint: tut.hint,
+        sb: 0,
+        inv,
+        waves: tut.waves.map(w => [w[0], w[1], w[2]])
+      };
+    }
+
     // Enemy count grows smoothly from 3 (Stage 1) to 30 (Stage 100)
     const enemyCount = Math.round(3 + ((num - 1) / (MAX_STAGES - 1)) * 27);
     const rng = seededRand(num * 7919 + 104729);
     const waves = [];
+    const types = [];
 
-    // Difficulty tier & tactical hints
+    // Archetype rotation for Stages 11–60 (rich enemy-type & lane-split variations!)
+    const archetypes = [
+      'SINGLE_STAMPEDE',   // Heavy 1-lane stack (Ox & funnel dream)
+      'TWIN_PINCER',       // Outer flanks L1/L2 & L4/L5 only
+      'CENTER_SPEARHEAD',  // Dense L2-L3-L4 wedge
+      'CONTRACTOR_BLITZ',  // High-speed Contractor rush across all 5 lanes
+      'TOXIC_WALL',        // Sprayer-heavy + Dumper escorts
+      'DUMPER_CONVOY',     // 2-lane Dumper + Foreman/Contractor convoys
+      'CHECKERBOARD_DUAL'  // Simultaneous dual-lane drops alternating L1/L3/L5 & L2/L4
+    ];
+    const isMilestoneBoss = (num <= 60 && num % 10 === 0) || num === 100;
+    const arch = isMilestoneBoss ? 'BOSS_SIEGE' : archetypes[(num - 11) % archetypes.length];
+
     let hint = '';
-    if (num === 1) {
-      hint = 'Stage 1: Place your team (up to 4 species, max 7 animals). Your formation stays fixed through Stage 50!';
-    } else if (num <= 10) {
-      hint = `Stage ${num} (Fixed Formation 1–50): ${enemyCount} scouts incoming — hold the meadow lanes!`;
-    } else if (num <= 25) {
-      hint = `Stage ${num} (Fixed Formation 1–50): ${enemyCount} developers — watch for fast Contractors & Litter Dumpers!`;
-    } else if (num <= 49) {
-      hint = `Stage ${num} (Fixed Formation 1–50): ${enemyCount} tycoons — Toxic Sprayers & Foremen join the push!`;
-    } else if (num === 50) {
-      hint = `Stage 50 Milestone (Fixed Formation Finale): ${enemyCount} tycoons led by Foremen! Clear to unlock tactical redeploy at Stage 51.`;
+    const capNote = num <= 30 ? 'Squad cap: 7' : (num <= 50 ? 'Squad cap: 8' : 'Squad cap: 9 · Redeploy Open');
+    if (num === 31) {
+      hint = `Stage 31 — Phase 2! Squad cap raised to 8 (edit formation here, then locked through Stage 50) · ${enemyCount} tycoons.`;
     } else if (num === 51) {
-      hint = `Stage 51 (Redeploy Unlocked!): You may now reposition or rebuild your 4-species / 7-animal team for Stages 51–100!`;
-    } else if (num <= 75) {
-      hint = `Stage ${num}: ${enemyCount} tycoons — heavy Contractors, Sprayers, and Foremen attacking across all 5 lanes.`;
-    } else if (num <= 99) {
-      hint = `Stage ${num} (Corporate Siege): ${enemyCount} elite tycoons! Coordinate stuns, funnels, and heavy walls.`;
+      hint = `Stage 51 — Phase 3! Squad cap raised to 9 & Redeploy unlocked · ${enemyCount} tycoons.`;
+    } else if (num === 100) {
+      hint = `Stage 100 — Final Battle! All 30 tycoons & 6 Foremen incoming (${capNote}).`;
     } else {
-      hint = `FINAL STAGE 100: All 30 Tycoons & 6 Foremen storm the habitat! Hold the line to save the countryside!`;
+      hint = `Stage ${num} — ${enemyCount} tycoons incoming (${capNote}).`;
     }
 
-    // Build enemy type composition pool based on stage difficulty
-    const types = [];
+    // 1. Build enemy-type composition based on archetype & stage tier
     if (num === 100) {
       for (let i = 0; i < 4; i++) types.push('surveyor');
       for (let i = 0; i < 5; i++) types.push('dumper');
       for (let i = 0; i < 8; i++) types.push('contractor');
       for (let i = 0; i < 7; i++) types.push('sprayer');
       for (let i = 0; i < 6; i++) types.push('boss');
-    } else if (num === 50) {
-      // Mid-campaign milestone boss stage (16 enemies)
-      for (let i = 0; i < 4; i++) types.push('surveyor');
-      for (let i = 0; i < 3; i++) types.push('dumper');
-      for (let i = 0; i < 4; i++) types.push('contractor');
-      for (let i = 0; i < 3; i++) types.push('sprayer');
-      for (let i = 0; i < 2; i++) types.push('boss');
-    } else {
+    } else if (arch === 'BOSS_SIEGE') {
+      const bossCnt = Math.max(1, Math.min(4, Math.floor(num / 20)));
+      const sprayerCnt = Math.max(2, Math.floor(enemyCount * 0.25));
+      const contractorCnt = Math.max(2, Math.floor(enemyCount * 0.28));
+      const dumperCnt = Math.max(1, Math.floor(enemyCount * 0.18));
+      for (let i = 0; i < bossCnt; i++) types.push('boss');
+      for (let i = 0; i < sprayerCnt; i++) types.push('sprayer');
+      for (let i = 0; i < contractorCnt; i++) types.push('contractor');
+      for (let i = 0; i < dumperCnt; i++) types.push('dumper');
+      while (types.length < enemyCount) types.push('surveyor');
+      while (types.length > enemyCount) types.pop();
+    } else if (num <= 60) {
       for (let i = 0; i < enemyCount; i++) {
         const r = rng();
-        if (num <= 5) {
-          types.push('surveyor');
-        } else if (num <= 10) {
-          if (num >= 9 && i === enemyCount - 1) types.push('dumper');
-          else if (r < 0.28) types.push('contractor');
-          else types.push('surveyor');
-        } else if (num <= 17) {
-          if (r < 0.24) types.push('dumper');
-          else if (r < 0.56) types.push('contractor');
-          else types.push('surveyor');
-        } else if (num <= 34) {
-          if (r < 0.22) types.push('sprayer');
-          else if (r < 0.42) types.push('dumper');
-          else if (r < 0.72) types.push('contractor');
-          else types.push('surveyor');
-        } else if (num <= 55) {
-          if (i === enemyCount - 1 && num % 5 === 0) types.push('boss');
-          else if (r < 0.08 + (num - 34) * 0.004) types.push('boss');
-          else if (r < 0.34) types.push('sprayer');
-          else if (r < 0.54) types.push('dumper');
-          else if (r < 0.84) types.push('contractor');
-          else types.push('surveyor');
-        } else if (num <= 80) {
-          if (r < 0.14 + (num - 55) * 0.003) types.push('boss');
-          else if (r < 0.42) types.push('sprayer');
+        const allowBoss = num >= 25;
+        if (arch === 'CONTRACTOR_BLITZ') {
+          if (allowBoss && i === enemyCount - 1 && num >= 35) types.push('boss');
+          else if (r < 0.58) types.push('contractor');
+          else if (r < 0.78) types.push('surveyor');
+          else types.push('sprayer');
+        } else if (arch === 'TOXIC_WALL') {
+          if (allowBoss && i === enemyCount - 1 && num >= 36) types.push('boss');
+          else if (r < 0.50) types.push('sprayer');
+          else if (r < 0.78) types.push('dumper');
+          else types.push('contractor');
+        } else if (arch === 'DUMPER_CONVOY') {
+          if (allowBoss && r < 0.14) types.push('boss');
+          else if (r < 0.48) types.push('dumper');
+          else if (r < 0.76) types.push('contractor');
+          else types.push('sprayer');
+        } else if (arch === 'SINGLE_STAMPEDE') {
+          if (allowBoss && i === enemyCount - 1) types.push('boss');
+          else if (r < 0.34) types.push('contractor');
           else if (r < 0.62) types.push('dumper');
-          else if (r < 0.90) types.push('contractor');
+          else if (r < 0.80) types.push('sprayer');
           else types.push('surveyor');
         } else {
-          if (r < 0.20) types.push('boss');
-          else if (r < 0.48) types.push('sprayer');
-          else if (r < 0.66) types.push('dumper');
-          else if (r < 0.94) types.push('contractor');
+          // TWIN_PINCER, CENTER_SPEARHEAD, CHECKERBOARD_DUAL — balanced escalating mix
+          if (allowBoss && r < 0.08 + Math.max(0, num - 25) * 0.003) types.push('boss');
+          else if (r < 0.30) types.push('sprayer');
+          else if (r < 0.52) types.push('dumper');
+          else if (r < 0.80) types.push('contractor');
           else types.push('surveyor');
         }
       }
-      // Ensure at least one Foreman on boss milestones (35, 40, 45, 55, 60, ..., 95)
-      if (num >= 35 && num % 5 === 0 && !types.includes('boss')) {
-        types[types.length - 1] = 'boss';
+    } else {
+      // Stages 61–99 late corporate siege
+      for (let i = 0; i < enemyCount; i++) {
+        const r = rng();
+        if (r < 0.18) types.push('boss');
+        else if (r < 0.46) types.push('sprayer');
+        else if (r < 0.65) types.push('dumper');
+        else if (r < 0.92) types.push('contractor');
+        else types.push('surveyor');
       }
     }
 
-    // Sort deterministically across all JS engines (pre-compute random key per enemy)
+    // Deterministic pre-keyed sort (100% identical across all JS engines)
     const weight = { surveyor: 0, dumper: 1, contractor: 2, sprayer: 3, boss: 4 };
-    const keyed = types.map((tp, idx) => ({ tp, idx, k: weight[tp] + rng() * 1.8 }));
+    const keyed = types.map((tp, idx) => ({ tp, idx, k: weight[tp] + rng() * 1.6 }));
     keyed.sort((a, b) => (a.k - b.k) || (a.idx - b.idx));
     for (let i = 0; i < keyed.length; i++) types[i] = keyed[i].tp;
 
-    // Lane pool expands smoothly in early stages, all 5 lanes from Stage 5+
-    const lanePool = num <= 2 ? [1, 2, 3] : (num <= 4 ? [0, 1, 2, 3] : [0, 1, 2, 3, 4]);
-    // Base interval tightens gently from 2.4s down to ~0.85s
-    const baseGap = Math.max(0.8, 2.45 - (num - 1) * 0.0165);
+    // 2. Lane-split pattern & pacing based on archetype
+    const baseGap = Math.max(0.85, 2.35 - (num - 1) * 0.0155);
+    const focusLane = (num * 2) % 5;
+    const convoyA = num % 5, convoyB = (num + 2) % 5;
     let t = 1.0;
     let lastLane = -1;
 
     for (let i = 0; i < enemyCount; i++) {
-      let lane = lanePool[Math.floor(rng() * lanePool.length)];
-      if (lane === lastLane && lanePool.length > 1 && rng() < 0.65) {
-        lane = lanePool[(lanePool.indexOf(lane) + 1 + Math.floor(rng() * (lanePool.length - 1))) % lanePool.length];
+      let lane = 2;
+      let stepGap = baseGap * (0.75 + rng() * 0.5);
+
+      if (arch === 'SINGLE_STAMPEDE') {
+        // 70% piled into focusLane, 30% flanking distraction
+        lane = (i % 4 !== 3) ? focusLane : ((focusLane + 2) % 5);
+        stepGap = (lane === focusLane) ? Math.max(0.8, baseGap * 0.72) : baseGap * 1.05;
+      } else if (arch === 'TWIN_PINCER') {
+        const flankPool = [0, 1, 3, 4];
+        lane = flankPool[(i + Math.floor(rng() * 2) * 2) % flankPool.length];
+        if (i % 2 === 0 && i < enemyCount - 1) stepGap = 0.45; // paired top+bottom pincer
+      } else if (arch === 'CENTER_SPEARHEAD') {
+        const centerPool = [1, 2, 3];
+        lane = centerPool[Math.floor(rng() * centerPool.length)];
+        if (lane === lastLane && rng() < 0.5) lane = 2;
+      } else if (arch === 'DUMPER_CONVOY') {
+        lane = (i % 2 === 0) ? convoyA : convoyB;
+      } else if (arch === 'CHECKERBOARD_DUAL') {
+        const grp = (Math.floor(i / 2) % 2 === 0) ? [0, 2, 4] : [1, 3];
+        lane = grp[i % grp.length];
+        if (i % 2 === 0 && i < enemyCount - 1) stepGap = 0.35; // simultaneous dual drop
+      } else {
+        // CONTRACTOR_BLITZ, TOXIC_WALL, BOSS_SIEGE, 61–100: full 5-lane pressure
+        lane = Math.floor(rng() * 5);
+        if (lane === lastLane && rng() < 0.65) lane = (lane + 1 + Math.floor(rng() * 4)) % 5;
+        if (num >= 20 && i < enemyCount - 1 && rng() < Math.min(0.28, (num - 15) * 0.004)) stepGap = 0.4;
       }
+
       lastLane = lane;
       waves.push([Math.round(t * 10) / 10, lane, types[i]]);
-      // Occasional simultaneous dual-lane push on higher stages
-      const dualPush = num >= 25 && i < enemyCount - 1 && rng() < Math.min(0.28, (num - 20) * 0.004);
-      const stepGap = dualPush ? 0.4 : (baseGap * (0.72 + rng() * 0.56));
       t += stepGap;
     }
 
     waves.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-
-    // Default inventory allows mode rules (up to 7 of any allowed species)
-    const inv = {};
-    for (const id of allSpeciesIds) inv[id] = 7;
 
     return {
       name: `Stage ${num}`,
