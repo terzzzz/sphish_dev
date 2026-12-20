@@ -155,6 +155,126 @@
   .pb-step span{min-width:16px;text-align:center;font-weight:800;color:var(--ac)}
   .pb-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--bd);padding-top:8px}
   .pb-status{font-size:.76rem;font-weight:600;color:var(--ac)}
+
+  /* === GAME REDESIGN: STORY CUTSCENE, PRESS-ANY-KEY TITLE, MAIN MENU, SQUAD SELECT, PLAY MODE === */
+  #storyScreen{background:#09110d;z-index:1060;overflow:hidden;cursor:pointer}
+  .story-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.03);transition:transform 6s ease-out,opacity .4s ease}
+  .story-img.zoom{transform:scale(1.10)}
+  .story-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,14,11,.35) 0%,rgba(8,14,11,.08) 40%,rgba(8,14,11,.88) 100%)}
+  .story-wrap{position:relative;z-index:2;width:min(940px,94vw);height:100%;padding:24px 16px 32px;display:flex;flex-direction:column;justify-content:space-between}
+  .story-top{display:flex;justify-content:space-between;align-items:center}
+  .story-step{background:rgba(13,22,18,.78);border:1px solid rgba(152,179,163,.4);border-radius:999px;padding:5px 14px;font-size:.82rem;font-weight:800;color:#bbf7d0;letter-spacing:.8px}
+  .story-skip{background:rgba(15,24,19,.75);border:1px solid rgba(152,179,163,.45);color:#cbd5e1;font-size:.82rem;font-weight:700;padding:6px 14px;border-radius:999px}
+  .story-box{background:rgba(10,19,14,.88);border:2px solid rgba(110,231,183,.45);border-radius:18px;padding:20px 24px;backdrop-filter:blur(8px);box-shadow:0 18px 48px rgba(0,0,0,.6)}
+  .story-shout{margin:0 0 10px;font-size:clamp(1.6rem,4vw,2.6rem);font-weight:900;letter-spacing:.5px;color:#fef08a;text-shadow:0 3px 0 #7f1d1d,0 6px 18px rgba(0,0,0,.55)}
+  .story-shout.hope{color:#bbf7d0;text-shadow:0 3px 0 #14532d,0 6px 18px rgba(0,0,0,.55)}
+  .story-narr{margin:0 0 14px;font-size:clamp(1rem,2vw,1.18rem);line-height:1.55;color:#eef7f1}
+  .story-next{display:flex;justify-content:space-between;align-items:center;font-size:.9rem;font-weight:800;color:var(--wn)}
+
+  .press-key-badge{display:inline-block;padding:12px 28px;border-radius:999px;background:rgba(16,38,25,.88);border:2px solid #86efac;color:#fef9c3;font-size:clamp(1rem,2.4vw,1.35rem);font-weight:900;letter-spacing:1.6px;text-transform:uppercase;box-shadow:0 0 28px rgba(82,209,124,.45);animation:avtPulse 1.5s ease-in-out infinite}
+  @keyframes avtPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.04);opacity:.82}}
+
+  /* Main Menu: Left stacked buttons, Right tidy mode details, Bottom-Left tiny Game Editor */
+  #menuScreen{background:#09120d;z-index:990;overflow-y:auto;padding:20px 16px 64px}
+  .menu-shell{position:relative;z-index:2;width:min(1040px,96vw);display:flex;flex-direction:column;gap:18px}
+  .menu-header{text-align:center}
+  .menu-grid{display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:stretch}
+  @media(max-width:780px){.menu-grid{grid-template-columns:1fr}}
+  .menu-left{display:flex;flex-direction:column;gap:12px;justify-content:center}
+  .menu-mode-btn{width:100%;text-align:left;padding:18px 20px;border-radius:16px;border:2px solid rgba(134,239,172,.5);background:linear-gradient(135deg,rgba(26,74,47,.95),rgba(17,45,30,.95));color:#fff;display:flex;flex-direction:column;gap:4px;box-shadow:0 10px 26px rgba(0,0,0,.4);transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease}
+  .menu-mode-btn.adv{border-color:rgba(253,224,71,.55);background:linear-gradient(135deg,rgba(120,53,15,.95),rgba(69,26,3,.95))}
+  .menu-mode-btn.active,.menu-mode-btn:hover{transform:translateX(4px);border-color:#fff;box-shadow:0 14px 32px rgba(82,209,124,.28)}
+  .menu-mode-btn.adv.active,.menu-mode-btn.adv:hover{box-shadow:0 14px 32px rgba(245,185,66,.28)}
+  .menu-mode-btn strong{font-size:1.3rem;letter-spacing:.3px}
+  .menu-mode-btn span{font-size:.9rem;color:#dcfce7;opacity:.92}
+  .menu-play-cta{margin-top:6px;padding:14px 20px;border-radius:14px;font-size:1.12rem;font-weight:900;background:linear-gradient(90deg,#22c55e,#16a34a);border:2px solid #bbf7d0;color:#052e16;box-shadow:0 10px 26px rgba(34,197,94,.35)}
+  .menu-right{background:rgba(15,27,21,.92);border:1px solid var(--bd);border-radius:18px;padding:22px 24px;backdrop-filter:blur(8px);display:flex;flex-direction:column;gap:12px;box-shadow:0 16px 40px rgba(0,0,0,.45)}
+  .menu-right h2{margin:0;font-size:1.45rem;color:#fef9c3}
+  .menu-detail-list{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:1rem;line-height:1.5;color:#e2f3e8}
+  .menu-penalty-box{background:rgba(92,67,20,.32);border:1px solid rgba(245,185,66,.5);border-radius:12px;padding:12px 14px;font-size:.92rem;line-height:1.45;color:#fef3c7}
+  .editor-corner-host{position:fixed;left:12px;bottom:12px;z-index:995}
+  .editor-corner-btn{font-size:.72rem;padding:5px 10px;border-radius:8px;background:rgba(16,26,21,.82);border:1px solid rgba(152,179,163,.35);color:#98b3a3;opacity:.75}
+  .editor-corner-btn:hover{opacity:1;color:#fef08a;border-color:var(--wn)}
+
+  /* Pre-Game 4-Species Squad Selection Screen (Desktop & Mobile Portrait Friendly) */
+  #squadScreen{background:radial-gradient(circle at 50% 0%,#193224 0%,#0b130f 70%);z-index:980;overflow-y:auto;align-items:flex-start;padding:16px 14px 96px}
+  .squad-shell{width:min(1180px,98vw);margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  .squad-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--bd);border-radius:16px;padding:16px 18px}
+  .squad-top h2{margin:0;font-size:clamp(1.3rem,3vw,1.8rem);color:#fffdf5}
+  .squad-warn{background:rgba(180,83,9,.28);border:1.5px solid var(--wn);border-radius:12px;padding:12px 16px;font-size:clamp(.92rem,2vw,1.04rem);line-height:1.45;color:#fef3c7}
+  .squad-fam-block{display:flex;flex-direction:column;gap:8px}
+  .squad-fam-hdr{font-size:1rem;font-weight:900;letter-spacing:.8px;text-transform:uppercase;border-bottom:2px solid var(--bd);padding-bottom:4px}
+  .squad-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:10px}
+  @media(max-width:600px){.squad-grid{grid-template-columns:1fr}}
+  .sq-card{text-align:left;background:#14221b;border:2px solid var(--bd);border-radius:14px;padding:13px 14px;display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:transform .12s ease,border-color .12s ease,background .12s ease}
+  .sq-card:hover{border-color:#86efac;transform:translateY(-2px)}
+  .sq-card.picked{border-color:#52d17c;background:#1e3f2d;box-shadow:0 0 0 2px rgba(82,209,124,.35)}
+  .sq-card.dim{opacity:.42}
+  .sq-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:1.12rem;font-weight:900;color:#fff}
+  .sq-meta{display:flex;flex-wrap:wrap;gap:6px;font-size:.86rem;font-weight:700;color:#fde68a}
+  .sq-desc{font-size:.94rem;line-height:1.45;color:#d6ebe0}
+  .squad-bar{position:fixed;left:0;right:0;bottom:0;z-index:985;background:rgba(11,20,15,.96);border-top:2px solid var(--ac);padding:12px 18px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px;backdrop-filter:blur(8px)}
+  .squad-bar-info{font-size:1.05rem;font-weight:800;color:#fff}
+  .squad-bar .run{padding:11px 22px;font-size:1.05rem}
+
+  /* Play Mode Bigger Arena, Bigger Fonts & Mobile Portrait Polish */
+  body.play-mode .app{max-width:1460px;padding:12px;gap:10px}
+  body.play-mode header h1{font-size:1.38rem}
+  body.play-mode header small{font-size:.9rem}
+  body.play-mode .hud{font-size:1rem;padding:12px 14px}
+  body.play-mode .pill{padding:5px 13px;font-size:.96rem}
+  body.play-mode .grid{grid-template-columns:1fr 360px;gap:14px}
+  body.play-mode canvas{max-width:1060px}
+  body.play-mode .insp{font-size:.96rem;padding:12px}
+  body.play-mode .insp h3{font-size:1.12rem}
+  body.play-mode .ubtn{padding:10px 11px;gap:4px}
+  body.play-mode .utop{font-size:.98rem}
+  body.play-mode .ucnt{font-size:.82rem;padding:1px 7px}
+  body.play-mode .usub{font-size:.84rem}
+  body.play-mode .flbl{font-size:.86rem;font-weight:800}
+  body.play-mode .tl{font-size:.92rem;padding:10px 12px}
+  body.play-mode .chip{font-size:.88rem;padding:4px 9px}
+  body.play-mode button{font-size:.96rem;padding:8px 14px}
+  body.play-mode #editorControlsHost,body.play-mode #puzzleBuilderPanel,body.play-mode #logBox,body.play-mode #sandboxBar,body.play-mode #lockPill,body.play-mode #btnUnlockRebuild{display:none!important}
+  body.editor-mode #deployTimerPill,body.editor-mode #scorePill,body.editor-mode #stageBadgePill{display:none!important}
+  .timer-pill{background:#1b3827;border-color:var(--ac);color:#dcfce7;font-weight:800}
+  .timer-pill.urgent{background:#5c1f24;border-color:var(--dg);color:#fecaca;animation:avtPulse .7s ease-in-out infinite}
+  .score-pill{background:#2d2410;border-color:var(--wn);color:#fef08a;font-weight:800}
+  @media(max-width:980px){
+    body.play-mode .grid{grid-template-columns:1fr}
+    body.play-mode .ugrid{grid-template-columns:1fr 1fr}
+  }
+  @media(max-width:600px){
+    body.play-mode .app{padding:8px}
+    body.play-mode .ugrid{grid-template-columns:1fr}
+    body.play-mode .hud{font-size:.92rem}
+  }
+
+  /* Stage Start Splash ("STAGE XX ... Here they come!") */
+  #stageSplash{background:rgba(7,14,10,.72);backdrop-filter:blur(4px);z-index:960;cursor:pointer}
+  .splash-card{text-align:center;padding:28px 42px;border-radius:22px;background:linear-gradient(145deg,rgba(22,46,33,.96),rgba(12,24,18,.96));border:2px solid var(--wn);box-shadow:0 24px 70px rgba(0,0,0,.7)}
+  .splash-stage{font-size:clamp(2.2rem,6vw,4rem);font-weight:900;color:#fef08a;letter-spacing:2px;text-shadow:0 4px 0 #78350f}
+  .splash-sub{font-size:clamp(1.1rem,3vw,1.65rem);font-weight:800;color:#bbf7d0;margin-top:6px}
+  .splash-meta{font-size:.98rem;color:#cbd5e1;margin-top:10px}
+
+  /* Stages 1-3 Illustrated Tutorial Overlay */
+  #tutorialOverlay{background:rgba(7,14,10,.78);backdrop-filter:blur(4px);z-index:955;padding:16px}
+  .tut-card{width:min(620px,96vw);background:#15251d;border:2px solid var(--ac);border-radius:18px;padding:22px;box-shadow:0 24px 64px rgba(0,0,0,.65);display:flex;flex-direction:column;gap:14px}
+  .tut-card h3{margin:0;font-size:1.32rem;color:#fef08a}
+  .tut-diagram{background:#0d1912;border:1px solid var(--bd);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:.92rem}
+  .tut-zones{display:grid;grid-template-columns:1fr 2fr 1.2fr;gap:6px;text-align:center;font-weight:800;font-size:.82rem}
+  .tut-z{padding:8px 6px;border-radius:8px;border:1px dashed}
+  .tut-z.bee{background:rgba(253,224,71,.14);border-color:#fde047;color:#fef08a}
+  .tut-z.mid{background:rgba(82,209,124,.14);border-color:#52d17c;color:#bbf7d0}
+  .tut-z.en{background:rgba(239,91,91,.16);border-color:#ef5b5b;color:#fecaca}
+  .tut-body{font-size:1rem;line-height:1.55;color:#e4f3ea;margin:0}
+
+  /* End-of-Game Score & Name Sign-In Box */
+  .sign-box{margin:12px 0;padding:14px 16px;border-radius:14px;background:rgba(13,26,19,.9);border:1.5px solid var(--wn);text-align:left;display:flex;flex-direction:column;gap:10px}
+  .sign-score-big{font-size:1.45rem;font-weight:900;color:#fef08a;text-align:center}
+  .sign-row{display:flex;gap:8px;flex-wrap:wrap}
+  .sign-row input{flex:1;min-width:160px;font:inherit;font-size:1rem;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:#0b140f;color:#fff}
+  .sign-status{font-size:.9rem;font-weight:700;color:#86efac;min-height:1.2em}
 </style>
 </head>
 <body>
@@ -172,30 +292,108 @@
   </div>
 </div>
 
-<!-- Game Intro / Title Screen (Editable HTML text overlaid on text-free artwork) -->
-<div id="introScreen" class="screen-overlay hidden">
+<!-- Opening Story Cutscene (2 Illustrated Slides before Game Intro) -->
+<div id="storyScreen" class="screen-overlay hidden" role="dialog" aria-modal="true" aria-label="Opening Story">
+  <img id="storyBgImg" class="story-img" src="./assets/story_1.jpg" alt="Story scene" />
+  <div class="story-scrim"></div>
+  <div class="story-wrap">
+    <div class="story-top">
+      <span id="storyStepBadge" class="story-step">SCENE 1 / 2</span>
+      <button id="btnSkipStory" class="story-skip" type="button">Skip Story ⏭</button>
+    </div>
+    <div class="story-box">
+      <h2 id="storyShout" class="story-shout">"You are fired!!"</h2>
+      <p id="storyNarr" class="story-narr">
+        The ruthless Tycoons planned to bulldoze the last natural countryside habitat for concrete towers. When you stood up and refused to sign the demolition order, the boss slammed the table and threw you out!
+      </p>
+      <div class="story-next">
+        <span id="storyPromptHint">Tap or press any key to continue →</span>
+        <button id="btnStoryNext" class="run" type="button">Next →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Game Intro / Title Screen (Press Any Key) -->
+<div id="introScreen" class="screen-overlay hidden" role="dialog" aria-modal="true" aria-label="Title Screen">
   <img id="introBgImg" class="intro-bg" src="./assets/intro_bg.jpg" alt="Wild animals defending the countryside against tycoons" />
   <div class="intro-scrim"></div>
-  <div class="intro-content">
+  <div class="intro-content" style="cursor:pointer">
     <div class="intro-title-wrap">
       <h1 class="intro-title">Animals vs. Tycoons</h1>
       <div class="intro-subtitle">Defend our Habitat</div>
     </div>
-    <div class="intro-footer">
-      <p class="intro-story">
-        Greedy land developers are rolling into the countryside across <strong>100 escalating stages</strong> (3 → 30 Tycoons).
-        Choose your mode, set your fixed defense for Stages 1–50, and save the habitat!
-      </p>
-      <div class="mode-grid">
-        <button id="btnModeBasic" class="mode-btn" type="button">
-          <strong>🌿 BASIC MODE</strong>
-          <span>Up to 4 Common species · Cap 7→8→9 · 3+ same animal: -50%/-75%/-87.5%… HP</span>
+    <div style="margin-bottom:18px">
+      <div class="press-key-badge">Press Any Key or Tap to Start</div>
+    </div>
+  </div>
+</div>
+
+<!-- Main Menu Screen (Top-to-Bottom Mode Buttons + Tidy Right Details + Tiny Bottom-Left Editor) -->
+<div id="menuScreen" class="screen-overlay hidden" role="dialog" aria-modal="true" aria-label="Game Menu">
+  <img class="intro-bg" src="./assets/intro_bg.jpg" alt="" style="opacity:.22;filter:blur(4px)" />
+  <div class="menu-shell">
+    <div class="menu-header">
+      <h1 class="intro-title" style="font-size:clamp(1.8rem,4.4vw,3.1rem)">Animals vs. Tycoons</h1>
+      <div class="intro-subtitle">Choose Your Challenge</div>
+    </div>
+    <div class="menu-grid">
+      <div class="menu-left">
+        <button id="btnMenuBasic" class="menu-mode-btn active" type="button">
+          <strong>🌿 Basic Mode</strong>
+          <span>6 Common Species · Standard Enemy HP</span>
         </button>
-        <button id="btnModeAdvanced" class="mode-btn adv" type="button">
-          <strong>⚡ ADVANCED MODE</strong>
-          <span>Up to 4 of all 23 species · Cap 7→8→9 · 3+ same animal HP penalty · +50% Enemy HP</span>
+        <button id="btnMenuAdvanced" class="menu-mode-btn adv" type="button">
+          <strong>⚡ Advanced Mode</strong>
+          <span>All 23 Species · +50% Enemy HP</span>
         </button>
+        <button id="btnMenuStart" class="menu-play-cta" type="button">▶ Select Your Squad</button>
       </div>
+      <div id="menuDetailsPanel" class="menu-right"></div>
+    </div>
+  </div>
+  <div id="editorCornerHost" class="editor-corner-host"></div>
+</div>
+
+<!-- Pre-Game 4-Species Squad Selection Screen (Desktop & Mobile Portrait) -->
+<div id="squadScreen" class="screen-overlay hidden" role="dialog" aria-modal="true" aria-label="Select Your 4 Species">
+  <div class="squad-shell">
+    <div class="squad-top">
+      <div>
+        <h2 id="squadTitle">🐾 Choose Your 4 Species</h2>
+        <div id="squadSub" style="color:var(--mu);font-size:.96rem;margin-top:3px"></div>
+      </div>
+      <button id="btnSquadBack" type="button">← Back to Menu</button>
+    </div>
+    <div class="squad-warn">
+      <strong>⚠️ Permanent Squad Lock:</strong> Once selected, you <strong>cannot switch your 4 species</strong> during the entire 100-stage run (you may reposition them freely before each stage within the 100s countdown).<br/>
+      <strong>📉 Same-Animal Overcrowding HP Penalty:</strong> Placing <strong>0–2</strong> of the same animal family = <strong>100% HP</strong> (no penalty). Placing <strong>3</strong> = <strong>-50% HP</strong>, <strong>4</strong> = <strong>-75% HP</strong>, <strong>5</strong> = <strong>-87.5% HP</strong> (halving remaining HP each extra copy).
+    </div>
+    <div id="squadCatalog"></div>
+  </div>
+  <div class="squad-bar">
+    <span id="squadBarInfo" class="squad-bar-info">Selected: 0 / 4 species</span>
+    <button id="btnSquadConfirm" class="run" type="button" disabled>✅ Lock Squad &amp; Start Stage 1</button>
+  </div>
+</div>
+
+<!-- Stage Start Splash Banner ("STAGE XX ... Here they come!") -->
+<div id="stageSplash" class="screen-overlay hidden" role="status" aria-live="polite">
+  <div class="splash-card">
+    <div id="splashStageNum" class="splash-stage">STAGE 01</div>
+    <div class="splash-sub">Here they come!</div>
+    <div id="splashMeta" class="splash-meta">100s to deploy your defenders · Click READY when set</div>
+  </div>
+</div>
+
+<!-- Stages 1-3 Illustrated Tutorial Callout -->
+<div id="tutorialOverlay" class="screen-overlay hidden" role="dialog" aria-modal="true" aria-label="Quick Guide">
+  <div class="tut-card">
+    <h3 id="tutTitle">🌿 Stage 1 Guide</h3>
+    <div id="tutDiagram" class="tut-diagram"></div>
+    <p id="tutBody" class="tut-body"></p>
+    <div style="display:flex;justify-content:flex-end">
+      <button id="btnTutGotIt" class="run" type="button" style="padding:10px 22px;font-size:1rem">Got it! Let's Deploy →</button>
     </div>
   </div>
 </div>
@@ -204,7 +402,7 @@
 <div id="victoryScreen" class="screen-overlay hidden" role="dialog" aria-modal="true" aria-label="Congratulations">
   <img id="victoryBgImg" class="intro-bg" src="./assets/victory_bg.jpg" alt="Wild animals celebrating after KO'ing all the Tycoons and saving their habitat" />
   <div class="end-scrim"></div>
-  <div class="intro-content">
+  <div class="intro-content" style="overflow-y:auto">
     <div class="intro-title-wrap">
       <h1 class="vic-title">🎉 CONGRATULATIONS! 🎉</h1>
       <div class="vic-sub">All Tycoons KO'd · Habitat Saved!</div>
@@ -214,28 +412,42 @@
         Your wild defenders knocked out every single Tycoon through all 100 stages and protected the natural countryside!
       </p>
       <div id="vicStats" class="vic-stats"></div>
+      <div class="sign-box">
+        <div id="vicScoreBig" class="sign-score-big">Final Score: 0</div>
+        <div class="sign-row">
+          <input id="vicNameInput" type="text" maxlength="28" placeholder="Enter your name to sign your score..." />
+          <button id="btnVicSign" class="run" type="button">✍️ Sign Score</button>
+        </div>
+        <div id="vicSignStatus" class="sign-status"></div>
+      </div>
       <div class="vic-thanks">Thank you for playing Animals vs. Tycoons! 🌿🐾</div>
       <div class="def-actions">
-        <button id="btnVicReplay" class="run" type="button">🔄 Play Again (Stage 1)</button>
-        <button id="btnVicSwitch" class="warn" type="button">⚡ Try Advanced Mode</button>
-        <button id="btnVicIntro" type="button">🏠 Title Screen</button>
+        <button id="btnVicReplay" class="run" type="button">🔄 Play Again</button>
+        <button id="btnVicIntro" type="button">🏠 Main Menu</button>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Defeat Overlay (Always thanks the player!) -->
+<!-- Defeat Overlay (Always thanks the player + Score & Name Sign-In) -->
 <div id="defeatScreen" class="screen-overlay hidden" role="dialog" aria-modal="true" aria-label="Defeat">
-  <div class="def-card">
+  <div class="def-card" style="max-height:92vh;overflow-y:auto">
     <div style="font-size:2.4rem;margin-bottom:6px">🚧</div>
     <h2 id="defTitle">Habitat Breached on Stage 1</h2>
     <p id="defMsg" class="def-msg"></p>
     <div id="defStats" class="vic-stats"></div>
+    <div class="sign-box">
+      <div id="defScoreBig" class="sign-score-big">Total Score: 0</div>
+      <div class="sign-row">
+        <input id="defNameInput" type="text" maxlength="28" placeholder="Enter your name to sign your score..." />
+        <button id="btnDefSign" class="run" type="button">✍️ Sign Score</button>
+      </div>
+      <div id="defSignStatus" class="sign-status"></div>
+    </div>
     <div class="def-thanks">🌿 Thank you for playing Animals vs. Tycoons! Every attempt helps protect the meadow.</div>
     <div class="def-actions">
       <button id="btnDefRetry" class="run" type="button">↺ Retry Stage</button>
-      <button id="btnDefRebuild" class="warn" type="button">🛠️ Rebuild Team (Stage 1)</button>
-      <button id="btnDefMode" type="button">🏠 Change Mode</button>
+      <button id="btnDefMode" type="button">🏠 Main Menu</button>
     </div>
   </div>
 </div>
@@ -248,17 +460,13 @@
       <small>100 Stages · Basic &amp; Advanced Modes · Full-Body Living Art · Deterministic 60Hz</small>
     </div>
     <div class="bar">
-      <button id="btnShowIntro" title="Return to Title / Mode Select">🏠 Intro</button>
-      <button id="btnModeToggle" class="mode-pill" title="Switch between Basic Mode and Advanced Mode">🌿 Basic</button>
-      <select id="stageSelect" aria-label="Stage"></select>
-      <button id="btnPuzzleBuilder" class="warn" title="Open 100-Stage Puzzle Builder">🛠️ Puzzle Builder</button>
-      <button id="btnSolution" title="Load Verified Solution (Stages 1–60)">💡 Solution</button>
-      <button id="btnRun" class="run">▶ RUN</button>
+      <button id="btnShowIntro" title="Return to Main Menu">🏠 Menu</button>
+      <span id="editorControlsHost" class="bar"></span>
+      <button id="btnRun" class="run">▶ READY!</button>
       <button id="btnPause" disabled>⏸ Pause</button>
       <button id="btnSpeed">1× Speed</button>
       <button id="btnReset" class="warn">↺ Reset</button>
       <button id="btnClear" class="danger">✕ Clear</button>
-      <button id="btnLog">📋 Log</button>
       <button id="btnMusic" class="on" title="Toggle Background Music">🔊 Music</button>
     </div>
   </header>
@@ -337,12 +545,15 @@
 
   <div class="hud">
     <div class="bar">
+      <span id="stageBadgePill" class="pill" style="border-color:var(--ac)"><strong>STAGE 1</strong></span>
+      <span id="deployTimerPill" class="pill timer-pill">⏱ Deploy: <strong id="deployTimerVal">100.0s</strong></span>
+      <span id="scorePill" class="pill score-pill">🏆 Score: <strong id="scoreVal">0</strong></span>
       <span id="phasePill" class="pill plan">Phase: <strong>PLANNING</strong></span>
       <span class="pill">Clock: <strong id="clockVal">0.0s</strong></span>
       <span class="pill">KO'd: <strong id="retreatedVal">0 / 0</strong></span>
       <span class="pill">Species: <strong id="speciesVal">0 / 4</strong></span>
       <span class="pill">Animals: <strong id="placedVal">0 / 7</strong></span>
-      <span id="lockPill" class="pill lock-pill" style="display:none">🔒 Fixed (1–50)</span>
+      <span id="lockPill" class="pill lock-pill" style="display:none">🔒 Fixed</span>
       <button id="btnUnlockRebuild" type="button" class="warn" style="display:none;padding:2px 8px;font-size:.74rem">🛠️ Rebuild at Stage 1</button>
     </div>
     <div id="stageHint" style="color:var(--mu)"></div>
@@ -399,7 +610,7 @@
 
 <script src="./js/habitat_art.js"></script>
 <script src="./js/puzzle_builder.js"></script>
-<script src="./js/stage_solutions.js"></script>
+<script src="./js/editor.js" onerror="/* editor.js removed for production deploy */"></script>
 
 <script>
 window.onerror = function(msg, src, line) {
@@ -507,9 +718,17 @@ window.onerror = function(msg, src, line) {
   const stageMgr = window.PuzzleBuilder.createStageManager(Object.keys(SP), SANDBOX_STAGE);
   let STAGES = stageMgr.getAllStages();
   let activeDraft = null;
+  let appMode = 'play'; // 'play' | 'editor'
   let gameMode = 'basic'; // 'basic' | 'advanced'
-  let fixedFormation = null; // Locked player formation for Stages 1–50
+  let lockedSquad = null; // Set<string> of 1..4 species locked for the whole Play Mode run
+  let fixedFormation = null; // Used only in Editor Mode if desired
+  let deployLeft = 100.0; // 100s deployment countdown in Play Mode
+  let deployTimerActive = false;
+  let totalScore = 0;
+  let stagesCleared = 0;
   let totalCampaignKo = 0;
+  let editorApi = null;
+  let splashTimerId = null;
   let sideTab = 'animals';
   let selHuman = 'surveyor';
 
@@ -521,6 +740,7 @@ window.onerror = function(msg, src, line) {
 
   function isSpeciesAllowed(id) {
     if (st().sb || activeDraft) return (st().inv[id] || 0) > 0;
+    if (appMode === 'play' && lockedSquad && !lockedSquad.has(id)) return false;
     if (gameMode === 'basic' && !COMMON_IDS.has(id)) return false;
     return (st().inv[id] || 0) > 0;
   }
@@ -537,6 +757,7 @@ window.onerror = function(msg, src, line) {
   function enemyHpMult() { return (!st().sb && gameMode === 'advanced') ? 1.5 : 1.0; }
   function fmtHp(v) { const r = Math.round(v * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); }
   function isFormationLocked() {
+    if (appMode === 'play') return false; // Play mode allows fresh deployment every stage during 100s countdown
     return !st().sb && !activeDraft && stIdx >= 1 && stIdx <= 49 && stIdx !== 30 && Array.isArray(fixedFormation) && fixedFormation.length > 0;
   }
 
@@ -547,7 +768,8 @@ window.onerror = function(msg, src, line) {
     const y = t < 0 ? TOP_Y + t * (BOT_Y - TOP_Y) : TOP_Y + (BOT_Y - TOP_Y) * Math.pow(tc, POW);
     const xL = XL_TOP + (XL_BOT - XL_TOP) * t;
     const xR = XR_TOP + (XR_BOT - XR_TOP) * t;
-    return { x: xL + (cf / COLS) * (xR - xL), y, sc: 0.80 + 0.30 * tc };
+    const pm = appMode === 'play' ? 1.12 : 1.0;
+    return { x: xL + (cf / COLS) * (xR - xL), y, sc: (0.80 + 0.30 * tc) * pm };
   }
 
   function cellAt(ev) {
@@ -623,14 +845,18 @@ window.onerror = function(msg, src, line) {
     };
   }
 
-  function resetPlan(clrLog=false) {
+  function resetPlan(clrLog=false, resetDeploy=false) {
     phase='planning'; simT=0; nid=1; units=bp.map(mkUnit);
     enemies=[]; swarms=[]; projs=[]; signs=[]; pts=[];
     wq = st().waves.map((w,i)=>({t:w[0],r:w[1],tp:w[2],sp:0,i}));
     totW = wq.length; retC = 0;
+    if (resetDeploy) {
+      deployLeft = 100.0;
+      deployTimerActive = (appMode === 'play' && !st().sb);
+    }
     if (clrLog) $('logBox').innerHTML = '';
     $('resultBanner').className = 'banner';
-    $('sandboxBar').className = st().sb ? 'sb show' : 'sb';
+    $('sandboxBar').className = (appMode === 'editor' && st().sb) ? 'sb show' : 'sb';
     $('stageHint').textContent = st().hint;
     syncMusic(true);
     updInsp(); drawDeck(); drawTL(); updHud();
@@ -643,9 +869,9 @@ window.onerror = function(msg, src, line) {
     $('victoryScreen').classList.add('hidden');
     $('defeatScreen').classList.add('hidden');
 
-    if (opts.clearFormation) {
+    if (opts.clearFormation || appMode === 'play') {
       bp = [];
-      fixedFormation = null;
+      if (opts.clearFormation) fixedFormation = null;
     } else if (st().sb) {
       bp = [];
     } else if (stIdx >= 1 && stIdx <= 49 && Array.isArray(fixedFormation) && fixedFormation.length > 0) {
@@ -661,33 +887,62 @@ window.onerror = function(msg, src, line) {
     if (!isSpeciesAllowed(selId)) {
       selId = Object.keys(SP).find(k => isSpeciesAllowed(k)) || 'common_chameleon';
     }
-    if ($('stageSelect')) $('stageSelect').value = String(stIdx);
-    resetPlan(true);
+    if (editorApi) editorApi.syncStageSelect();
+    resetPlan(true, true);
+    if (appMode === 'play' && !opts.noSplash) {
+      showStageSplash(stIdx + 1, () => {
+        if (stIdx + 1 <= 3) showStageTutorial(stIdx + 1);
+      });
+    }
   }
 
-  function startMode(mode) {
+  function setAppMode(mode) {
+    appMode = mode === 'editor' ? 'editor' : 'play';
+    document.body.classList.toggle('play-mode', appMode === 'play');
+    document.body.classList.toggle('editor-mode', appMode === 'editor');
+    if (appMode === 'play' && editorApi) editorApi.closeBuilder();
+  }
+
+  function startPlayRun(mode, chosenSpeciesIds) {
+    setAppMode('play');
     gameMode = mode === 'advanced' ? 'advanced' : 'basic';
+    lockedSquad = new Set(chosenSpeciesIds);
     fixedFormation = null;
+    totalScore = 0;
+    stagesCleared = 0;
     totalCampaignKo = 0;
     bp = [];
-    selId = 'common_chameleon';
-    updateModeUI();
-    loadStage(0, { clearFormation: true });
-    $('introScreen').classList.add('hidden');
+    selId = chosenSpeciesIds[0] || 'common_chameleon';
+    $('menuScreen').classList.add('hidden');
+    $('squadScreen').classList.add('hidden');
     $('victoryScreen').classList.add('hidden');
     $('defeatScreen').classList.add('hidden');
-    log(`Started ${gameMode === 'basic' ? 'Basic Mode (Common species)' : 'Advanced Mode (All 23 species)'} — pick up to 4 species, max 7 animals!`, 'lg-g');
+    updateModeUI();
+    loadStage(0, { clearFormation: true });
+  }
+
+  function enterEditorMode() {
+    setAppMode('editor');
+    lockedSquad = null;
+    deployTimerActive = false;
+    $('menuScreen').classList.add('hidden');
+    $('squadScreen').classList.add('hidden');
+    $('victoryScreen').classList.add('hidden');
+    $('defeatScreen').classList.add('hidden');
+    updateModeUI();
+    if (editorApi) editorApi.syncModeBtn();
+    loadStage(0, { clearFormation: true, noSplash: true });
+    log('🛠️ Game Editor Mode active — Puzzle Builder, Stage Selector, Sandbox & Solutions enabled.', 'lg-w');
   }
 
   function updateModeUI() {
     const isAdv = gameMode === 'advanced';
-    const btn = $('btnModeToggle');
-    if (btn) {
-      btn.textContent = isAdv ? '⚡ Advanced (+50% HP)' : '🌿 Basic';
-      btn.classList.toggle('adv', isAdv);
-    }
+    if (editorApi) editorApi.syncModeBtn();
     const tab = $('tabAnimals');
-    if (tab) tab.textContent = (isAdv || st().sb || activeDraft) ? '🐾 Animals (23)' : '🐾 Common (6)';
+    if (tab) {
+      if (appMode === 'play' && lockedSquad) tab.textContent = `🐾 My Squad (${lockedSquad.size})`;
+      else tab.textContent = (isAdv || st().sb || activeDraft) ? '🐾 Animals (23)' : '🐾 Common (6)';
+    }
     if (sideTab === 'humans') { drawHumanGuide(); updInsp(); }
   }
 
@@ -1562,6 +1817,11 @@ window.onerror = function(msg, src, line) {
   function updHud() {
     const spCnt = placedSpeciesSet().size;
     const locked = isFormationLocked();
+    const stageNum = stIdx + 1;
+    $('stageBadgePill').innerHTML = `<strong>${st().sb ? 'SANDBOX' : 'STAGE ' + stageNum}</strong>`;
+    $('deployTimerVal').textContent = `${Math.max(0, deployLeft).toFixed(1)}s`;
+    $('deployTimerPill').classList.toggle('urgent', appMode === 'play' && phase === 'planning' && deployLeft <= 15);
+    $('scoreVal').textContent = totalScore.toLocaleString();
     $('clockVal').textContent = `${simT.toFixed(1)}s`;
     $('retreatedVal').textContent = st().sb ? `${retC}` : `${retC} / ${totW}`;
     $('speciesVal').textContent = st().sb ? `${spCnt}` : `${spCnt} / ${MAX_SPECIES}`;
@@ -1570,10 +1830,10 @@ window.onerror = function(msg, src, line) {
     $('phasePill').innerHTML = `Phase: <strong>${phase.toUpperCase()}</strong>`;
     $('lockPill').style.display = locked ? 'inline-block' : 'none';
     $('btnUnlockRebuild').style.display = locked ? 'inline-block' : 'none';
-    $('btnClear').disabled = locked;
-    $('btnEraser').disabled = locked;
+    $('btnClear').disabled = locked || phase === 'running';
+    $('btnEraser').disabled = locked || phase === 'running';
     $('btnRun').disabled = phase==='running';
-    $('btnRun').textContent = phase==='paused'?'▶ RESUME':'▶ RUN';
+    $('btnRun').textContent = phase==='paused' ? '▶ RESUME' : (appMode === 'play' ? '▶ READY!' : '▶ RUN');
     $('btnPause').disabled = phase!=='running';
   }
 
@@ -1584,6 +1844,42 @@ window.onerror = function(msg, src, line) {
     return parts.length ? parts.join(' · ') : 'No animals deployed';
   }
 
+  // Future Google Apps Script hook (stores locally for now)
+  window.submitLeaderboardScore = function (payload) {
+    try {
+      const key = 'avt_signed_scores_v1';
+      const list = JSON.parse(localStorage.getItem(key) || '[]');
+      list.unshift(payload);
+      localStorage.setItem(key, JSON.stringify(list.slice(0, 30)));
+    } catch {}
+    return true;
+  };
+
+  function bindScoreSign(btnId, inputId, statusId, outcome) {
+    const btn = $(btnId), inp = $(inputId), stEl = $(statusId);
+    if (!btn || !inp || !stEl) return;
+    inp.value = '';
+    stEl.textContent = '';
+    btn.disabled = false;
+    btn.onclick = () => {
+      const name = inp.value.trim();
+      if (!name) { stEl.textContent = 'Please enter your name first!'; return; }
+      const payload = {
+        name,
+        score: totalScore,
+        mode: gameMode,
+        stagesCleared,
+        stageReached: stIdx + 1,
+        ko: totalCampaignKo,
+        outcome,
+        timestamp: new Date().toISOString()
+      };
+      window.submitLeaderboardScore(payload);
+      btn.disabled = true;
+      stEl.textContent = `✅ Signed as "${name}" — ${totalScore.toLocaleString()} pts recorded!`;
+    };
+  }
+
   function showVictoryScreen() {
     const modeLabel = gameMode === 'advanced' ? '⚡ Advanced Mode' : '🌿 Basic Mode';
     $('vicStats').innerHTML =
@@ -1591,7 +1887,8 @@ window.onerror = function(msg, src, line) {
       `<span class="pill">Stages Cleared: <strong>100 / 100</strong></span>` +
       `<span class="pill">Tycoons KO'd: <strong>${totalCampaignKo}</strong></span>` +
       `<span class="pill">Final Squad: <strong>${formatSquadSummary()}</strong></span>`;
-    $('btnVicSwitch').textContent = gameMode === 'basic' ? '⚡ Try Advanced Mode' : '🌿 Try Basic Mode';
+    $('vicScoreBig').textContent = `🏆 Final Score: ${totalScore.toLocaleString()} pts`;
+    bindScoreSign('btnVicSign', 'vicNameInput', 'vicSignStatus', 'victory');
     $('victoryScreen').classList.remove('hidden');
   }
 
@@ -1602,17 +1899,30 @@ window.onerror = function(msg, src, line) {
     const modeLabel = gameMode === 'advanced' ? '⚡ Advanced Mode' : '🌿 Basic Mode';
     $('defStats').innerHTML =
       `<span class="pill">Mode: <strong>${modeLabel}</strong></span>` +
-      `<span class="pill">Stage Reached: <strong>${stageNum} / 100</strong></span>` +
+      `<span class="pill">Stages Cleared: <strong>${stagesCleared}</strong></span>` +
       `<span class="pill">Tycoons KO'd: <strong>${totalCampaignKo}</strong></span>`;
-    $('btnDefRebuild').textContent = isFormationLocked() ? '🛠️ Rebuild Team (Stage 1)' : '🛠️ Edit Formation';
+    $('defScoreBig').textContent = `🏆 Total Score: ${totalScore.toLocaleString()} pts`;
+    bindScoreSign('btnDefSign', 'defNameInput', 'defSignStatus', 'defeat');
     $('defeatScreen').classList.remove('hidden');
   }
 
   function showRes(win, msg) {
     totalCampaignKo += retC;
+    let scoreNote = '';
+    if (win && appMode === 'play' && !st().sb && !activeDraft) {
+      const stageNum = stIdx + 1;
+      const base = 800;
+      const tRem = Math.max(0, deployLeft);
+      const timeBonus = Math.round(200 * (tRem / 100));
+      const underCap = bp.length < maxAnimalsFor(stageNum);
+      const stagePts = Math.round((base + timeBonus) * (underCap ? 1.3 : 1.0));
+      totalScore += stagePts;
+      stagesCleared = Math.max(stagesCleared, stageNum);
+      scoreNote = ` · +${stagePts.toLocaleString()} pts (800 + ${timeBonus} time${underCap ? ' ×1.3 under-cap!' : ''})`;
+    }
     $('resultBanner').className = 'banner show '+(win?'win':'lose');
     const thankNote = win ? '' : ' — Thank you for playing!';
-    $('resultText').textContent = (win?'🏆 ':'⚠️ ') + msg + thankNote;
+    $('resultText').textContent = (win?'🏆 ':'⚠️ ') + msg + scoreNote + thankNote;
     const isFinalCampaignStage = !st().sb && !activeDraft && stIdx === stageMgr.MAX_STAGES - 1;
     $('btnNext').style.display = (win && !isFinalCampaignStage && stIdx < stageMgr.MAX_STAGES - 1) ? 'inline-block' : 'none';
     syncMusic();
@@ -1681,107 +1991,69 @@ window.onerror = function(msg, src, line) {
     units = bp.map(mkUnit); drawDeck(); updHud();
   };
 
-  function populateStageSelect() {
-    STAGES = stageMgr.getAllStages();
-    const sel = $('stageSelect');
-    sel.innerHTML = '';
-    const fixedGrp = document.createElement('optgroup');
-    fixedGrp.label = 'Fixed Placement (Stages 1–50)';
-    const advGrp = document.createElement('optgroup');
-    advGrp.label = 'Tactical Redeploy (Stages 51–100)';
-    const sbGrp = document.createElement('optgroup');
-    sbGrp.label = 'Free Play';
-
-    STAGES.forEach((s, i) => {
-      const o = document.createElement('option');
-      o.value = i;
-      if (s.isSandbox) {
-        o.textContent = '🧪 ' + s.name;
-        sbGrp.appendChild(o);
-      } else {
-        o.textContent = `Stage ${s.stageNum} (${s.waves.length} foes)` + (s.isCustom ? ' ★' : '');
-        if (s.stageNum <= 50) fixedGrp.appendChild(o);
-        else advGrp.appendChild(o);
-      }
-    });
-    sel.appendChild(fixedGrp);
-    sel.appendChild(advGrp);
-    sel.appendChild(sbGrp);
-    sel.value = String(stIdx);
-  }
-
-  populateStageSelect();
-  $('stageSelect').onchange = e => loadStage(+e.target.value);
   $('tabAnimals').onclick = () => switchSideTab('animals');
   $('tabHumans').onclick = () => switchSideTab('humans');
 
-  const pbApi = window.PuzzleBuilder.initPuzzleBuilder({
-    SP, EN, FAMS, FCOL,
-    stageManager: stageMgr,
-    onStagesChanged: populateStageSelect,
-    onTestDraft: loadDraftStage,
-    onSelectStageIndex: (idx) => { loadStage(idx); },
-    getCurrentStageIndex: () => stIdx
-  });
-  $('btnPuzzleBuilder').onclick = () => {
-    const open = pbApi && pbApi.toggle();
-    $('btnPuzzleBuilder').classList.toggle('on', !!open);
-  };
-  $('pbBtnClose').onclick = () => {
-    if (pbApi) pbApi.close();
-    $('btnPuzzleBuilder').classList.remove('on');
-  };
-  $('btnSolution').onclick = () => {
-    const stageNum = stIdx + 1;
-    if (!window.StageSolutions || st().sb || activeDraft) {
-      log('💡 Switch to Campaign Stages 1–60 to load a verified solution.', 'lg-w');
-      return;
-    }
-    const sol = window.StageSolutions.getSolution(stageNum, gameMode, false);
-    if (!sol) {
-      log(`💡 Verified solutions are currently stored for Stages ${window.StageSolutions.SOLVED_START}–${window.StageSolutions.SOLVED_END}.`, 'lg-w');
-      return;
-    }
-    if (!sol.verified) {
-      log(`⚠️ Stage ${stageNum} (${sol.archetype}) currently exceeds the ${sol.mode.toUpperCase()} Mode animal cap — switch to Advanced Mode for the verified 60/60 clear!`, 'lg-w');
-      return;
-    }
-    bp = sol.placement.map(p => ({ id: p.id, r: p.r, c: p.c }));
-    if (stageNum <= 50) fixedFormation = bp.map(b => ({ id: b.id, r: b.r, c: b.c }));
-    resetPlan(true);
-    log(`💡 Loaded verified ${sol.mode.toUpperCase()} solution for Stage ${stageNum} (${bp.length} animals, ~${sol.clearSec}s clear): ${sol.strategy}`, 'lg-g');
-  };
+  // Optional Game Editor Module (js/editor.js) — delete js/editor.js before deployment to remove completely!
+  if (window.AvTEditor) {
+    editorApi = window.AvTEditor.init({
+      SP, EN, FAMS, FCOL, stageMgr,
+      refreshStages: () => { STAGES = stageMgr.getAllStages(); return STAGES; },
+      getStageIndex: () => stIdx,
+      getGameMode: () => gameMode,
+      isSandboxOrDraft: () => !!(st().sb || activeDraft),
+      loadStage: (idx) => loadStage(idx, { noSplash: true }),
+      loadDraftStage,
+      setEditorRuleMode: (mode) => {
+        gameMode = mode === 'advanced' ? 'advanced' : 'basic';
+        updateModeUI();
+        drawDeck();
+        updHud();
+      },
+      applySolutionPlacement: (sol) => {
+        bp = sol.placement.map(p => ({ id: p.id, r: p.r, c: p.c }));
+        if (sol.stage <= 50) fixedFormation = bp.map(b => ({ id: b.id, r: b.r, c: b.c }));
+        resetPlan(true, false);
+        log(`💡 Loaded verified ${sol.mode.toUpperCase()} solution for Stage ${sol.stage} (${bp.length} animals, ~${sol.clearSec}s clear): ${sol.strategy}`, 'lg-g');
+      },
+      log
+    });
+    window.AvTEditor.mountMenuButton($('editorCornerHost'), enterEditorMode);
+  }
 
-  $('btnRun').onclick = () => {
-    if (phase==='paused') { phase='running'; syncMusic(); updHud(); return; }
+  function startSimulationRun() {
+    if (phase === 'paused') { phase = 'running'; syncMusic(); updHud(); return; }
     if (!st().sb && !st().waves.length) {
-      if (pbApi) { pbApi.open(stIdx); $('btnPuzzleBuilder').classList.add('on'); }
+      if (editorApi) editorApi.openBuilderForCurrent();
       log('This stage slot is empty! Add human waves in Puzzle Builder first.', 'lg-w');
       return;
     }
-    if (!st().sb && !activeDraft && stIdx >= 0 && stIdx <= 49 && bp.length > 0 && (!fixedFormation || stIdx === 0 || stIdx === 30)) {
+    deployTimerActive = false;
+    if (appMode === 'editor' && !st().sb && !activeDraft && stIdx >= 0 && stIdx <= 49 && bp.length > 0 && (!fixedFormation || stIdx === 0 || stIdx === 30)) {
       fixedFormation = bp.map(b => ({ id: b.id, r: b.r, c: b.c }));
       const phaseEnd = stIdx >= 30 ? 50 : 30;
       log(`🔒 Fixed placement locked through Stage ${phaseEnd} (${bp.length}/${maxAnimalsFor()} animals, ${placedSpeciesSet().size} species).`, 'lg-w');
     }
-    resetPlan(true); phase='running'; syncMusic(true); log(`Started ${st().name} (${units.length} animals)`, 'lg-g'); updHud();
-  };
+    resetPlan(true, false);
+    phase = 'running';
+    syncMusic(true);
+    log(`Started ${st().name} (${units.length} animals)`, 'lg-g');
+    updHud();
+  }
+
+  $('btnRun').onclick = startSimulationRun;
   $('btnPause').onclick = () => { if (phase==='running'){ phase='paused'; syncMusic(); updHud(); } };
   $('btnSpeed').onclick = () => { spdM=spdM===1?2:1; $('btnSpeed').textContent=spdM+'× Speed'; $('btnSpeed').classList.toggle('on',spdM===2); };
-  $('btnReset').onclick = () => resetPlan(false);
+  $('btnReset').onclick = () => resetPlan(false, appMode === 'play');
   $('btnClear').onclick = () => {
-    if (isFormationLocked()) { log('Formation is locked for Stages 1–50. Click "Rebuild at Stage 1" to change.', 'lg-w'); return; }
-    bp=[]; resetPlan(true);
+    if (isFormationLocked() || phase === 'running') return;
+    bp=[]; resetPlan(true, false);
   };
   $('btnUnlockRebuild').onclick = () => {
     fixedFormation = null;
-    loadStage(0, { clearFormation: true });
+    loadStage(0, { clearFormation: true, noSplash: true });
     log('🛠️ Returned to Stage 1 to rebuild your fixed formation!', 'lg-w');
   };
-  $('btnModeToggle').onclick = () => {
-    startMode(gameMode === 'basic' ? 'advanced' : 'basic');
-  };
-  $('btnLog').onclick = () => { $('logBox').classList.toggle('show'); $('btnLog').classList.toggle('on', $('logBox').classList.contains('show')); };
   $('btnMusic').onclick = () => {
     musicEnabled = !musicEnabled;
     $('btnMusic').textContent = musicEnabled ? '🔊 Music' : '🔇 Muted';
@@ -1789,36 +2061,103 @@ window.onerror = function(msg, src, line) {
     syncMusic();
   };
   $('btnEraser').onclick = () => {
-    if (isFormationLocked()) return;
+    if (isFormationLocked() || phase === 'running') return;
     erase=!erase; $('btnEraser').classList.toggle('on',erase); updInsp(); drawDeck();
   };
-  $('btnRetry').onclick = () => { $('defeatScreen').classList.add('hidden'); resetPlan(false); };
-  $('btnNext').onclick = () => { if (stIdx<STAGES.length-1){ $('stageSelect').value=stIdx+1; loadStage(stIdx+1); } };
-  $('btnDefRetry').onclick = () => { $('defeatScreen').classList.add('hidden'); resetPlan(false); };
-  $('btnDefRebuild').onclick = () => {
-    $('defeatScreen').classList.add('hidden');
-    if (isFormationLocked()) {
-      fixedFormation = null;
-      loadStage(0, { clearFormation: true });
-    } else {
-      resetPlan(false);
-    }
-  };
+  $('btnRetry').onclick = () => { $('defeatScreen').classList.add('hidden'); resetPlan(false, appMode === 'play'); };
+  $('btnNext').onclick = () => { if (stIdx < STAGES.length - 1) loadStage(stIdx + 1); };
+  $('btnDefRetry').onclick = () => { $('defeatScreen').classList.add('hidden'); resetPlan(false, appMode === 'play'); };
   $('btnDefMode').onclick = () => {
     $('defeatScreen').classList.add('hidden');
-    introEl.classList.remove('hidden');
+    openMainMenu();
   };
-  $('btnVicReplay').onclick = () => startMode(gameMode);
-  $('btnVicSwitch').onclick = () => startMode(gameMode === 'basic' ? 'advanced' : 'basic');
+  $('btnVicReplay').onclick = () => {
+    $('victoryScreen').classList.add('hidden');
+    openSquadSelection(gameMode);
+  };
   $('btnVicIntro').onclick = () => {
     $('victoryScreen').classList.add('hidden');
-    introEl.classList.remove('hidden');
+    openMainMenu();
   };
   $('sandboxBar').querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{
     if (phase==='planning'){ phase='running'; syncMusic(true); updHud(); }
     spawnEn(b.getAttribute('data-sp'), +$('sbRow').value);
   });
   $('sbClear').onclick = () => { enemies=[]; swarms=[]; projs=[]; signs=[]; };
+
+  // === STAGE START SPLASH ("STAGE XX ... Here they come!") & STAGES 1-3 TUTORIALS ===
+  function showStageSplash(stageNum, onDone) {
+    if (splashTimerId) { clearTimeout(splashTimerId); splashTimerId = null; }
+    const pad = stageNum < 10 ? '0' + stageNum : String(stageNum);
+    $('splashStageNum').textContent = `STAGE ${pad}`;
+    $('splashMeta').textContent = `${st().waves.length} Tycoons incoming · Squad Cap: ${maxAnimalsFor(stageNum)} · 100s to Deploy`;
+    $('stageSplash').classList.remove('hidden');
+    let closed = false;
+    const closeSplash = () => {
+      if (closed) return;
+      closed = true;
+      if (splashTimerId) { clearTimeout(splashTimerId); splashTimerId = null; }
+      $('stageSplash').classList.add('hidden');
+      if (typeof onDone === 'function') onDone();
+    };
+    $('stageSplash').onclick = closeSplash;
+    splashTimerId = setTimeout(closeSplash, 1750);
+  }
+
+  const STAGE_TUTORIALS = {
+    1: {
+      title: '🌿 Stage 1 Guide — Spawn Timers & Where to Place Animals',
+      diagram:
+        `<div style="font-weight:800;color:#fef08a">⏱ Incoming Developer Schedule: e.g. <code>1.0s L2 👷</code> = Surveyor enters Lane 2 at 1.0s!</div>` +
+        `<div class="tut-zones">` +
+        `  <div class="tut-z bee">Col 1 (Back)<br/>🐝 Bees Only<br/>(Global Stun)</div>` +
+        `  <div class="tut-z mid">Cols 2–9 (Field)<br/>🦎 Chameleons (Teal Ambush)<br/>🦗 Mantis · 🦔 Hedgehog · 🐂 Ox · 🛡️ Pangolin</div>` +
+        `  <div class="tut-z en">Right Edge →<br/>👷 Tycoons Walk Left<br/>Stop them before L-edge!</div>` +
+        `</div>`,
+      body: 'You have 100 seconds to place animals from your locked 4-species squad. Tap a tile to place (tap again to remove), then hit ▶ READY! Once the wave starts, animals stay in position.'
+    },
+    2: {
+      title: '⚠️ Stage 2 Guide — 3+ Same-Animal HP Penalty & Lane Stacking',
+      diagram:
+        `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;font-weight:800">` +
+        `  <span class="pill">0–2 Same Animal: <strong>100% HP</strong></span>` +
+        `  <span class="pill" style="border-color:var(--wn)">3 Same: <strong style="color:var(--wn)">-50% HP</strong></span>` +
+        `  <span class="pill" style="border-color:var(--dg)">4 Same: <strong style="color:var(--dg)">-75% HP</strong></span>` +
+        `  <span class="pill" style="border-color:var(--dg)">5 Same: <strong style="color:var(--dg)">-87.5% HP</strong></span>` +
+        `</div>`,
+      body: 'Stacking 3+ animals from the same family is allowed, but cuts their HP sharply! Backline Bees in Col 1 can often afford lower HP, while frontline defenders prefer staying at 1–2 copies for full HP.'
+    },
+    3: {
+      title: '🏆 Stage 3 Guide — Maximize Your Score!',
+      diagram:
+        `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;font-weight:800">` +
+        `  <span class="pill">Stage Win: <strong>+800</strong></span>` +
+        `  <span class="pill">Fast Deploy: <strong>+200 × (t / 100)</strong></span>` +
+        `  <span class="pill" style="border-color:var(--wn)">Under Animal Cap: <strong style="color:var(--wn)">+30% Total!</strong></span>` +
+        `</div>`,
+      body: 'Deploying quickly before clicking ▶ READY! keeps more seconds (t) on the 100s timer for a bigger time bonus. Winning with fewer animals than the stage cap grants +30% bonus score for that stage!'
+    }
+  };
+
+  function showStageTutorial(stageNum) {
+    const t = STAGE_TUTORIALS[stageNum];
+    if (!t) return;
+    $('tutTitle').textContent = t.title;
+    $('tutDiagram').innerHTML = t.diagram;
+    $('tutBody').textContent = t.body;
+    $('tutorialOverlay').classList.remove('hidden');
+  }
+  $('btnTutGotIt').onclick = () => $('tutorialOverlay').classList.add('hidden');
+
+  function isOverlayBlockingTimer() {
+    return !$('stageSplash').classList.contains('hidden')
+      || !$('tutorialOverlay').classList.contains('hidden')
+      || !$('menuScreen').classList.contains('hidden')
+      || !$('squadScreen').classList.contains('hidden')
+      || !$('storyScreen').classList.contains('hidden')
+      || !$('introScreen').classList.contains('hidden')
+      || !$('loadingScreen').classList.contains('hidden');
+  }
 
   function loop(ms) {
     if (!lastMs) lastMs = ms;
@@ -1829,6 +2168,14 @@ window.onerror = function(msg, src, line) {
       while (acc>=DT && phase==='running') { step(DT); acc -= DT; }
       updHud();
     } else {
+      if (phase === 'planning' && appMode === 'play' && deployTimerActive && !st().sb && !isOverlayBlockingTimer()) {
+        deployLeft = Math.max(0, deployLeft - rdt);
+        $('deployTimerVal').textContent = `${deployLeft.toFixed(1)}s`;
+        $('deployTimerPill').classList.toggle('urgent', deployLeft <= 15);
+        if (deployLeft <= 0) {
+          startSimulationRun();
+        }
+      }
       for (let i=pts.length-1;i>=0;i--) {
         pts[i].l -= rdt;
         if (pts[i].k==='t') pts[i].y -= 24*rdt;
@@ -1839,12 +2186,187 @@ window.onerror = function(msg, src, line) {
     requestAnimationFrame(loop);
   }
 
-  loadStage(0);
+  // === STORY CUTSCENE (2 SLIDES) -> PRESS-ANY-KEY TITLE -> MAIN MENU -> SQUAD SELECTION ===
+  const loadEl = $('loadingScreen');
+  const storyEl = $('storyScreen');
+  const introEl = $('introScreen');
+  const menuEl = $('menuScreen');
+  const squadEl = $('squadScreen');
+
+  const STORY_SLIDES = [
+    {
+      img: './assets/story_1.jpg',
+      step: 'SCENE 1 / 2',
+      shout: '"You are fired!!"',
+      shoutClass: 'story-shout',
+      narr: 'The greedy Tycoons planned to bulldoze the last natural countryside habitat into concrete towers. When you stood up and refused to sign the demolition order, the boss slammed the table and shouted you out of the building!'
+    },
+    {
+      img: './assets/story_2.jpg',
+      step: 'SCENE 2 / 2',
+      shout: '"I want to save this place!"',
+      shoutClass: 'story-shout hope',
+      narr: 'You ran straight to the meadow and cried out to protect it. One by one, the wild animals stepped out from the grass and trees to stand beside you — and for the first time, you felt real hope!'
+    }
+  ];
+  let storyIdx = 0;
+
+  function showStorySlide(idx) {
+    storyIdx = idx;
+    const sl = STORY_SLIDES[idx];
+    const img = $('storyBgImg');
+    img.classList.remove('zoom');
+    img.src = sl.img;
+    $('storyStepBadge').textContent = sl.step;
+    $('storyShout').textContent = sl.shout;
+    $('storyShout').className = sl.shoutClass;
+    $('storyNarr').textContent = sl.narr;
+    $('btnStoryNext').textContent = idx === 0 ? 'Next →' : 'Continue →';
+    storyEl.classList.remove('hidden');
+    requestAnimationFrame(() => img.classList.add('zoom'));
+  }
+
+  function advanceStory() {
+    if (storyEl.classList.contains('hidden')) return;
+    if (storyIdx + 1 < STORY_SLIDES.length) showStorySlide(storyIdx + 1);
+    else {
+      storyEl.classList.add('hidden');
+      introEl.classList.remove('hidden');
+    }
+  }
+  $('btnStoryNext').onclick = (e) => { e.stopPropagation(); advanceStory(); };
+  $('btnSkipStory').onclick = (e) => { e.stopPropagation(); storyEl.classList.add('hidden'); introEl.classList.remove('hidden'); };
+  storyEl.onclick = advanceStory;
+
+  function openMainMenu() {
+    if (phase === 'running') { phase = 'paused'; syncMusic(); updHud(); }
+    deployTimerActive = false;
+    storyEl.classList.add('hidden');
+    introEl.classList.add('hidden');
+    squadEl.classList.add('hidden');
+    $('stageSplash').classList.add('hidden');
+    $('tutorialOverlay').classList.add('hidden');
+    menuEl.classList.remove('hidden');
+    renderMenuDetails(selectedMenuMode);
+  }
+
+  // Title Screen ("Press any key or tap to start")
+  function enterMenuFromTitle() {
+    if (introEl.classList.contains('hidden')) return;
+    openMainMenu();
+  }
+  introEl.onclick = enterMenuFromTitle;
+  window.addEventListener('keydown', (e) => {
+    if (!storyEl.classList.contains('hidden')) { e.preventDefault(); advanceStory(); }
+    else if (!introEl.classList.contains('hidden')) { e.preventDefault(); enterMenuFromTitle(); }
+  });
+
+  // Main Menu Mode Details (Left stacked buttons, Right tidy panel)
+  let selectedMenuMode = 'basic';
+  const MODE_DETAILS = {
+    basic: {
+      title: '🌿 Basic Mode — Countryside Defenders',
+      bullets: [
+        'Choose up to <strong>4 Common species</strong> (from 6 classics) before Stage 1.',
+        '<strong>Permanent Species Lock:</strong> Your 4 chosen species stay with you all 100 stages — reposition them freely before each stage!',
+        '<strong>Squad Cap by Phase:</strong> 7 animals (Stages 1–30) → 8 (Stages 31–50) → 9 (Stages 51–100).',
+        '<strong>100s Deployment Countdown:</strong> Place faster and click <em>READY!</em> for up to +200 time bonus; win under the cap for <strong>+30% bonus score</strong>!'
+      ],
+      penalty: '⚠️ <strong>3+ Same-Animal HP Penalty:</strong> 0–2 of one animal family = 100% HP. 3 = -50% HP, 4 = -75% HP, 5 = -87.5% HP…'
+    },
+    advanced: {
+      title: '⚡ Advanced Mode — Full Wildlife Alliance',
+      bullets: [
+        'Unlock <strong>all 23 specialized species</strong> (Meller’s Chameleon, Orchid Mantis, Japanese Bee, Moonrat, Gaur, Ground Pangolin & more) — pick up to <strong>4 species</strong>.',
+        '<strong>+50% Enemy HP:</strong> Tougher Tycoons, Sprayers & Foremen test your tactical synergies!',
+        '<strong>Permanent Species Lock</strong> for all 100 stages with free deployment before every stage (100s countdown).',
+        '<strong>Squad Cap by Phase:</strong> 7 → 8 → 9 animals. Earn 800 base + time bonus + 30% under-cap bonus per stage!'
+      ],
+      penalty: '⚠️ <strong>3+ Same-Animal HP Penalty:</strong> 0–2 of one animal family = 100% HP. 3 = -50% HP, 4 = -75% HP, 5 = -87.5% HP…'
+    }
+  };
+
+  function renderMenuDetails(mode) {
+    selectedMenuMode = mode;
+    $('btnMenuBasic').classList.toggle('active', mode === 'basic');
+    $('btnMenuAdvanced').classList.toggle('active', mode === 'advanced');
+    const d = MODE_DETAILS[mode];
+    $('menuDetailsPanel').innerHTML =
+      `<h2>${d.title}</h2>` +
+      `<ul class="menu-detail-list">${d.bullets.map(b => `<li>${b}</li>`).join('')}</ul>` +
+      `<div class="menu-penalty-box">${d.penalty}</div>`;
+  }
+  $('btnMenuBasic').onclick = () => renderMenuDetails('basic');
+  $('btnMenuBasic').onmouseenter = () => renderMenuDetails('basic');
+  $('btnMenuAdvanced').onclick = () => renderMenuDetails('advanced');
+  $('btnMenuAdvanced').onmouseenter = () => renderMenuDetails('advanced');
+  $('btnMenuStart').onclick = () => openSquadSelection(selectedMenuMode);
+
+  // Pre-Game 4-Species Squad Selection Screen
+  let draftSquad = [];
+  function openSquadSelection(mode) {
+    gameMode = mode === 'advanced' ? 'advanced' : 'basic';
+    draftSquad = [];
+    $('squadTitle').textContent = gameMode === 'advanced' ? '⚡ Advanced Mode — Choose Your 4 Species' : '🌿 Basic Mode — Choose Your 4 Common Species';
+    $('squadSub').textContent = gameMode === 'advanced'
+      ? 'Pick up to 4 of all 23 species (+50% Enemy HP · Squad Cap 7 → 8 → 9)'
+      : 'Pick up to 4 of 6 Common species (Standard Enemy HP · Squad Cap 7 → 8 → 9)';
+    menuEl.classList.add('hidden');
+    squadEl.classList.remove('hidden');
+    renderSquadCatalog();
+  }
+
+  function renderSquadCatalog() {
+    const host = $('squadCatalog');
+    host.innerHTML = '';
+    const pool = Object.values(SP).filter(s => gameMode === 'advanced' || COMMON_IDS.has(s.id));
+    for (const fam of FAMS) {
+      const list = pool.filter(s => s.fam === fam);
+      if (!list.length) continue;
+      const block = document.createElement('div');
+      block.className = 'squad-fam-block';
+      block.innerHTML = `<div class="squad-fam-hdr" style="color:${FCOL[fam]}">${fam} Family</div>`;
+      const grid = document.createElement('div');
+      grid.className = 'squad-grid';
+      for (const s of list) {
+        const picked = draftSquad.includes(s.id);
+        const full = draftSquad.length >= MAX_SPECIES && !picked;
+        const cr = s.minC ? 'Cols 2–9' : (s.mc === 0 ? 'Col 1 Only' : (s.mc === 2 ? 'Cols 1–3' : 'Any Col'));
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'sq-card' + (picked ? ' picked' : '') + (full ? ' dim' : '');
+        card.innerHTML =
+          `<div class="sq-head"><span>${s.ic} ${s.name}</span><span>${picked ? '✅ PICKED' : '+ Pick'}</span></div>` +
+          `<div class="sq-meta"><span>❤️ HP ${s.hp}</span><span>📍 ${cr}</span><span>${s.ins ? '⚠️ 2× Spray' : '🛡️ Standard'}</span></div>` +
+          `<div class="sq-desc">${s.desc}</div>`;
+        card.onclick = () => {
+          const idx = draftSquad.indexOf(s.id);
+          if (idx !== -1) draftSquad.splice(idx, 1);
+          else if (draftSquad.length < MAX_SPECIES) draftSquad.push(s.id);
+          renderSquadCatalog();
+        };
+        grid.appendChild(card);
+      }
+      block.appendChild(grid);
+      host.appendChild(block);
+    }
+    const pickedNames = draftSquad.map(id => `${SP[id].ic} ${SP[id].short}`).join(' · ');
+    $('squadBarInfo').textContent = `Selected: ${draftSquad.length} / ${MAX_SPECIES}` + (pickedNames ? ` — ${pickedNames}` : '');
+    $('btnSquadConfirm').disabled = draftSquad.length === 0;
+  }
+
+  $('btnSquadBack').onclick = () => { squadEl.classList.add('hidden'); menuEl.classList.remove('hidden'); };
+  $('btnSquadConfirm').onclick = () => {
+    if (!draftSquad.length) return;
+    startPlayRun(gameMode, draftSquad);
+  };
+  $('btnShowIntro').onclick = openMainMenu;
+
+  // Boot & Loading Bar -> Story Slide 1 -> Story Slide 2 -> Title Screen -> Main Menu
+  setAppMode('play');
+  loadStage(0, { noSplash: true });
   requestAnimationFrame(loop);
 
-  // Pre-Game Loading Bar -> Game Intro Screen flow
-  const loadEl = $('loadingScreen');
-  const introEl = $('introScreen');
   const loadFill = $('loadFill');
   const loadPct = $('loadPct');
   const loadStatus = $('loadStatus');
@@ -1854,22 +2376,11 @@ window.onerror = function(msg, src, line) {
     [25, 'Gathering 23 wild species...'],
     [55, 'Preparing 2.5D countryside meadow...'],
     [82, 'Spotting incoming tycoons & bulldozers...'],
-    [100, 'Ready to defend the habitat!']
+    [100, 'Opening story ready!']
   ];
 
   let imgReady = !introBg || introBg.complete;
   setTimeout(() => { imgReady = true; }, 3500);
-  if (introBg) {
-    const hideBrokenIntro = () => { if (!introBg.naturalWidth) introBg.style.display = 'none'; };
-    introBg.addEventListener('error', hideBrokenIntro);
-    if (introBg.complete) hideBrokenIntro();
-  }
-  const vicBg = $('victoryBgImg');
-  if (vicBg) {
-    const hideBrokenVic = () => { if (!vicBg.naturalWidth) vicBg.style.display = 'none'; };
-    vicBg.addEventListener('error', hideBrokenVic);
-    if (vicBg.complete) hideBrokenVic();
-  }
   if (introBg && !imgReady) {
     introBg.addEventListener('load', () => { imgReady = true; }, { once: true });
     introBg.addEventListener('error', () => { imgReady = true; }, { once: true });
@@ -1878,7 +2389,7 @@ window.onerror = function(msg, src, line) {
   let pct = 0;
   const loadTimer = setInterval(() => {
     const cap = imgReady ? 100 : 88;
-    pct = Math.min(cap, pct + (imgReady ? 14 : 9));
+    pct = Math.min(cap, pct + (imgReady ? 16 : 10));
     loadFill.style.width = pct + '%';
     loadPct.textContent = pct + '%';
     for (const [threshold, label] of steps) {
@@ -1888,17 +2399,10 @@ window.onerror = function(msg, src, line) {
       clearInterval(loadTimer);
       setTimeout(() => {
         loadEl.classList.add('hidden');
-        introEl.classList.remove('hidden');
-      }, 260);
+        showStorySlide(0);
+      }, 240);
     }
-  }, 110);
-
-  $('btnModeBasic').onclick = () => startMode('basic');
-  $('btnModeAdvanced').onclick = () => startMode('advanced');
-  $('btnShowIntro').onclick = () => {
-    if (phase === 'running') { phase = 'paused'; syncMusic(); updHud(); }
-    introEl.classList.remove('hidden');
-  };
+  }, 100);
 })();
 </script>
 </body>
