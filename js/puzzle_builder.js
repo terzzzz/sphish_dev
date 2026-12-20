@@ -1,18 +1,157 @@
 // File: js/puzzle_builder.js
-// Summary: Self-contained Puzzle Builder & 50-Stage Campaign Persistence module for Animals vs. Tycoons.
-//          Lets designers compose human wave schedules, configure per-species animal budgets,
-//          inspect human enemy behaviors, test-play drafts live, save into Stage 1–50 (localStorage),
-//          and export/import all stages as JSON or copyable JS code.
+// Summary: 100-Stage Campaign Generator & Puzzle Builder module for Animals vs. Tycoons.
+//          Generates 100 deterministic, progressively harder stages (3 enemies at Stage 1
+//          scaling smoothly to 30 enemies at Stage 100), supports fixed placement (Stages 1–50),
+//          custom stage editing & localStorage persistence (Stage 1–100), live testing,
+//          JSON export/import, and copyable JS snippets.
 
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'avt_custom_stages_v1';
-  const MAX_STAGES = 50;
+  const STORAGE_KEY = 'avt_custom_stages_v2';
+  const LEGACY_STORAGE_KEY = 'avt_custom_stages_v1';
+  const MAX_STAGES = 100;
+
+  function seededRand(seed) {
+    let a = (seed >>> 0) || 1;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function buildCampaignStage(num, allSpeciesIds) {
+    // Enemy count grows smoothly from 3 (Stage 1) to 30 (Stage 100)
+    const enemyCount = Math.round(3 + ((num - 1) / (MAX_STAGES - 1)) * 27);
+    const rng = seededRand(num * 7919 + 104729);
+    const waves = [];
+
+    // Difficulty tier & tactical hints
+    let hint = '';
+    if (num === 1) {
+      hint = 'Stage 1: Place your team (up to 4 species, max 7 animals). Your formation stays fixed through Stage 50!';
+    } else if (num <= 10) {
+      hint = `Stage ${num} (Fixed Formation 1–50): ${enemyCount} scouts incoming — hold the meadow lanes!`;
+    } else if (num <= 25) {
+      hint = `Stage ${num} (Fixed Formation 1–50): ${enemyCount} developers — watch for fast Contractors & Litter Dumpers!`;
+    } else if (num <= 49) {
+      hint = `Stage ${num} (Fixed Formation 1–50): ${enemyCount} tycoons — Toxic Sprayers & Foremen join the push!`;
+    } else if (num === 50) {
+      hint = `Stage 50 Milestone (Fixed Formation Finale): ${enemyCount} tycoons led by Foremen! Clear to unlock tactical redeploy at Stage 51.`;
+    } else if (num === 51) {
+      hint = `Stage 51 (Redeploy Unlocked!): You may now reposition or rebuild your 4-species / 7-animal team for Stages 51–100!`;
+    } else if (num <= 75) {
+      hint = `Stage ${num}: ${enemyCount} tycoons — heavy Contractors, Sprayers, and Foremen attacking across all 5 lanes.`;
+    } else if (num <= 99) {
+      hint = `Stage ${num} (Corporate Siege): ${enemyCount} elite tycoons! Coordinate stuns, funnels, and heavy walls.`;
+    } else {
+      hint = `FINAL STAGE 100: All 30 Tycoons & 6 Foremen storm the habitat! Hold the line to save the countryside!`;
+    }
+
+    // Build enemy type composition pool based on stage difficulty
+    const types = [];
+    if (num === 100) {
+      for (let i = 0; i < 4; i++) types.push('surveyor');
+      for (let i = 0; i < 5; i++) types.push('dumper');
+      for (let i = 0; i < 8; i++) types.push('contractor');
+      for (let i = 0; i < 7; i++) types.push('sprayer');
+      for (let i = 0; i < 6; i++) types.push('boss');
+    } else if (num === 50) {
+      // Mid-campaign milestone boss stage (16 enemies)
+      for (let i = 0; i < 4; i++) types.push('surveyor');
+      for (let i = 0; i < 3; i++) types.push('dumper');
+      for (let i = 0; i < 4; i++) types.push('contractor');
+      for (let i = 0; i < 3; i++) types.push('sprayer');
+      for (let i = 0; i < 2; i++) types.push('boss');
+    } else {
+      for (let i = 0; i < enemyCount; i++) {
+        const r = rng();
+        if (num <= 5) {
+          types.push('surveyor');
+        } else if (num <= 10) {
+          if (num >= 9 && i === enemyCount - 1) types.push('dumper');
+          else if (r < 0.28) types.push('contractor');
+          else types.push('surveyor');
+        } else if (num <= 17) {
+          if (r < 0.24) types.push('dumper');
+          else if (r < 0.56) types.push('contractor');
+          else types.push('surveyor');
+        } else if (num <= 34) {
+          if (r < 0.22) types.push('sprayer');
+          else if (r < 0.42) types.push('dumper');
+          else if (r < 0.72) types.push('contractor');
+          else types.push('surveyor');
+        } else if (num <= 55) {
+          if (i === enemyCount - 1 && num % 5 === 0) types.push('boss');
+          else if (r < 0.08 + (num - 34) * 0.004) types.push('boss');
+          else if (r < 0.34) types.push('sprayer');
+          else if (r < 0.54) types.push('dumper');
+          else if (r < 0.84) types.push('contractor');
+          else types.push('surveyor');
+        } else if (num <= 80) {
+          if (r < 0.14 + (num - 55) * 0.003) types.push('boss');
+          else if (r < 0.42) types.push('sprayer');
+          else if (r < 0.62) types.push('dumper');
+          else if (r < 0.90) types.push('contractor');
+          else types.push('surveyor');
+        } else {
+          if (r < 0.20) types.push('boss');
+          else if (r < 0.48) types.push('sprayer');
+          else if (r < 0.66) types.push('dumper');
+          else if (r < 0.94) types.push('contractor');
+          else types.push('surveyor');
+        }
+      }
+      // Ensure at least one Foreman on boss milestones (35, 40, 45, 55, 60, ..., 95)
+      if (num >= 35 && num % 5 === 0 && !types.includes('boss')) {
+        types[types.length - 1] = 'boss';
+      }
+    }
+
+    // Sort lightly so scouts/dumpers open and heavy bosses arrive mid-to-late wave
+    const weight = { surveyor: 0, dumper: 1, contractor: 2, sprayer: 3, boss: 4 };
+    types.sort((a, b) => (weight[a] + rng() * 1.8) - (weight[b] + rng() * 1.8));
+
+    // Lane pool expands smoothly in early stages, all 5 lanes from Stage 5+
+    const lanePool = num <= 2 ? [1, 2, 3] : (num <= 4 ? [0, 1, 2, 3] : [0, 1, 2, 3, 4]);
+    // Base interval tightens gently from 2.4s down to ~0.85s
+    const baseGap = Math.max(0.8, 2.45 - (num - 1) * 0.0165);
+    let t = 1.0;
+    let lastLane = -1;
+
+    for (let i = 0; i < enemyCount; i++) {
+      let lane = lanePool[Math.floor(rng() * lanePool.length)];
+      if (lane === lastLane && lanePool.length > 1 && rng() < 0.65) {
+        lane = lanePool[(lanePool.indexOf(lane) + 1 + Math.floor(rng() * (lanePool.length - 1))) % lanePool.length];
+      }
+      lastLane = lane;
+      waves.push([Math.round(t * 10) / 10, lane, types[i]]);
+      // Occasional simultaneous dual-lane push on higher stages
+      const dualPush = num >= 25 && i < enemyCount - 1 && rng() < Math.min(0.28, (num - 20) * 0.004);
+      const stepGap = dualPush ? 0.4 : (baseGap * (0.72 + rng() * 0.56));
+      t += stepGap;
+    }
+
+    waves.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+
+    // Default inventory allows mode rules (up to 7 of any allowed species)
+    const inv = {};
+    for (const id of allSpeciesIds) inv[id] = 7;
+
+    return {
+      name: `Stage ${num}`,
+      hint,
+      sb: 0,
+      inv,
+      waves
+    };
+  }
 
   function loadCustomMap() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
       if (!raw) return {};
       const parsed = JSON.parse(raw);
       return (parsed && typeof parsed === 'object') ? parsed : {};
@@ -40,12 +179,12 @@
     };
   }
 
-  function createStageManager(defaultStages, sandboxStage) {
+  function createStageManager(allSpeciesIds, sandboxStage) {
     const customMap = loadCustomMap();
     const defaultsByNum = {};
-    defaultStages.forEach((s, idx) => {
-      defaultsByNum[idx + 1] = cloneStageData(s, idx + 1);
-    });
+    for (let n = 1; n <= MAX_STAGES; n++) {
+      defaultsByNum[n] = buildCampaignStage(n, allSpeciesIds);
+    }
 
     function getSlot(num) {
       if (customMap[num]) {
@@ -55,23 +194,11 @@
         d.isEmpty = false;
         return d;
       }
-      if (defaultsByNum[num]) {
-        const d = cloneStageData(defaultsByNum[num], num);
-        d.stageNum = num;
-        d.isCustom = false;
-        d.isEmpty = false;
-        return d;
-      }
-      return {
-        stageNum: num,
-        name: `Stage ${num}`,
-        hint: 'Unbuilt stage slot — open 🛠️ Puzzle Builder to design waves & animal budget, then save as Stage ' + num + '!',
-        sb: 0,
-        inv: { common_mantis: 1, common_hedgehog: 1, common_bee: 1 },
-        waves: [],
-        isCustom: false,
-        isEmpty: true
-      };
+      const d = cloneStageData(defaultsByNum[num] || defaultsByNum[1], num);
+      d.stageNum = num;
+      d.isCustom = false;
+      d.isEmpty = false;
+      return d;
     }
 
     function getAllStages() {
@@ -91,7 +218,6 @@
       clean.name = `Stage ${num}`;
       clean.sb = 0;
       clean.waves.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-      // Strip zero-count inventory entries
       const cleanInv = {};
       for (const k of Object.keys(clean.inv)) {
         const v = Math.max(0, Math.min(99, Math.floor(Number(clean.inv[k]) || 0)));
@@ -111,21 +237,21 @@
       return false;
     }
 
-    function countBuilt() {
+    function countCustom() {
       let c = 0;
-      for (let n = 1; n <= MAX_STAGES; n++) {
-        if (customMap[n] || defaultsByNum[n]) c++;
-      }
+      for (let n = 1; n <= MAX_STAGES; n++) if (customMap[n]) c++;
       return c;
+    }
+
+    function countBuilt() {
+      return MAX_STAGES;
     }
 
     function exportAllBuilt() {
       const out = {};
       for (let n = 1; n <= MAX_STAGES; n++) {
         const s = getSlot(n);
-        if (!s.isEmpty) {
-          out[n] = { name: s.name, hint: s.hint, sb: 0, inv: s.inv, waves: s.waves };
-        }
+        out[n] = { name: s.name, hint: s.hint, sb: 0, inv: s.inv, waves: s.waves };
       }
       return out;
     }
@@ -168,6 +294,7 @@
       saveSlot,
       deleteSlot,
       countBuilt,
+      countCustom,
       exportAllBuilt,
       importJson,
       toJsSnippet,
@@ -181,11 +308,10 @@
     const panel = document.getElementById('puzzleBuilderPanel');
     if (!panel) return null;
 
-    // Builder draft state
     let draft = {
-      slot: 6,
-      hint: 'Plan your placements carefully and counter each incoming tycoon wave!',
-      inv: { common_mantis: 2, common_hedgehog: 1, common_bee: 1, common_ox: 1 },
+      slot: 1,
+      hint: 'Place your animals strategically to repel every wave!',
+      inv: { common_mantis: 2, common_hedgehog: 2, common_bee: 1, common_ox: 1, common_pangolin: 1 },
       waves: [
         [1.0, 2, 'surveyor'],
         [3.0, 1, 'contractor'],
@@ -204,8 +330,8 @@
         const s = stageManager.getSlot(n);
         const opt = document.createElement('option');
         opt.value = n;
-        const badge = s.isCustom ? ' ★' : (!s.isEmpty ? ' ✓' : ' (Empty)');
-        opt.textContent = `Stage ${n}${badge}`;
+        const badge = s.isCustom ? ' ★' : '';
+        opt.textContent = `Stage ${n} (${s.waves.length} foes)${badge}`;
         sel.appendChild(opt);
       }
       sel.value = String(Math.max(1, Math.min(stageManager.MAX_STAGES, prev)));
@@ -213,7 +339,10 @@
       const saveBtn = $b('pbBtnSave');
       if (saveBtn) saveBtn.textContent = `💾 Save as Stage ${draft.slot}`;
       const prog = $b('pbProgress');
-      if (prog) prog.textContent = `${stageManager.countBuilt()} / ${stageManager.MAX_STAGES} Stages Built`;
+      if (prog) {
+        const cust = stageManager.countCustom();
+        prog.textContent = `${stageManager.MAX_STAGES} Campaign Stages` + (cust ? ` · ${cust} Custom ★` : '');
+      }
     }
 
     function updateEnemyPreview() {
@@ -297,7 +426,7 @@
         sec.appendChild(grid);
         wrap.appendChild(sec);
       }
-      if (sum) sum.textContent = `${totalUnits} animals allowed`;
+      if (sum) sum.textContent = `${totalUnits} stock (mode caps at 4 species / 7 placed)`;
     }
 
     function setStatus(msg, kind = 'ok') {
@@ -310,7 +439,7 @@
     function loadSlotIntoDraft(num) {
       const slot = stageManager.getSlot(num);
       draft.slot = num;
-      draft.hint = slot.isEmpty ? 'Place your animals strategically to repel every wave!' : slot.hint;
+      draft.hint = slot.hint || 'Place your animals strategically to repel every wave!';
       draft.inv = Object.assign({}, slot.inv || {});
       draft.waves = (slot.waves || []).map(w => [Number(w[0]), Number(w[1]), String(w[2])]);
 
@@ -319,7 +448,7 @@
       if ($b('pbBtnSave')) $b('pbBtnSave').textContent = `💾 Save as Stage ${num}`;
       renderWaveList();
       renderInvGrid();
-      setStatus(slot.isEmpty ? `Loaded empty slot Stage ${num} — ready to build!` : `Loaded Stage ${num} into editor.`, 'ok');
+      setStatus(`Loaded Stage ${num} (${draft.waves.length} enemies) into editor.`, 'ok');
     }
 
     function buildDraftObject() {
@@ -329,12 +458,12 @@
         name: `Stage ${draft.slot}`,
         hint,
         sb: 0,
+        isCustom: true,
         inv: Object.assign({}, draft.inv),
         waves: draft.waves.map(w => [Number(w[0]), Number(w[1]), String(w[2])]).sort((a, b) => a[0] - b[0] || a[1] - b[1])
       };
     }
 
-    // Wire enemy select options
     const enemySel = $b('pbWaveEnemy');
     if (enemySel) {
       enemySel.innerHTML = '';
@@ -355,15 +484,14 @@
     $b('pbBtnLoadSlot').onclick = () => loadSlotIntoDraft(Number($b('pbSlotSelect').value) || 1);
 
     $b('pbBtnAddWave').onclick = () => {
-      const t0 = Math.max(0.5, Math.min(180, Number($b('pbWaveTime').value) || 1));
+      const t0 = Math.max(0.5, Math.min(240, Number($b('pbWaveTime').value) || 1));
       const lane = Math.max(0, Math.min(4, Number($b('pbWaveLane').value) || 0));
       const tp = $b('pbWaveEnemy').value || 'surveyor';
-      const qty = Math.max(1, Math.min(8, Math.floor(Number($b('pbWaveQty').value) || 1)));
-      const gap = Math.max(0.5, Math.min(20, Number($b('pbWaveGap').value) || 1.5));
+      const qty = Math.max(1, Math.min(10, Math.floor(Number($b('pbWaveQty').value) || 1)));
+      const gap = Math.max(0.4, Math.min(20, Number($b('pbWaveGap').value) || 1.5));
       for (let i = 0; i < qty; i++) {
         draft.waves.push([Math.round((t0 + i * gap) * 10) / 10, lane, tp]);
       }
-      // Advance time input nicely for rapid wave building
       $b('pbWaveTime').value = (Math.round((t0 + qty * gap) * 10) / 10).toFixed(1);
       renderWaveList();
       setStatus(`Added ${qty}× ${EN[tp].name} on Lane ${lane + 1}.`, 'ok');
@@ -378,19 +506,19 @@
     $b('pbBtnInvClear').onclick = () => {
       draft.inv = {};
       renderInvGrid();
-      setStatus('Cleared animal budget.', 'warn');
+      setStatus('Cleared animal stock.', 'warn');
     };
 
     $b('pbBtnInvStarter').onclick = () => {
-      draft.inv = { common_chameleon: 1, common_mantis: 2, common_hedgehog: 2, common_bee: 1, common_ox: 1, common_pangolin: 1 };
+      draft.inv = { common_chameleon: 7, common_mantis: 7, common_hedgehog: 7, common_bee: 7, common_ox: 7, common_pangolin: 7 };
       renderInvGrid();
-      setStatus('Applied balanced Starter Set budget (8 animals).', 'ok');
+      setStatus('Enabled all 6 Common species (Basic Mode pool).', 'ok');
     };
 
     $b('pbBtnInvAll1').onclick = () => {
-      draft.inv = Object.fromEntries(Object.keys(SP).map(k => [k, 1]));
+      draft.inv = Object.fromEntries(Object.keys(SP).map(k => [k, 7]));
       renderInvGrid();
-      setStatus('Set every species to ×1 (23 animals).', 'ok');
+      setStatus('Enabled all 23 species (Advanced Mode pool).', 'ok');
     };
 
     $b('pbBtnTest').onclick = () => {
@@ -435,14 +563,14 @@
       onStagesChanged();
       loadSlotIntoDraft(num);
       setStatus(existed
-        ? (stageManager.hasDefault(num) ? `Reset Stage ${num} back to built-in default.` : `Cleared custom Stage ${num}.`)
-        : `Stage ${num} has no custom override to clear.`, 'warn');
+        ? `Reset Stage ${num} back to built-in 100-stage campaign wave.`
+        : `Stage ${num} is already using its built-in campaign wave.`, 'warn');
     };
 
     $b('pbBtnExport').onclick = () => {
       const payload = {
         game: 'Animals vs. Tycoons',
-        version: 1,
+        version: 2,
         maxStages: stageManager.MAX_STAGES,
         exportedAt: new Date().toISOString(),
         stages: stageManager.exportAllBuilt()
@@ -451,10 +579,10 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `animals_vs_tycoons_stages_${stageManager.countBuilt()}of50.json`;
+      a.download = `animals_vs_tycoons_100_stages.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setStatus(`Exported ${Object.keys(payload.stages).length} stages to JSON file.`, 'ok');
+      setStatus(`Exported all ${Object.keys(payload.stages).length} stages to JSON file.`, 'ok');
     };
 
     $b('pbBtnImport').onclick = () => $b('pbImportFile')?.click();
@@ -490,7 +618,6 @@
       }
     };
 
-    // Initial render
     populateSlotDropdown();
     updateEnemyPreview();
     if ($b('pbHintInput')) $b('pbHintInput').value = draft.hint;
