@@ -189,11 +189,11 @@
       <div class="mode-grid">
         <button id="btnModeBasic" class="mode-btn" type="button">
           <strong>🌿 BASIC MODE</strong>
-          <span>Pick up to 4 Common species · Max 7 animals total</span>
+          <span>Up to 4 Common species · Max 2 per animal · Max 7 total</span>
         </button>
         <button id="btnModeAdvanced" class="mode-btn adv" type="button">
           <strong>⚡ ADVANCED MODE</strong>
-          <span>Pick up to 4 of all 23 species (incl. specialists) · Max 7 total</span>
+          <span>Up to 4 of all 23 species · Max 2 per animal · Max 7 total · +50% Enemy HP</span>
         </button>
       </div>
     </div>
@@ -252,6 +252,7 @@
       <button id="btnModeToggle" class="mode-pill" title="Switch between Basic Mode and Advanced Mode">🌿 Basic</button>
       <select id="stageSelect" aria-label="Stage"></select>
       <button id="btnPuzzleBuilder" class="warn" title="Open 100-Stage Puzzle Builder">🛠️ Puzzle Builder</button>
+      <button id="btnSolution" title="Load Verified Solution (Stages 1–40)">💡 Solution</button>
       <button id="btnRun" class="run">▶ RUN</button>
       <button id="btnPause" disabled>⏸ Pause</button>
       <button id="btnSpeed">1× Speed</button>
@@ -398,6 +399,7 @@
 
 <script src="./js/habitat_art.js"></script>
 <script src="./js/puzzle_builder.js"></script>
+<script src="./js/stage_solutions.js"></script>
 
 <script>
 window.onerror = function(msg, src, line) {
@@ -415,10 +417,10 @@ window.onerror = function(msg, src, line) {
   const FAMS = ['Chameleon','Mantis','Hedgehog','Bee','Ox','Pangolin'];
 
   const SP = {
-    common_chameleon:{id:'common_chameleon',name:'Common Chameleon',short:'Chameleon',fam:'Chameleon',ic:'🦎',ins:0,inv:1,hp:0,minC:1,mc:8,cd:4,hold:2,chDmg:2,dropShift:1,dropMode:'spot',c1:'#2e8b57',c2:'#4ade80',sum:'INV Tree · 2dmg · +1R',desc:'Invincible tree (enemies walk past). Targets 3 rear spots: (L2 same) & (L1 up/down). 4s CD, 2s hold, 2 dmg, drops +1 Right.'},
-    parsons_chameleon:{id:'parsons_chameleon',name:"Parson's Chameleon",short:"Parson's",fam:'Chameleon',ic:'🌳',ins:0,inv:1,hp:0,minC:1,mc:8,cd:4,hold:2,chDmg:2,dropShift:2,dropMode:'spot',c1:'#1f7a68',c2:'#5eead4',sum:'INV Tree · 2dmg · +2R',desc:'Invincible tree (4s CD, 2s hold, 2 dmg). Drops target +2 Right of stab spot — loops trespassers back into traps!'},
-    panther_chameleon:{id:'panther_chameleon',name:'Panther Chameleon',short:'Panther',fam:'Chameleon',ic:'🎨',ins:0,inv:1,hp:0,minC:1,mc:8,cd:4,hold:2,chDmg:2,dropShift:1,dropMode:'lane',c1:'#0f766e',c2:'#f472b6',sum:'INV Tree · Funnel Lane',desc:'Invincible tree (4s CD, 2s hold, 2 dmg). Spits target onto the TREE’S OWN LANE (+1 Right) — funnels 3 lanes into 1 for Ox!'},
-    mellers_chameleon:{id:'mellers_chameleon',name:"Meller's Chameleon",short:"Meller's",fam:'Chameleon',ic:'👑',ins:0,inv:1,hp:0,minC:1,mc:8,cd:4,hold:2,chDmg:3,dropShift:1,dropMode:'spot',c1:'#365314',c2:'#facc15',sum:'INV Tree · 3dmg · +1R',desc:'Invincible giant tree (4s CD, 2s hold, drops +1 Right). Deals 3 dmg — one-shots standard 3 HP gang from behind!'},
+    common_chameleon:{id:'common_chameleon',name:'Common Chameleon',short:'Chameleon',fam:'Chameleon',ic:'🦎',ins:0,inv:0,hp:12,minC:1,mc:8,cd:4,hold:2,chDmg:2,dropShift:1,dropMode:'spot',c1:'#2e8b57',c2:'#4ade80',sum:'12HP · 2dmg · +1R',desc:'12 HP (attackable). Targets 3 rear spots: (L2 same) & (L1 up/down). 4s CD, 2s hold, 2 dmg, drops +1 Right.'},
+    parsons_chameleon:{id:'parsons_chameleon',name:"Parson's Chameleon",short:"Parson's",fam:'Chameleon',ic:'🌳',ins:0,inv:0,hp:12,minC:1,mc:8,cd:4,hold:2,chDmg:2,dropShift:2,dropMode:'spot',c1:'#1f7a68',c2:'#5eead4',sum:'12HP · 2dmg · +2R',desc:'12 HP (attackable). 4s CD, 2s hold, 2 dmg. Drops target +2 Right of stab spot — loops trespassers back into traps!'},
+    panther_chameleon:{id:'panther_chameleon',name:'Panther Chameleon',short:'Panther',fam:'Chameleon',ic:'🎨',ins:0,inv:0,hp:12,minC:1,mc:8,cd:4,hold:2,chDmg:2,dropShift:1,dropMode:'lane',c1:'#0f766e',c2:'#f472b6',sum:'12HP · Funnel Lane',desc:'12 HP (attackable). 4s CD, 2s hold, 2 dmg. Spits target onto the CHAMELEON’S OWN LANE (+1 Right) — funnels 3 lanes into 1 for Ox!'},
+    mellers_chameleon:{id:'mellers_chameleon',name:"Meller's Chameleon",short:"Meller's",fam:'Chameleon',ic:'👑',ins:0,inv:0,hp:12,minC:1,mc:8,cd:4,hold:2,chDmg:3,dropShift:1,dropMode:'spot',c1:'#365314',c2:'#facc15',sum:'12HP · 3dmg · +1R',desc:'12 HP (attackable). 4s CD, 2s hold, drops +1 Right. Deals 3 dmg — one-shots standard 3 HP gang from behind!'},
 
     common_mantis:{id:'common_mantis',name:'Common Mantis',short:'Mantis',fam:'Mantis',ic:'🦗',ins:1,hp:10,mc:8,dps:1,maxD:5,dur:5,c1:'#22c55e',c2:'#86efac',sum:'10HP · 1/s (5 max)',desc:'Range 1 Right. Grabs enemy, deals 1 HP/s up to 5 HP over max 5s, then releases.'},
     giant_mantis:{id:'giant_mantis',name:'Giant Asian Mantis',short:'Giant Mantis',fam:'Mantis',ic:'🪲',ins:1,hp:10,mc:8,dps:8/5,maxD:8,dur:5,c1:'#15803d',c2:'#bef264',sum:'10HP · 1.6/s (8 max)',desc:'Range 1 Right. Deals 8/5 HP/s (1.6/s) up to 8 HP over max 5s, then releases.'},
@@ -489,6 +491,7 @@ window.onerror = function(msg, src, line) {
   ]);
   const MAX_SPECIES = 4;
   const MAX_ANIMALS = 7;
+  const MAX_PER_FAMILY = 2;
 
   const SANDBOX_STAGE = {
     name:'Sandbox Lab (All 23 ∞)',
@@ -519,6 +522,9 @@ window.onerror = function(msg, src, line) {
     return (st().inv[id] || 0) > 0;
   }
   function placedSpeciesSet() { return new Set(bp.map(b => b.id)); }
+  function familyCount(fam, list = bp) { return list.filter(b => SP[b.id]?.fam === fam).length; }
+  function enemyHpMult() { return (!st().sb && gameMode === 'advanced') ? 1.5 : 1.0; }
+  function fmtHp(v) { const r = Math.round(v * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); }
   function isFormationLocked() {
     return !st().sb && !activeDraft && stIdx >= 1 && stIdx <= 49 && Array.isArray(fixedFormation) && fixedFormation.length > 0;
   }
@@ -554,9 +560,10 @@ window.onerror = function(msg, src, line) {
     if (!isSpeciesAllowed(id)) return 0;
     const stockLeft = Math.max(0, (st().inv[id] || 0) - bp.filter(b => b.id === id).length);
     const totalLeft = Math.max(0, MAX_ANIMALS - bp.length);
+    const famLeft = Math.max(0, MAX_PER_FAMILY - familyCount(SP[id].fam));
     const spSet = placedSpeciesSet();
     if (!spSet.has(id) && spSet.size >= MAX_SPECIES) return 0;
-    return Math.min(stockLeft, totalLeft);
+    return Math.min(stockLeft, totalLeft, famLeft);
   };
   const log = (m, c='') => {
     const d = document.createElement('div'); d.className = c; d.textContent = `[${simT.toFixed(1)}s] ${m}`;
@@ -665,11 +672,12 @@ window.onerror = function(msg, src, line) {
     const isAdv = gameMode === 'advanced';
     const btn = $('btnModeToggle');
     if (btn) {
-      btn.textContent = isAdv ? '⚡ Advanced' : '🌿 Basic';
+      btn.textContent = isAdv ? '⚡ Advanced (+50% HP)' : '🌿 Basic';
       btn.classList.toggle('adv', isAdv);
     }
     const tab = $('tabAnimals');
     if (tab) tab.textContent = (isAdv || st().sb || activeDraft) ? '🐾 Animals (23)' : '🐾 Common (6)';
+    if (sideTab === 'humans') { drawHumanGuide(); updInsp(); }
   }
 
   function loadDraftStage(draftObj) {
@@ -683,8 +691,9 @@ window.onerror = function(msg, src, line) {
 
   function spawnEn(tp, r) {
     const d = EN[tp];
-    enemies.push({uid:nid++,tp,d,r,x:COLS-.15,y:r,hp:d.hp,mhp:d.hp,ret:0,heldBy:null,at:.35,st:0,sl:0,pin:null,gi:{},ld:0,fl:0,hop:0,atkAnim:0});
-    log(`${d.name} (${d.hp}HP) -> Lane ${r+1}`);
+    const mhp = Math.round(d.hp * enemyHpMult() * 10) / 10;
+    enemies.push({uid:nid++,tp,d,r,x:COLS-.15,y:r,hp:mhp,mhp,ret:0,heldBy:null,at:.35,st:0,sl:0,pin:null,gi:{},ld:0,fl:0,hop:0,atkAnim:0});
+    log(`${d.name} (${fmtHp(mhp)}HP) -> Lane ${r+1}`);
   }
 
   function relMantis(u, e, imm) {
@@ -760,6 +769,14 @@ window.onerror = function(msg, src, line) {
     if (u.hp <= 0) {
       u.hp = 0; u.ret = 1;
       if (u.gt!==null) relMantis(u, enemies.find(e=>e.uid===u.gt), 0);
+      if (u.cTarget!==null) {
+        const held = enemies.find(e=>e.uid===u.cTarget);
+        if (held) {
+          held.heldBy = null;
+          if (u.gSpot) { held.r = u.gSpot.r; held.y = u.gSpot.r; held.x = u.gSpot.c; }
+        }
+        u.cTarget = null; u.gSpot = null; u.cHold = 0;
+      }
       ftxt(u.x, u.row, 'RETREAT', '#fca5a5', 12);
       log(`${u.s.short} L${u.row+1} hit 0HP & retreated`, 'lg-b');
     }
@@ -1282,20 +1299,21 @@ window.onerror = function(msg, src, line) {
     // Overhead status / cooldown / HP bar
     const heights = { Chameleon: 76, Mantis: 64, Hedgehog: 47, Bee: 55, Ox: 57, Pangolin: 46 };
     const topY = p.y - (heights[fam] || 55) * s;
-    if (fam === 'Chameleon') {
-      if (u.cTarget !== null) {
-        const held = enemies.find(e => e.uid === u.cTarget);
-        ctx.fillStyle = 'rgba(244,114,182,.94)'; ctx.fillRect(p.x - 25, topY - 6, 50, 14);
-        ctx.fillStyle = '#111'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center';
-        ctx.fillText(`${held ? held.d.ic : ''} ${u.cHold.toFixed(1)}s`, p.x, topY + 4);
-      } else if (u.cCd > 0) {
-        ctx.fillStyle = 'rgba(0,0,0,.78)'; ctx.fillRect(p.x - 22, topY - 6, 44, 14);
-        ctx.fillStyle = '#5eead4'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center';
-        ctx.fillText(`CD ${u.cCd.toFixed(1)}s`, p.x, topY + 4);
-      }
-    } else if (!u.ret) {
-      hpBar(p.x, topY, 38 * s, u.hp, u.mhp, '#52d17c');
-      if (fam === 'Ox' && u.ox === 'cd') {
+    if (!u.ret) {
+      if (!u.s.inv) hpBar(p.x, topY, 38 * s, u.hp, u.mhp, '#52d17c');
+      if (fam === 'Chameleon') {
+        const badgeY = u.s.inv ? topY : (topY - 12);
+        if (u.cTarget !== null) {
+          const held = enemies.find(e => e.uid === u.cTarget);
+          ctx.fillStyle = 'rgba(244,114,182,.94)'; ctx.fillRect(p.x - 25, badgeY - 6, 50, 14);
+          ctx.fillStyle = '#111'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center';
+          ctx.fillText(`${held ? held.d.ic : ''} ${u.cHold.toFixed(1)}s`, p.x, badgeY + 4);
+        } else if (u.cCd > 0) {
+          ctx.fillStyle = 'rgba(0,0,0,.78)'; ctx.fillRect(p.x - 22, badgeY - 6, 44, 14);
+          ctx.fillStyle = '#5eead4'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center';
+          ctx.fillText(`CD ${u.cCd.toFixed(1)}s`, p.x, badgeY + 4);
+        }
+      } else if (fam === 'Ox' && u.ox === 'cd') {
         ctx.fillStyle = 'rgba(0,0,0,.8)'; ctx.fillRect(p.x - 20, p.y - 26 * s, 40, 15);
         ctx.fillStyle = '#fdba74'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center';
         ctx.fillText(`${u.ocd.toFixed(1)}s`, p.x, p.y - 15 * s);
@@ -1322,7 +1340,7 @@ window.onerror = function(msg, src, line) {
       const topY = p.y - (60 * s) - jumpY * p.sc;
       hpBar(p.x, topY, 34 * p.sc, e.hp, e.mhp, '#ef5b5b');
       ctx.fillStyle = '#f8fafc'; ctx.font = `bold ${Math.round(9.5 * p.sc)}px system-ui`; ctx.textAlign = 'center';
-      ctx.fillText(`${Math.ceil(e.hp)}/${e.mhp}`, p.x, topY - 3);
+      ctx.fillText(`${fmtHp(Math.ceil(e.hp * 10) / 10)}/${fmtHp(e.mhp)}`, p.x, topY - 3);
       const tg = (e.st > 0 ? '⚡' : '') + (e.sl > 0 ? '❄️' : '') + (e.pin !== null ? '🔒' : '');
       if (tg) { ctx.font = '12px system-ui'; ctx.fillText(tg, p.x, topY - 14); }
     }
@@ -1414,14 +1432,18 @@ window.onerror = function(msg, src, line) {
     for (const f of FAMS) {
       const list = Object.values(SP).filter(s => s.fam === f && isSpeciesAllowed(s.id));
       if (!list.length) continue;
-      const lb = document.createElement('div'); lb.className='flbl'; lb.style.color=FCOL[f]; lb.textContent=f; d.appendChild(lb);
+      const fCnt = familyCount(f);
+      const famCapped = !st().sb && fCnt >= MAX_PER_FAMILY;
+      const lb = document.createElement('div'); lb.className='flbl'; lb.style.color=FCOL[f];
+      lb.textContent = st().sb ? f : `${f} (${fCnt}/${MAX_PER_FAMILY})`;
+      d.appendChild(lb);
       const g = document.createElement('div'); g.className='ugrid';
       for (const s of list) {
         const placedCnt = bp.filter(b => b.id === s.id).length;
         const c = rem(s.id), b = document.createElement('button');
-        const capped = !st().sb && !spSet.has(s.id) && spSet.size >= MAX_SPECIES;
-        b.className = 'ubtn' + (!erase && selId === s.id ? ' sel' : '') + ((c <= 0 || locked) ? ' empty' : '') + (capped ? ' capped' : '');
-        const badge = st().sb ? '∞' : (placedCnt > 0 ? `${placedCnt} placed` : (capped ? '4/4 cap' : 'pick'));
+        const spCapped = !st().sb && !spSet.has(s.id) && spSet.size >= MAX_SPECIES;
+        b.className = 'ubtn' + (!erase && selId === s.id ? ' sel' : '') + ((c <= 0 || locked) ? ' empty' : '') + ((spCapped || famCapped) ? ' capped' : '');
+        const badge = st().sb ? '∞' : (placedCnt > 0 ? `${placedCnt} placed` : (famCapped ? '2/2 fam' : (spCapped ? '4/4 cap' : 'pick')));
         b.innerHTML = `<div class="utop"><span>${s.ic} ${s.short}</span><span class="ucnt">${badge}</span></div><div class="usub">${s.sum}</div>`;
         b.onclick = () => { erase=false; selId=s.id; $('btnEraser').classList.remove('on'); updInsp(); drawDeck(); };
         g.appendChild(b);
@@ -1443,14 +1465,17 @@ window.onerror = function(msg, src, line) {
   function drawHumanGuide() {
     const el = $('humanPanel');
     el.innerHTML = '';
+    const mult = enemyHpMult();
     for (const [key, e] of Object.entries(EN)) {
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'hcard' + (selHuman === key ? ' sel' : '');
       const special = e.r ? '☣️ Ranged + 2× vs Insects + Toxin' : (e.lit ? '🪧 Plants SOLD Signs' : (key === 'boss' ? '🛡️ Heavy Bumper Boss' : '🥾 Melee Rusher'));
+      const effHp = fmtHp(e.hp * mult);
+      const hpTag = mult > 1 ? `❤️ ${effHp} HP (+50%)` : `❤️ ${effHp} HP`;
       card.innerHTML =
         `<div class="htop"><span>${e.ic} ${e.name}</span><span class="tag" style="background:${e.col}">${e.role}</span></div>` +
-        `<div class="hstats"><span class="hpill">❤️ ${e.hp} HP</span><span class="hpill">⚡ ${e.speedLabel}</span><span class="hpill warn">${special}</span></div>` +
+        `<div class="hstats"><span class="hpill">${hpTag}</span><span class="hpill">⚡ ${e.speedLabel}</span><span class="hpill warn">${special}</span></div>` +
         `<div class="hdesc"><strong>Behavior:</strong> ${e.behavior}</div>` +
         `<div class="hcounter"><strong>Counter:</strong> ${e.counter}</div>`;
       card.onclick = () => { selHuman = key; drawHumanGuide(); updInsp(); };
@@ -1461,9 +1486,11 @@ window.onerror = function(msg, src, line) {
   function updInsp() {
     if (sideTab === 'humans') {
       const e = EN[selHuman] || EN.surveyor;
+      const mult = enemyHpMult();
+      const effHp = fmtHp(e.hp * mult) + (mult > 1 ? ' (+50%)' : '');
       $('inspectorBox').innerHTML =
         `<h3><span>${e.ic} ${e.name}</span><span class="tag" style="background:${e.col}">${e.role}</span></h3>` +
-        `<div style="color:var(--wn);font-weight:600;margin-bottom:4px">HP ${e.hp} · ${e.speedLabel} · ${e.attackStyle}</div>` +
+        `<div style="color:var(--wn);font-weight:600;margin-bottom:4px">HP ${effHp} · ${e.speedLabel} · ${e.attackStyle}</div>` +
         `<div style="margin-bottom:4px"><strong>Behavior:</strong> ${e.behavior}</div>` +
         `<div style="color:#86efac"><strong>Counter:</strong> ${e.counter}</div>`;
       return;
@@ -1474,7 +1501,8 @@ window.onerror = function(msg, src, line) {
     }
     const s = SP[selId]; if (!s) return;
     const cr = s.minC ? 'Cols 2–9' : (s.mc===0?'Col 1 Only':(s.mc===2?'Cols 1–3':'Any Col'));
-    const statLine = s.inv ? `Invincible Tree · Non-Blocking · ${cr}` : `HP ${s.hp} · ${s.ins?'Insect (2× Spray)':'Mammal'} · ${cr}`;
+    const kind = s.ins ? 'Insect (2× Spray)' : (s.fam === 'Chameleon' ? 'Reptile' : 'Mammal');
+    const statLine = s.inv ? `Invincible Tree · Non-Blocking · ${cr}` : `HP ${s.hp} · ${kind} · ${cr}`;
     $('inspectorBox').innerHTML = `<h3><span>${s.ic} ${s.name}</span><span class="tag" style="background:${FCOL[s.fam]}">${s.fam}</span></h3><div style="color:var(--wn);font-weight:600;margin-bottom:3px">${statLine}</div><div>${s.desc}</div>`;
   }
 
@@ -1621,6 +1649,10 @@ window.onerror = function(msg, src, line) {
         ftxt(cl.c, cl.r, `MAX ${MAX_ANIMALS} ANIMALS!`, '#fca5a5', 12);
         return;
       }
+      if (familyCount(s.fam, nextBp) >= MAX_PER_FAMILY) {
+        ftxt(cl.c, cl.r, `MAX ${MAX_PER_FAMILY} ${s.fam.toUpperCase()}S!`, '#fca5a5', 12);
+        return;
+      }
       const nextSp = new Set(nextBp.map(b => b.id));
       nextSp.add(selId);
       if (nextSp.size > MAX_SPECIES) {
@@ -1683,6 +1715,22 @@ window.onerror = function(msg, src, line) {
   $('pbBtnClose').onclick = () => {
     if (pbApi) pbApi.close();
     $('btnPuzzleBuilder').classList.remove('on');
+  };
+  $('btnSolution').onclick = () => {
+    const stageNum = stIdx + 1;
+    if (!window.StageSolutions || st().sb || activeDraft) {
+      log('💡 Switch to Campaign Stages 1–30 to load a verified solution.', 'lg-w');
+      return;
+    }
+    const sol = window.StageSolutions.getSolution(stageNum, gameMode, false);
+    if (!sol) {
+      log(`💡 Verified solutions are currently stored for Stages ${window.StageSolutions.SOLVED_START}–${window.StageSolutions.SOLVED_END}.`, 'lg-w');
+      return;
+    }
+    bp = sol.placement.map(p => ({ id: p.id, r: p.r, c: p.c }));
+    if (stageNum <= 50) fixedFormation = bp.map(b => ({ id: b.id, r: b.r, c: b.c }));
+    resetPlan(true);
+    log(`💡 Loaded verified ${sol.mode.toUpperCase()} solution for Stage ${stageNum} (${bp.length} animals, ~${sol.clearSec}s clear): ${sol.strategy}`, 'lg-g');
   };
 
   $('btnRun').onclick = () => {

@@ -110,9 +110,11 @@
       }
     }
 
-    // Sort lightly so scouts/dumpers open and heavy bosses arrive mid-to-late wave
+    // Sort deterministically across all JS engines (pre-compute random key per enemy)
     const weight = { surveyor: 0, dumper: 1, contractor: 2, sprayer: 3, boss: 4 };
-    types.sort((a, b) => (weight[a] + rng() * 1.8) - (weight[b] + rng() * 1.8));
+    const keyed = types.map((tp, idx) => ({ tp, idx, k: weight[tp] + rng() * 1.8 }));
+    keyed.sort((a, b) => (a.k - b.k) || (a.idx - b.idx));
+    for (let i = 0; i < keyed.length; i++) types[i] = keyed[i].tp;
 
     // Lane pool expands smoothly in early stages, all 5 lanes from Stage 5+
     const lanePool = num <= 2 ? [1, 2, 3] : (num <= 4 ? [0, 1, 2, 3] : [0, 1, 2, 3, 4]);
