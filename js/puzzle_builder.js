@@ -1,9 +1,9 @@
 // File: js/puzzle_builder.js
 // Summary: 100-Stage Campaign Generator & Puzzle Builder module for Animals vs. Tycoons.
 //          Generates 100 deterministic, progressively harder stages (3 enemies at Stage 1
-//          scaling smoothly to 30 enemies at Stage 100), supports fixed placement (Stages 1–50),
-//          custom stage editing & localStorage persistence (Stage 1–100), live testing,
-//          JSON export/import, and copyable JS snippets.
+//          scaling smoothly to 30 enemies at Stage 100), fresh per-stage deployment from
+//          a locked 9-animal team (deploy cap 4→9), custom stage editing & localStorage
+//          persistence (Stage 1–100), live testing, JSON export/import, and JS snippets.
 
 (function () {
   'use strict';
@@ -506,7 +506,7 @@
         sec.appendChild(grid);
         wrap.appendChild(sec);
       }
-      if (sum) sum.textContent = `${totalUnits} stock (mode caps at 4 species / 7 placed)`;
+      if (sum) sum.textContent = `${totalUnits} stock (9-animal team · stage deploy cap 4–9)`;
     }
 
     function setStatus(msg, kind = 'ok') {
@@ -590,13 +590,13 @@
     };
 
     $b('pbBtnInvStarter').onclick = () => {
-      draft.inv = { common_chameleon: 7, common_mantis: 7, common_hedgehog: 7, common_bee: 7, common_ox: 7, common_pangolin: 7 };
+      draft.inv = { common_chameleon: 9, common_mantis: 9, common_hedgehog: 9, common_bee: 9, common_ox: 9, common_pangolin: 9 };
       renderInvGrid();
       setStatus('Enabled all 6 Common species (Basic Mode pool).', 'ok');
     };
 
     $b('pbBtnInvAll1').onclick = () => {
-      draft.inv = Object.fromEntries(Object.keys(SP).map(k => [k, 7]));
+      draft.inv = Object.fromEntries(Object.keys(SP).map(k => [k, 9]));
       renderInvGrid();
       setStatus('Enabled all 23 species (Advanced Mode pool).', 'ok');
     };
